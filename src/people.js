@@ -1,0 +1,230 @@
+// Angular low-poly people and dogs. Each person is a single skinned mesh.
+import * as THREE from 'three';
+import { box, blob, loft, xf, paint, merge, mesh, cyl, cone, ico, MAT, HEX, OCT, RECT, lerp, clamp, pick, rr } from './geo.js';
+
+const B = { root: 0, hips: 1, spine: 2, head: 3, armL: 4, foreL: 5, armR: 6, foreR: 7, legL: 8, shinL: 9, legR: 10, shinR: 11, eyes: 12 };
+const FACE = [[-0.66, 1], [0.66, 1], [1, 0.45], [0.96, -0.4], [0.5, -1], [-0.5, -1], [-0.96, -0.4], [-1, 0.45]];
+const disc = (r, n, c) => paint(new THREE.CircleGeometry(r, n), c, 0);
+
+export function makeCap(crown = '#f4eee0', bill = '#27466b', logo = true, billOnly = false) {
+  const l = [loft([{ y: 0, x: 0.178, z: 0.19 }, { y: 0.08, x: 0.176, z: 0.185 }, { y: 0.15, x: 0.13, z: 0.14 }, { y: 0.185, x: 0.05, z: 0.055 }], crown, OCT, 0.04)];
+  l.push(xf(ico(0.018, 0, bill), 0, 0.19, 0));
+  // Curved bill: two bent rows of facets
+  const v = [], N = 6; const e = (i, k) => { const a = -1.05 + (2.1 * i) / N, r = k ? 0.2 : 0; return [Math.sin(a) * (0.17 + r * 0.42), 0.022 - Math.abs(Math.sin(a)) * 0.045 * (0.3 + k) - k * 0.02, 0.05 + Math.cos(a) * (0.13 + r)]; };
+  for (let i = 0; i < N; i++) { const a = e(i, 0), b = e(i + 1, 0), c = e(i + 1, 1), d = e(i, 1); v.push(...a, ...d, ...c, ...a, ...c, ...b, ...a, ...c, ...d, ...a, ...b, ...c); const lo = (p) => [p[0], p[1] - 0.014, p[2]]; v.push(...d, ...lo(d), ...lo(c), ...d, ...lo(c), ...c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); l.push(paint(g, bill, 0.06)); if (billOnly) return l[2];
+  if (logo) { // tiny cowboy riding, board under arm
+    const f = 0.187, b = (w, h, x, y, r = 0) => l.push(xf(box(w, h, 0.012, '#27466b', 0), x, y, f, 0, -0.06, r));
+    b(0.06, 0.022, 0, 0.066); b(0.012, 0.034, -0.024, 0.044, 0.35); b(0.012, 0.034, 0.022, 0.044, -0.35); b(0.02, 0.026, 0.036, 0.084, -0.6); b(0.014, 0.03, -0.002, 0.09); b(0.012, 0.012, -0.002, 0.11); b(0.026, 0.005, -0.002, 0.118); b(0.07, 0.008, -0.006, 0.086, 0.3);
+  }
+  return merge(l);
+}
+
+/* o: { skin, hair, hairColor, fem, h, w, belly, top, topColor, sleeves, under, tie, bottom, bottomColor, shoes, shoeColor,
+        glasses, beard, smile, earrings, scarf, vest, cane, mic, tray, apron, eye } */
+export function makePerson(o = {}) {
+  const parts = []; const add = (b, g) => parts.push([b, g]);
+  const skin = o.skin || '#e8b48c', fem = !!o.fem, w = o.w || 1, belly = o.belly || 0;
+  const top = o.topColor || '#f4f1ea', bot = o.bottomColor || '#4a5568', shoe = o.shoeColor || '#3a2d2a', hc = o.hairColor || '#4a3228';
+
+  // Torso
+  const sh = (fem ? 0.165 : 0.2) * w, ch = (fem ? 0.158 : 0.19) * w, wa = (fem ? 0.112 : 0.142) * w + belly * 0.5, hi = (fem ? 0.158 : 0.145) * w + belly * 0.3;
+  add(B.spine, loft([{ y: 0.9, x: hi, z: 0.105 * w + belly, oz: belly * 0.4 }, { y: 1.02, x: wa, z: 0.092 * w + belly, oz: belly * 0.5 }, { y: 1.18, x: ch, z: 0.115 * w + belly * 0.3, oz: 0.008 }, { y: 1.31, x: sh, z: 0.085 }, { y: 1.36, x: 0.075, z: 0.06 }], top));
+  add(B.hips, loft([{ y: 0.78, x: hi * 0.98, z: 0.1 * w + belly * 0.5 }, { y: 0.93, x: hi * 1.02, z: 0.108 * w + belly * 0.9, oz: belly * 0.3 }], bot));
+  add(B.spine, loft([{ y: 1.32, x: 0.055, z: 0.055 }, { y: 1.44, x: 0.05, z: 0.05 }], skin, HEX));
+  if (o.belt) add(B.spine, loft([{ y: 0.9, x: hi * 1.05, z: 0.113 * w + belly }, { y: 0.945, x: hi * 1.03, z: 0.113 * w + belly }], o.belt));
+  if (o.under) { const z = 0.118 * w + belly * 0.6; add(B.spine, xf(paint(new THREE.CircleGeometry(0.1, 3), o.under, 0), 0, 1.24, z, 0, -0.14, -Math.PI / 2, [1, 0.62, 1])); if (o.tie) add(B.spine, xf(box(0.032, 0.2, 0.012, o.tie), 0, 1.18, z + 0.008, 0, -0.06)); }
+  if (o.vest) add(B.spine, loft([{ y: 0.88, x: hi * 1.09, z: 0.12 * w }, { y: 1.02, x: wa * 1.13, z: 0.108 * w }, { y: 1.18, x: ch * 1.07, z: 0.128 * w }, { y: 1.315, x: sh * 0.92, z: 0.095 }], o.vest));
+  if (o.vest && o.top !== 'plain') add(B.spine, xf(box(0.05, 0.36, 0.01, top), 0, 1.12, 0.132 * w));
+  if (o.scarf) { add(B.spine, loft([{ y: 1.3, x: 0.13, z: 0.115 }, { y: 1.4, x: 0.095, z: 0.09 }], o.scarf, OCT, 0.16)); add(B.spine, xf(box(0.09, 0.34, 0.03, o.scarf, 0.18), 0.06, 1.16, 0.135 * w, 0, 0.02, 0.05)); }
+  if (o.shuka) for (let i = 0; i < 4; i++) add(B.spine, xf(box(0.3 * w, 0.075, 0.28 * w, i % 2 ? '#20304f' : o.shuka, 0.08), (i - 1.5) * 0.07, 1.0 + i * 0.085, 0, 0, 0, 0.55));
+  if (o.sash) add(B.spine, xf(box(0.11, 0.56, 0.262 * w, o.sash, 0.1), 0.01, 1.12, 0, 0, 0, 0.52));
+  if (o.apron) add(B.spine, xf(box(0.26 * w, 0.5, 0.02, o.apron), 0, 0.95, 0.125 * w + belly));
+  if (o.mm) { const z = 0.12 * w + belly * 0.9; for (const [x, c] of [[-0.055, 'M'], [0.055, 'M']]) for (const [dx, r] of [[-0.03, 0], [-0.012, 0.5], [0.012, -0.5], [0.03, 0]]) add(B.spine, xf(box(0.013, 0.085, 0.01, '#fff', 0), x + dx, 1.17, z, 0, 0, r)); }
+
+  // Arms (bind pose straight down)
+  for (const s of [1, -1]) {
+    const a = s > 0 ? B.armL : B.armR, f = s > 0 ? B.foreL : B.foreR, x = s * (sh + 0.028), long = o.sleeves !== 'short' && o.sleeves !== 'none';
+    const up = o.sleeves === 'none' ? skin : top, t = 0.05 * (fem ? 0.88 : 1.05) * Math.sqrt(w);
+    add(a, loft([{ y: 1.06, x: t * 0.82, z: t * 0.86, ox: x }, { y: 1.2, x: t * 0.98, z: t, ox: x }, { y: 1.31, x: t * 1.12, z: t * 1.1, ox: x - s * 0.012 }], long ? up : skin, HEX));
+    if (!long && up !== skin) add(a, loft([{ y: 1.18, x: t * 1.35, z: t * 1.4, ox: x + s * 0.006 }, { y: 1.325, x: t * 1.2, z: t * 1.2, ox: x - s * 0.015 }], up, HEX));
+    add(f, loft([{ y: 0.84, x: t * 0.66, z: t * 0.72, ox: x }, { y: 0.98, x: t * 0.92, z: t * 0.95, ox: x }, { y: 1.07, x: t * 0.84, z: t * 0.88, ox: x }], long ? up : skin, HEX));
+    if (long) add(f, loft([{ y: 0.83, x: t * 0.84, z: t * 0.9, ox: x }, { y: 0.87, x: t * 0.84, z: t * 0.9, ox: x }], o.cuff || up, HEX));
+    add(f, loft([{ y: 0.72, x: 0.018, z: 0.034, ox: x }, { y: 0.79, x: 0.026, z: 0.048, ox: x }, { y: 0.85, x: 0.024, z: 0.034, ox: x }], skin, HEX));
+    add(f, xf(box(0.022, 0.06, 0.022, skin), x - s * 0.012, 0.8, 0.046, 0, -0.5));
+
+    // Legs
+    const lb = s > 0 ? B.legL : B.legR, sb = s > 0 ? B.shinL : B.shinR, lx = s * hi * 0.54, q = 0.076 * (fem ? 0.95 : 1.02) * Math.sqrt(w);
+    const shorts = o.bottom === 'shorts', bare = o.bottom === 'skirt' || o.bottom === 'dress', wide = o.bottom === 'wide' ? 1.3 : 1;
+    add(lb, loft([{ y: 0.46, x: q * 0.74, z: q * 0.78, ox: lx }, { y: 0.64, x: q * 0.98, z: q * 1.02, ox: lx }, { y: 0.83, x: q * 1.08, z: q * 1.16, ox: lx * 0.96 }], shorts || bare ? skin : bot, HEX));
+    if (shorts) { add(lb, loft([{ y: 0.6, x: q * 1.32, z: q * 1.32, ox: lx }, { y: 0.84, x: q * 1.16, z: q * 1.3, ox: lx * 0.95 }], bot, HEX)); add(lb, loft([{ y: 0.58, x: q * 1.42, z: q * 1.42, ox: lx }, { y: 0.63, x: q * 1.42, z: q * 1.42, ox: lx }], bot, HEX, 0.1)); }
+    add(sb, loft([{ y: 0.09, x: q * 0.52 * wide, z: q * 0.56 * wide, ox: lx }, { y: 0.3, x: q * 0.76 * wide, z: q * 0.84 * wide, ox: lx, oz: -0.008 }, { y: 0.47, x: q * 0.74, z: q * 0.78, ox: lx }], shorts || bare ? skin : bot, HEX));
+    if (!shorts && !bare) add(sb, loft([{ y: 0.09, x: q * 0.74 * wide, z: q * 0.8 * wide, ox: lx }, { y: 0.15, x: q * 0.74 * wide, z: q * 0.8 * wide, ox: lx }], bot, HEX, 0.1));
+    if (o.shoes === 'boots') add(sb, loft([{ y: 0.06, x: 0.05, z: 0.056, ox: lx }, { y: 0.24, x: 0.056, z: 0.062, ox: lx }], shoe, HEX));
+    if (o.shoes === 'boots') add(sb, loft([{ y: 0.2, x: 0.063, z: 0.069, ox: lx }, { y: 0.25, x: 0.063, z: 0.069, ox: lx }], shoe, HEX, 0.12));
+    add(sb, loft([{ y: 0.025, x: 0.052, z: 0.13, ox: lx, oz: 0.05 }, { y: 0.07, x: 0.05, z: 0.122, ox: lx, oz: 0.045 }, { y: 0.115, x: 0.036, z: 0.062, ox: lx, oz: 0.0 }], shoe, HEX));
+    add(sb, loft([{ y: 0, x: 0.055, z: 0.136, ox: lx, oz: 0.05 }, { y: 0.028, x: 0.055, z: 0.136, ox: lx, oz: 0.05 }], o.sole || '#26211f', HEX, 0));
+  }
+  if (o.bottom === 'skirt') add(B.hips, loft([{ y: 0.58, x: hi * 1.35, z: 0.17 }, { y: 0.92, x: hi * 1.04, z: 0.115 * w }], bot, OCT, 0.08));
+  if (o.bottom === 'dress') add(B.hips, loft([{ y: 0.42, x: hi * 1.45, z: 0.19 }, { y: 0.92, x: hi * 1.04, z: 0.115 * w }], bot, OCT, 0.08));
+  if (o.kurta) add(B.hips, loft([{ y: 0.52, x: hi * 1.2, z: 0.135 }, { y: 0.92, x: hi * 1.05, z: 0.115 * w }], top, OCT, 0.05));
+  if (o.coat) add(B.hips, loft([{ y: 0.42, x: hi * 1.3, z: 0.15 }, { y: 0.92, x: hi * 1.12, z: 0.125 * w }], top, OCT, 0.05));
+
+  // Head: big, angular, flat face plane
+  add(B.head, loft([{ y: 1.395, x: 0.07, z: 0.078, oz: 0.046 }, { y: 1.455, x: fem ? 0.118 : 0.128, z: 0.13, oz: 0.008 }, { y: 1.56, x: 0.152, z: 0.142 }, { y: 1.67, x: 0.15, z: 0.142 }, { y: 1.77, x: 0.105, z: 0.105, oz: -0.01 }], skin, FACE, 0.045));
+  for (const s of [1, -1]) {
+    add(B.head, xf(box(0.026, 0.072, 0.05, skin), s * 0.158, 1.555, -0.005, 0, 0, -s * 0.14));
+    if (o.earrings) add(B.head, xf(ico(0.02, 0, o.earrings), s * 0.165, 1.5, 0));
+    const ex = s * 0.063, ez = 0.146;
+    if (!o.glasses) {
+      add(B.eyes, xf(disc(0.042, 6, '#ffffff'), ex, 1.575, ez, 0, 0, 0.52, [0.95, 1.16, 1]));
+      add(B.eyes, xf(disc(0.027, 6, o.eye || '#4b2a1c'), ex - s * 0.005, 1.572, ez + 0.003, 0, 0, 0, [0.95, 1.2, 1]));
+      add(B.eyes, xf(disc(0.008, 4, '#ffffff'), ex + 0.008, 1.588, ez + 0.006));
+      add(B.eyes, xf(box(0.082, 0.012, 0.012, '#2a1a16', 0), ex, 1.618, ez, 0, 0, s * -0.06));
+      if (fem) add(B.eyes, xf(box(0.026, 0.01, 0.01, '#2a1a16', 0), ex + s * 0.046, 1.617, ez, 0, 0, s * 0.35));
+    } else {
+      add(B.head, xf(box(0.108, 0.062, 0.022, o.glasses, 0), ex, 1.578, ez + 0.008)); add(B.head, xf(box(0.012, 0.014, 0.17, o.glasses, 0), s * 0.152, 1.592, 0.075));
+      add(B.head, xf(box(0.03, 0.008, 0.004, '#ffffff', 0), ex - 0.02, 1.592, ez + 0.021, 0, 0, 0.6));
+    }
+    add(B.head, xf(box(0.072, 0.016, 0.014, o.browColor || hc, 0), ex, o.angry ? 1.635 : 1.652, ez + 0.004, 0, 0, s * (o.angry ? 0.34 : -0.16)));
+  }
+  if (o.glasses) add(B.head, xf(box(0.04, 0.012, 0.014, o.glasses, 0), 0, 1.588, 0.156));
+  add(B.head, xf(cone(0.02, 0.05, 4, skin), 0, 1.525, 0.146, 0.78, 0.25));
+  if (o.smile) { const h = (r, c) => paint(new THREE.CircleGeometry(r, 7, Math.PI, Math.PI), c, 0); add(B.head, xf(h(0.06, '#a8403f'), 0, 1.5, 0.1405, 0, 0.06, 0, [1, 0.86, 1])); add(B.head, xf(h(0.049, '#ffffff'), 0, 1.496, 0.1435, 0, 0.06, 0, [1, 0.62, 1])); }
+  else { add(B.head, xf(box(0.062, 0.011, 0.01, '#b0574c', 0), 0, 1.472, 0.138)); add(B.head, xf(box(0.02, 0.01, 0.01, '#b0574c', 0), 0.036, 1.477, 0.136, 0, 0, 0.5)); }
+  if (o.bindi) add(B.head, xf(disc(0.009, 6, '#b3282d'), 0, 1.635, 0.1475));
+
+  // Hair: faceted slabs
+  const cap = (k = 1, y = 0) => { add(B.head, loft([{ y: 1.672 + y, x: 0.166 * k, z: 0.16 * k, oz: -0.012 }, { y: 1.73 + y, x: 0.176 * k, z: 0.176 * k, oz: -0.016 }, { y: 1.815 + y, x: 0.13 * k, z: 0.135 * k, oz: -0.012 }, { y: 1.845 + y, x: 0.05, z: 0.06 }], hc, OCT, 0.11)); };
+  const back = (y0, k = 1) => add(B.head, loft([{ y: y0, x: 0.1 * k, z: 0.05, oz: -0.12 }, { y: (y0 + 1.68) / 2, x: 0.155 * k, z: 0.085, oz: -0.105 }, { y: 1.72, x: 0.165, z: 0.1, oz: -0.08 }], hc, OCT, 0.12));
+  const fringe = () => { add(B.head, xf(box(0.17, 0.07, 0.05, hc, 0.12), 0.06, 1.725, 0.145, 0, 0.2, -0.24)); add(B.head, xf(box(0.13, 0.06, 0.05, hc, 0.12), -0.09, 1.722, 0.14, 0, 0.2, 0.3)); };
+  const locks = (y0) => { for (const s of [1, -1]) add(B.head, loft([{ y: y0, x: 0.018, z: 0.035, ox: s * 0.165, oz: 0.03 }, { y: 1.56, x: 0.034, z: 0.07, ox: s * 0.168, oz: 0.02 }, { y: 1.72, x: 0.03, z: 0.08, ox: s * 0.15, oz: 0.02 }], hc, HEX, 0.12)); };
+  switch (o.hair) {
+    case 'long': cap(); back(1.18, 1.15); fringe(); locks(1.28); break;
+    case 'bob': cap(1.04); back(1.42, 1.15); fringe(); locks(1.42); break;
+    case 'pony': cap(); back(1.5); fringe(); add(B.head, loft([{ y: 1.22, x: 0.02, z: 0.025, oz: -0.25 }, { y: 1.42, x: 0.062, z: 0.06, oz: -0.25 }, { y: 1.64, x: 0.05, z: 0.05, oz: -0.2 }], hc, HEX, 0.12)); break;
+    case 'bun': cap(); back(1.5); fringe(); add(B.head, xf(blob(0.09, hc, 0.14, 0), 0, 1.87, -0.09)); break;
+    case 'braid': cap(); back(1.5); locks(1.46); for (let i = 0; i < 6; i++) add(B.head, xf(ico(0.046 - i * 0.003, 0, hc, 0.14), 0.02, 1.52 - i * 0.075, -0.19 + i * 0.008, i)); break;
+    case 'afro': add(B.head, xf(blob(0.225, hc, 0.09), 0, 1.76, -0.04, 0, 0, 0, [1, 0.86, 0.95])); break;
+    case 'fade': add(B.head, loft([{ y: 1.665, x: 0.157, z: 0.15, oz: -0.012 }, { y: 1.75, x: 0.15, z: 0.15, oz: -0.012 }, { y: 1.8, x: 0.1, z: 0.11, oz: -0.01 }], hc, OCT, 0.08)); back(1.52, 0.9); break;
+    case 'swoop': cap(1.02, 0.01); back(1.5); add(B.head, xf(box(0.24, 0.09, 0.1, hc, 0.12), 0.02, 1.755, 0.13, 0, -0.35, -0.14)); break;
+    case 'flowy': cap(1.12, 0.02); back(1.2, 1.35); add(B.head, xf(box(0.26, 0.1, 0.12, hc, 0.12), 0, 1.79, 0.1, 0, -0.5)); for (let i = 0; i < 6; i++) add(B.head, xf(loft([{ y: 0, x: 0.05, z: 0.045 }, { y: -0.2, x: 0.045, z: 0.035 }, { y: -0.44 - (i % 2) * 0.1, x: 0.01, z: 0.01 }], hc, HEX, 0.12), (i - 2.5) * 0.062, 1.66, -0.15, 0, 0.75 + (i % 3) * 0.14)); break;
+    case 'bald': back(1.5, 0.95); for (const s of [1, -1]) add(B.head, xf(box(0.03, 0.09, 0.14, hc, 0.1), s * 0.155, 1.6, -0.05)); break;
+    case 'none': break;
+    default: cap(); back(1.5); fringe();
+  }
+  if (o.beard) { add(B.head, loft([{ y: 1.31, x: 0.045, z: 0.04, oz: 0.085 }, { y: 1.4, x: 0.1, z: 0.085, oz: 0.055 }, { y: 1.452, x: 0.128, z: 0.128, oz: 0.014 }], o.beard, FACE, 0.12)); add(B.head, xf(box(0.11, 0.022, 0.02, o.beard, 0.1), 0, 1.497, 0.146)); for (const s of [1, -1]) add(B.head, xf(box(0.022, 0.12, 0.09, o.beard, 0.1), s * 0.143, 1.5, 0.03)); }
+  if (o.hat) add(B.head, xf(makeCap(o.hat[0], o.hat[1], false), 0, 1.69, 0));
+  if (o.cane) { add(B.foreR, xf(cyl(0.014, 0.012, 0.86, 5, '#5a3a24'), -(sh + 0.03), 0.42, 0.08)); add(B.foreR, xf(box(0.026, 0.026, 0.12, '#d9b45a'), -(sh + 0.03), 0.85, 0.06)); }
+
+  // Assemble one skinned mesh
+  const g = merge(parts.map((p) => p[1].clone()));
+  const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); let k = 0;
+  for (const [b, q] of parts) for (let i = 0; i < q.attributes.position.count; i++, k++) { si[k * 4] = b; sw[k * 4] = 1; }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  const pos = [[0, 0, 0], [0, 0.86, 0], [0, 0.9, 0], [0, 1.4, 0], [sh + 0.02, 1.3, 0], [sh + 0.028, 1.065, 0], [-sh - 0.02, 1.3, 0], [-sh - 0.028, 1.065, 0], [hi * 0.54, 0.84, 0], [hi * 0.54, 0.465, 0], [-hi * 0.54, 0.84, 0], [-hi * 0.54, 0.465, 0], [0, 1.575, 0]];
+  const par = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 3];
+  const bones = pos.map(() => new THREE.Bone());
+  bones.forEach((b, i) => { const p = par[i]; if (p >= 0) { bones[p].add(b); b.position.set(pos[i][0] - pos[p][0], pos[i][1] - pos[p][1], pos[i][2] - pos[p][2]); } });
+  const m = new THREE.SkinnedMesh(g, MAT); m.add(bones[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones));
+  m.castShadow = true; m.receiveShadow = false;
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.5); m.boundingSphere = g.boundingSphere;
+  const group = new THREE.Group(); const flat = new THREE.Group(); group.add(flat); flat.add(m); m.scale.setScalar(o.h || 1);
+  return new Person(group, flat, m, bones, o);
+}
+
+const REST = { spine: [0, 0, 0], head: [0, 0, 0], armL: [0, 0, 0.1], armR: [0, 0, -0.1], foreL: [-0.18, 0, 0], foreR: [-0.18, 0, 0], legL: [0, 0, 0], legR: [0, 0, 0], shinL: [0, 0, 0], shinR: [0, 0, 0] };
+export const POSES = {
+  sit: { legL: [-1.5, 0, 0.12], legR: [-1.5, 0, -0.12], shinL: [1.45, 0, 0], shinR: [1.45, 0, 0], armL: [-0.55, 0, 0.12], armR: [-0.55, 0, -0.12], foreL: [-1, 0, 0], foreR: [-1, 0, 0], y: -0.38 },
+  drive: { legL: [-1.4, 0, 0.1], legR: [-1.4, 0, -0.1], shinL: [0.9, 0, 0], shinR: [0.9, 0, 0], armL: [-1.1, 0, 0.05], armR: [-1.1, 0, -0.05], foreL: [-0.5, 0, 0], foreR: [-0.5, 0, 0], y: -0.6 },
+  star: { armL: [0, 0, 1.35], armR: [0, 0, -1.35], foreL: [0, 0, 0.2], foreR: [0, 0, -0.2], legL: [0, 0, 0.5], legR: [0, 0, -0.5] },
+  wave: { armR: [0, 0, -2.5], foreR: [0, 0, 0.3] },
+  drink: { armR: [-1.1, 0, 0.2], foreR: [-1.7, 0, 0] },
+  shake: { armL: [-0.95, 0, -0.3], armR: [-0.95, 0, 0.3], foreL: [-1.2, 0, 0], foreR: [-1.2, 0, 0] },
+  hold: { armR: [-0.7, 0, 0], foreR: [-0.9, 0, 0] },
+  push: { armL: [-1, 0, 0.05], armR: [-1, 0, -0.05], foreL: [-0.45, 0, 0], foreR: [-0.45, 0, 0] },
+  phone: { armR: [-0.5, 0, 0.15], foreR: [-2, 0, 0], head: [0.25, 0, 0] },
+  handL: { armL: [0, 0, 0.42] }, handR: { armR: [0, 0, -0.42] },
+  cross: { armL: [-0.7, 0, -0.4], armR: [-0.7, 0, 0.4], foreL: [-1.5, 0, 0], foreR: [-1.5, 0, 0] },
+  sitwave: { legL: [-1.5, 0, 0.12], legR: [-1.5, 0, -0.12], shinL: [1.45, 0, 0], shinR: [1.45, 0, 0], armL: [-0.55, 0, 0.12], armR: [0, 0, -2.4], foreL: [-1, 0, 0], foreR: [0, 0, 0.3], y: -0.38 },
+  jump: { spine: [0.12, 0, 0], armL: [-0.4, 0, 1.9], armR: [-0.4, 0, -1.9], foreL: [-0.5, 0, 0], foreR: [-0.5, 0, 0], legL: [-1.35, 0, 0.1], legR: [-0.55, 0, -0.1], shinL: [1.5, 0, 0], shinR: [1.3, 0, 0] },
+  kneel: { spine: [0.32, 0, 0], head: [0.3, 0, 0], armL: [-1.05, 0, -0.12], armR: [-1.05, 0, 0.12], foreL: [-0.55, 0, 0], foreR: [-0.55, 0, 0], legL: [-1.5, 0, 0.08], legR: [0.1, 0, -0.05], shinL: [1.5, 0, 0], shinR: [1.5, 0, 0], y: -0.42 },
+  think: { armR: [-0.7, 0, 0.35], foreR: [-2.1, 0, 0], head: [-0.12, 0.2, 0.08] },
+};
+
+export class Person {
+  constructor(group, flat, m, bones, o) { Object.assign(this, { group, flat, mesh: m, bones, o }); this.ph = Math.random() * 6; this.blink = Math.random() * 4; this.poseName = null; this.speed = 0; this.t = Math.random() * 9; this.amp = 0; this.hipY = bones[1].position.y; }
+  get pos() { return this.group.position; }
+  bone(n) { return this.bones[B[n]]; }
+  pose(name, snap) { this.poseName = name; if (snap) for (let i = 0; i < 40; i++) this.update(0.05, 0); return this; }
+  update(dt, speed = 0) {
+    this.t += dt; this.speed = speed; this.ph += dt * (2.2 + speed * 1.75) * (speed > 0.05 ? 1 : 0);
+    this.amp = lerp(this.amp, speed > 0.05 ? clamp(0.35 + speed * 0.11, 0, 1) : 0, Math.min(1, dt * 10));
+    const A = this.amp, s = Math.sin(this.ph), c = Math.cos(this.ph), P = this.poseName ? POSES[this.poseName] : null, run = clamp((speed - 3) / 3, 0, 1);
+    const w = {
+      spine: [A * (0.05 + run * 0.16), s * 0.1 * A, 0], head: [-A * run * 0.1 + Math.sin(this.t * 1.1) * 0.02, -s * 0.06 * A + Math.sin(this.t * 0.6) * 0.05 * (1 - A), 0],
+      armL: [s * 0.75 * A, 0, 0.1], armR: [-s * 0.75 * A, 0, -0.1], foreL: [-0.18 - A * (0.25 + run * 1), 0, 0], foreR: [-0.18 - A * (0.25 + run * 1), 0, 0],
+      legL: [-s * 0.72 * A, 0, 0], legR: [s * 0.72 * A, 0, 0], shinL: [Math.max(0, c) * 1.05 * A + 0.04, 0, 0], shinR: [Math.max(0, -c) * 1.05 * A + 0.04, 0, 0],
+    };
+    const k = Math.min(1, dt * 14);
+    for (const n in REST) { const b = this.bone(n), t = (P && P[n]) || w[n]; b.rotation.x = lerp(b.rotation.x, t[0], k); b.rotation.y = lerp(b.rotation.y, t[1], k); b.rotation.z = lerp(b.rotation.z, t[2], k); }
+    const h = this.bone('hips'); h.position.y = lerp(h.position.y, this.hipY + (P && P.y ? P.y : -Math.abs(s) * 0.035 * A + Math.sin(this.t * 2) * 0.004), k);
+    if (this.poseName === 'wave' || this.poseName === 'sitwave') this.bone('foreR').rotation.z = 0.3 + Math.sin(this.t * 11) * 0.45;
+    if (this.poseName === 'shake') { const q = Math.sin(this.t * 26) * 0.28; this.bone('foreL').rotation.x = -1.2 + q; this.bone('foreR').rotation.x = -1.2 + q; }
+    this.blink -= dt; if (this.blink < 0) this.blink = 1.5 + Math.random() * 3.5; this.bone('eyes').scale.y = this.blink < 0.12 ? 0.12 : 1;
+  }
+  setCap(geo) { const m = new THREE.Mesh(geo, MAT); m.castShadow = true; m.position.y = 0.29; this.bone('head').add(m); this.cap = m; return m; }
+}
+
+// ---------- Wardrobe ----------
+export const TRAVELER_LOOKS = {
+  KENYA: {
+    m: { skin: '#6b4430', hair: 'fade', hairColor: '#1d1614', h: 1.07, w: 0.92, topColor: '#23262b', shuka: '#c2342f', bottomColor: '#c9a86c', shoes: 'boots', shoeColor: '#e5602f', eye: '#2a1710' },
+    f: { skin: '#744a34', fem: true, hair: 'afro', hairColor: '#231815', h: 1.03, topColor: '#f2b33d', sleeves: 'short', scarf: '#c2342f', bottom: 'wide', bottomColor: '#2f7a5f', shoeColor: '#e5602f', earrings: '#f2c14e', eye: '#2a1710' },
+  },
+  KOREA: {
+    m: { skin: '#f0c7a2', hair: 'swoop', hairColor: '#1f1a1c', h: 1.0, w: 0.98, topColor: '#d9d3c4', coat: true, under: '#20242c', bottom: 'wide', bottomColor: '#2b2f3a', shoeColor: '#f4f4f0', sole: '#d9d9d2', eye: '#2a1a15' },
+    f: { skin: '#f4cfae', fem: true, hair: 'bob', hairColor: '#2a1d1c', h: 0.95, topColor: '#b7a6dd', bottom: 'skirt', bottomColor: '#3a3f55', shoes: 'boots', shoeColor: '#f4f4f0', sole: '#d9d9d2', eye: '#2a1a15' },
+  },
+  INDIA: {
+    m: { skin: '#a8714a', hair: 'short', hairColor: '#1c1513', h: 1.0, w: 1.08, belly: 0.02, topColor: '#f6efe0', kurta: true, vest: '#d9742b', bottomColor: '#f0e6d2', shoeColor: '#7a3f22', beard: '#241a17', eye: '#2a1710' },
+    f: { skin: '#b07a52', fem: true, hair: 'braid', hairColor: '#1c1513', h: 0.97, topColor: '#d43f7a', sleeves: 'short', kurta: true, sash: '#f2a33a', bottomColor: '#2a7f86', shoeColor: '#e0a63e', earrings: '#f2c14e', bindi: true, eye: '#2a1710' },
+  },
+};
+const SK = ['#f1c9a5', '#e8b48c', '#d9a077', '#b9805a', '#8a5a40'], HR = ['#e6c77f', '#4a3228', '#2a1d1a', '#8a5a34', '#c9c4bc', '#a34b2a'];
+export function randomLocal() {
+  const fem = Math.random() < 0.55, R = (a) => a[Math.floor(Math.random() * a.length)];
+  return makePerson({ fem, skin: R(SK), hair: fem ? R(['long', 'bob', 'pony', 'bun']) : R(['short', 'swoop', 'fade', 'bald']), hairColor: R(HR), h: rr(0.93, 1.06), w: rr(0.9, 1.15), topColor: R(['#f4f1ea', '#cfe0ea', '#f2d6c4', '#2f3e55', '#e9e1c8', '#a9c3a0', '#f7b8a8']), sleeves: R(['short', 'long']), bottom: fem ? R(['skirt', 'pants', 'shorts', 'wide']) : R(['pants', 'shorts']), bottomColor: R(['#e9e1cf', '#4a5568', '#2f3e55', '#c9b48c', '#f4f1ea']), shoeColor: R(['#f4f4f0', '#a5683f', '#3a2d2a']), glasses: Math.random() < 0.35 ? '#26211f' : null, hat: Math.random() < 0.15 ? ['#f4eee0', '#27466b'] : null });
+}
+export function fancy() {
+  const fem = Math.random() < 0.5, R = (a) => a[Math.floor(Math.random() * a.length)];
+  return makePerson(fem ? { fem, skin: R(SK), hair: R(['long', 'bob', 'bun']), hairColor: R(HR), topColor: R(['#17171a', '#17171a', '#1d1a22', '#5b1620']), sleeves: R(['none', 'long']), bottom: 'dress', bottomColor: '#17171a', shoeColor: '#111', earrings: '#f2dc9a', smile: Math.random() < 0.5 }
+    : { skin: R(SK), hair: R(['short', 'swoop', 'bald', 'fade']), hairColor: R(HR), topColor: R(['#17171a', '#1b1d24', '#202024']), under: '#ffffff', tie: R(['#17171a', '#7a1f27', '#27466b']), cuff: '#ffffff', bottomColor: '#17171a', shoeColor: '#111', w: rr(0.95, 1.18), belly: rr(0, 0.04) });
+}
+
+// ---------- Dogs ----------
+export function makeDog(o = {}) {
+  const c = o.color || '#c98a4a', c2 = o.color2 || c, s = o.s || 1, L = o.len || 1, fluff = o.fluff;
+  const g = new THREE.Group(), body = [];
+  const legH = o.leg || 0.2, by = legH + 0.1;
+  if (fluff) { body.push(xf(blob(0.17, c, 0.14), 0, by, 0, 0, 0, 0, [0.9, 0.9, 1.3 * L]), xf(blob(0.12, c, 0.14), 0, by + 0.2, 0.25 * L), xf(blob(0.075, c, 0.1, 0), 0, by + 0.33, 0.23 * L)); }
+  else body.push(xf(loft([{ y: -0.26 * L, x: 0.085, z: 0.09 }, { y: 0, x: 0.095, z: 0.1 }, { y: 0.24 * L, x: 0.1, z: 0.12 }], c, OCT, 0.08), 0, by, 0, 0, Math.PI / 2), xf(loft([{ y: -0.08, x: 0.075, z: 0.08 }, { y: 0.09, x: 0.095, z: 0.085 }], c2, OCT, 0.08), 0, by + 0.2, 0.3 * L));
+  const hz = (fluff ? 0.25 : 0.3) * L, hy = by + 0.19;
+  body.push(xf(box(0.07, 0.06, 0.12, c2), 0, hy - 0.03, hz + 0.12), xf(box(0.035, 0.03, 0.03, '#1b1514'), 0, hy - 0.005, hz + 0.185));
+  for (const k of [1, -1]) { body.push(xf(box(0.022, 0.026, 0.012, '#1b1514', 0), k * 0.045, hy + 0.035, hz + 0.095)); body.push(xf(box(0.03, o.ears === 'up' ? 0.1 : 0.13, 0.06, o.ear || c), k * 0.1, hy + (o.ears === 'up' ? 0.12 : -0.01), hz, 0, 0, k * (o.ears === 'up' ? -0.2 : 0.25))); }
+  if (o.tongue !== false) body.push(xf(box(0.03, 0.008, 0.05, '#e8788a', 0), 0, hy - 0.065, hz + 0.16, 0, 0.5));
+  if (o.collar) body.push(xf(cyl(0.085, 0.09, 0.035, 8, o.collar), 0, by + 0.1, hz - 0.03, 0, 0.6));
+  g.add(mesh(body));
+  const leg = (x, z) => xf(box(0.05, legH + 0.05, 0.055, fluff ? c : c2, 0.08), x, 0, z);
+  const a = new THREE.Group(), b = new THREE.Group();
+  a.add(mesh([leg(0.065, 0.17 * L), leg(-0.065, -0.17 * L)].map((q) => xf(q, 0, -legH / 2, 0)))); b.add(mesh([leg(-0.065, 0.17 * L), leg(0.065, -0.17 * L)].map((q) => xf(q, 0, -legH / 2, 0))));
+  a.position.y = b.position.y = legH; g.add(a, b);
+  const tail = new THREE.Group(); tail.add(mesh([xf(box(0.04, 0.2, 0.04, c), 0, 0.09, 0, 0, -0.5)])); tail.position.set(0, by + 0.05, -0.24 * L); g.add(tail);
+  g.scale.setScalar(s);
+  let t = Math.random() * 9;
+  return { group: g, update(dt, sp = 1) { t += dt; a.rotation.x = Math.sin(t * 14) * 0.5 * Math.min(1, sp); b.rotation.x = -a.rotation.x; tail.rotation.z = Math.sin(t * 16) * 0.6; g.children[0].position.y = Math.abs(Math.sin(t * 14)) * 0.02 * sp; } };
+}
+export const DOG_TYPES = [
+  { color: '#f4efe6', fluff: true, s: 0.85 }, { color: '#c98a4a', s: 0.9, len: 1.35, leg: 0.1 }, { color: '#e0b06a', s: 1.55, leg: 0.24 },
+  { color: '#2a2524', color2: '#a5683f', s: 0.8, ears: 'up' }, { color: '#d9c3a0', fluff: true, s: 1.2 }, { color: '#f0e4d0', ear: '#8a5a34', s: 1.0 }, { color: '#8f8b88', s: 1.8, leg: 0.3 },
+];

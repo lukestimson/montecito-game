@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b1512" />
+  <title>Coast Village</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Yellowtail&family=Elsie+Swash+Caps:wght@900&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="offtask"></div>
+  <div id="bars"></div>
+  <div id="fade"></div>
+  <div id="flash"></div>
+  <div id="marker"></div>
+  <div id="stamp"></div>
+  <div id="task"><i class="box"><svg viewBox="0 0 24 24"><path d="M4 13 L10 19 L21 4" /></svg></i><div><small>NEW TASK</small><b></b><svg class="strike" viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M2 11 C 30 5, 52 16, 84 9 S 150 14, 198 7" /></svg></div></div>
+  <div id="alert"></div>
+  <div id="bubbles"></div>
+  <div id="say"><b></b><span></span></div>
+  <div id="choices"></div>
+  <button id="view" aria-label="Switch camera view" title="Switch view (V)"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button>
+  <button id="mute" aria-label="Mute sound" aria-pressed="false" title="Mute (M)"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9H4z" /><path class="waves" d="M17 9c1.6 1.8 1.6 4.2 0 6M19.5 6.5c3 3.2 3 7.8 0 11" /><path class="cross" d="M17 9l5 6M22 9l-5 6" /></svg></button>
+  <button id="skip">Skip intro</button>
+  <div id="stick"><i></i></div>
+  <button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 11l7-7 7 7" /></svg></button>
+  <div id="hint"></div>
+  <script type="module" src="./src/main.js"></script>
+  <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data © OpenStreetMap contributors</a>
+</body>
+</html>
