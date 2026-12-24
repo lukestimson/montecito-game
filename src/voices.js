@@ -9,6 +9,7 @@ const CAST = {
   Tanto: v(['Grandpa', 'Ralph', 'Albert'], 0.72, 0.9), 'Gene Montesano': v(['Rocko', 'Grandpa', 'Ralph'], 0.88, 1), 'Terry Pillow': v(['Arthur', 'Daniel', 'Google UK English Male', 'Grandpa'], 0.8, 0.86),
   // Montecito ladies: high, nasal, fast
   Margot: v(['Sandy', 'Shelley'], 1.55, 1.18, 1), Bunny: v(['Flo', 'Kathy'], 1.75, 1.2, 1), Brenda: v(['Shelley', 'Samantha'], 1.45, 1.02, 1), Skye: v(['Samantha', 'Flo'], 1.3, 0.88, 1), Dottie: v(['Grandma', 'Kathy'], 1.15, 0.98, 1), Margaux: v(['Sandy', 'Flo'], 1.5, 1.04, 1), Candace: v(['Shelley', 'Sandy'], 1.7, 1.16, 1), Tiffani: v(['Kathy', 'Flo'], 1.4, 1.22, 1), Ellen: v(['Samantha', 'Kathy'], 1.02, 1.02, 1),
+  'Baja girl': v(['Samantha', 'Ava', 'Allison'], 0.94, 0.92, 1),
   // Corporate men
   Preston: v(['Reed', 'Eddy', 'Daniel'], 0.86, 1.1), Chip: v(['Eddy', 'Reed'], 1.02, 1.2), 'Rob Lowe': v(['Reed', 'Tom', 'Alex'], 0.96, 1),
   // Everyone else

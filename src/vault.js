@@ -1,0 +1,106 @@
+// The Baja Vault: a pop-up shop under the garage. Fringed umbrella, round table of caps, a wall of boxes. Set up like the real stand.
+import * as THREE from 'three';
+import { box, cyl, ico, xf, mesh, merge, paint, rr, pick, MAT, MAT_SHINY, MAT_GLOW } from './geo.js';
+import { makePerson } from './people.js';
+import { makeFineCap, trace, ART, KINDS } from './caps.js';
+
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const lit = (map, o = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.95, ...o });
+const NAVY = '#27498c', CREAM = '#f1eadc';
+
+// ---------- Printed things ----------
+// The Surf & Saddle throw: palms, cactus and waves
+function throwTex() {
+  const [c, x] = canvas(1000, 800); x.fillStyle = NAVY; x.fillRect(0, 0, 1000, 800); x.fillStyle = CREAM; trace(x, ART.throw.p, 1000 / 600, 0, -150); x.fill('evenodd'); x.save(); x.translate(1000, 0); x.scale(-1, 1); trace(x, ART.throw.p, 1000 / 600, 0, 330); x.fill('evenodd'); x.restore();
+  for (let i = 0; i < 26000; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,30,.06)'; x.fillRect(Math.random() * 1000, Math.random() * 800, 2, 2); } return tex(c);
+}
+// One sheet for the shipping boxes: monogram end, script side, plain top
+function boxGeo() { const g = new THREE.BoxGeometry(0.5, 0.375, 0.64), u = g.attributes.uv, R = { end: [0, 0.5, 0.375, 1], side: [0.375, 0.5, 1, 1], top: [0, 0, 0.5, 0.5] }; ['side', 'side', 'top', 'top', 'end', 'end'].forEach((k, f) => { const [a, b, c, d] = R[k]; for (let i = f * 4; i < f * 4 + 4; i++) u.setXY(i, a + 0.002 + u.getX(i) * (c - a - 0.004), b + 0.002 + u.getY(i) * (d - b - 0.004)); }); return g; }
+function boxTex() {
+  const [c, x] = canvas(1600, 900); x.fillStyle = '#b98a5c'; x.fillRect(0, 0, 1600, 900); for (let i = 0; i < 9000; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(80,45,15,.07)' : 'rgba(255,225,180,.08)'; x.fillRect(Math.random() * 1600, Math.random() * 900, 5, 2); }
+  x.fillStyle = '#1b1917'; trace(x, ART.boxend.p, 1.2); x.fill('evenodd'); trace(x, ART.script.p, 0.95, 860, 230); x.fill('evenodd');
+  x.fillStyle = 'rgba(255,245,225,.16)'; x.fillRect(200, 0, 150, 90); x.fillRect(200, 370, 150, 80); x.fillRect(330, 450, 140, 450); x.fillStyle = 'rgba(60,30,10,.5)'; x.fillRect(396, 450, 4, 450); return tex(c);
+}
+// Knotted net on top, tassels below
+function fringeTex() {
+  const [c, x] = canvas(768, 256), N = 16, d = 48; x.lineCap = 'round'; const line = (a, b, e, f, w, k) => { x.strokeStyle = k; x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.lineTo(e, f); x.stroke(); }; x.fillStyle = CREAM; x.fillRect(0, 0, 768, 12);
+  for (let r = 0; r < 3; r++) for (let i = -1; i <= N; i++) { const o = (r % 2) * d / 2, a = i * d + o, y = 10 + r * 32; line(a, y, a + d / 2, y + 32, 7, '#d9cdb4'); line(a + d, y, a + d / 2, y + 32, 7, '#e9dfca'); x.fillStyle = CREAM; x.beginPath(); x.arc(a + d / 2, y + 32, 7, 0, 7); x.fill(); }
+  for (let i = -1; i <= N; i++) { const a = i * d + d / 2, L = 232 + (i % 3) * 9; for (let k = -3; k <= 3; k++) line(a + k * 1.6, 106, a + k * 4.6 + Math.sin(i * 3 + k) * 3, L - Math.abs(k) * 5, 5, ['#efe6d3', '#d8ccb2', '#e5dbc5'][(k + 3) % 3]); x.fillStyle = '#d2c5a8'; x.fillRect(a - 9, 122, 18, 9); }
+  return tex(c);
+}
+// The photo on the easel, redrawn: denim, blonde waves, grey wooden steps
+function posterTex() {
+  const [c, x] = canvas(600, 840), P = (col, ...p) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i < p.length; i += 2) x[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); x.fill(); }; x.fillStyle = '#17140f'; x.fillRect(0, 0, 600, 840);
+  for (let i = 0; i < 7; i++) { const y = 20 + i * 128, k = i * 13; P('#8d867c', 120 - k, y, 480 + k, y, 486 + k, y + 34, 114 - k, y + 34); P('#5f5951', 114 - k, y + 34, 486 + k, y + 34, 487 + k, y + 46, 113 - k, y + 46); } P('#7b746a', 90, 0, 132, 0, 40, 840, 0, 840, 0, 560); P('#6d675e', 470, 0, 520, 0, 600, 500, 600, 840, 560, 840);
+  P('#86a9c4', 214, 440, 380, 440, 420, 600, 404, 780, 344, 790, 330, 620, 300, 560, 262, 640, 250, 800, 188, 800, 196, 600); P('#a9c6da', 330, 470, 380, 450, 410, 600, 396, 770, 366, 776, 366, 610); P('#e9e4da', 176, 796, 256, 796, 262, 826, 160, 826); P('#e9e4da', 340, 784, 414, 778, 432, 812, 344, 820);
+  P('#e3b28f', 236, 404, 356, 404, 360, 446, 230, 446); P('#f7f4ec', 226, 268, 366, 268, 362, 412, 232, 412); P('#7299b8', 214, 262, 252, 262, 238, 470, 196, 520, 130, 470, 150, 330); P('#5f86a6', 344, 262, 384, 268, 446, 340, 466, 470, 410, 516, 356, 452); P('#d2a56a', 216, 256, 252, 252, 246, 300, 210, 290); P('#d2a56a', 344, 252, 384, 260, 388, 296, 350, 302); P('#e3b28f', 432, 470, 462, 470, 462, 512, 430, 512);
+  P('#d9b56f', 240, 130, 356, 130, 384, 240, 372, 372, 330, 352, 338, 250, 256, 250, 262, 350, 220, 380, 210, 250); P('#eccb8c', 240, 160, 256, 160, 250, 330, 226, 360, 222, 250); P('#e8bc99', 258, 150, 338, 150, 342, 206, 312, 252, 284, 252, 254, 206); P('#3d3028', 266, 188, 288, 186, 288, 193, 266, 195); P('#3d3028', 308, 186, 330, 188, 330, 195, 308, 193); P('#b36658', 284, 228, 312, 228, 304, 236, 292, 236);
+  P('#c2965f', 240, 150, 246, 104, 272, 80, 324, 80, 350, 104, 356, 150); P('#b58a54', 236, 150, 298, 136, 360, 150, 356, 166, 298, 152, 240, 166); x.fillStyle = '#17150f'; trace(x, ART.peak.p, 0.13, 259, 100); x.fill('evenodd'); x.fillStyle = '#f7f3e8'; trace(x, ART.cipher.p, 0.15, 494, 746); x.fill('evenodd'); return tex(c);
+}
+
+// ---------- Cloth over a table ----------
+// hx × hz is half the cloth; edge(u, v) gives the nearest point on the table top
+function drape(hx, hz, edge, h, folds, uv = 1, deep = 0.05) {
+  const nx = 64, nz = 52, p = [], t = [], ix = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = (i / nx * 2 - 1) * hx, v = (j / nz * 2 - 1) * hz, [cx, cz] = edge(u, v), dx = u - cx, dz = v - cz, e = Math.hypot(dx, dz), q = e > 1e-4 ? 1 / e : 0, w = Math.min(1, e / 0.3), f = 0.014 + w * (deep * 0.7 + deep * Math.sin(folds(u, v))); p.push(cx + dx * q * (e > 1e-4 ? f : 0), Math.max(0.012, h - e * 0.98 + 0.004), cz + dz * q * (e > 1e-4 ? f : 0)); t.push(i / nx * uv, (1 - j / nz) * uv); }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; ix.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+
+export function makeVault() {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0908'); scene.fog = new THREE.Fog('#0b0908', 6, 13);
+  const add = (geo, m, x = 0, y = 0, z = 0, ry = 0, rx = 0, cast = true) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); q.castShadow = cast; q.receiveShadow = true; scene.add(q); return q; };
+  scene.add(new THREE.HemisphereLight('#8f93a8', '#3a2c22', 1.05));
+  // The one bare bulb is still here, plus a warm lamp tucked up inside the umbrella
+  const bulb = new THREE.Group(), pl = new THREE.PointLight('#ffe2b8', 17, 10, 1.6); pl.castShadow = true; pl.shadow.mapSize.set(1024, 1024); pl.shadow.bias = -0.002; pl.shadow.normalBias = 0.02; pl.position.y = -0.85; bulb.add(pl, mesh([xf(box(0.012, 0.8, 0.012, '#111'), 0, -0.4, 0), xf(cyl(0.03, 0.03, 0.06, 6, '#2a2a2a'), 0, -0.8, 0)], MAT, false), mesh([xf(ico(0.055, 1, '#fff0c4', 0), 0, -0.87, 0)], MAT_GLOW, false, false)); bulb.position.set(-1.25, 3.05, 1.35); scene.add(bulb);
+  const lamp = new THREE.PointLight('#ffd9a0', 5.5, 4.6, 1.5); lamp.position.set(0, 1.98, 0.05); scene.add(lamp);
+
+  // Bare concrete room
+  const X = 2.75, Z0 = -3.1, Z1 = 3.3, D = Z1 - Z0, zc = (Z0 + Z1) / 2, L = [xf(box(X * 2, 0.1, D, '#6d655a', 0.06), 0, -0.05, zc), xf(box(X * 2, 3.1, 0.1, '#83786a', 0.05), 0, 1.55, Z0), xf(box(0.1, 3.1, D, '#7b7062', 0.05), -X, 1.55, zc), xf(box(0.1, 3.1, D, '#7b7062', 0.05), X, 1.55, zc), xf(box(X * 2, 0.1, D, '#4a4239', 0.06), 0, 3.1, zc), xf(cyl(0.05, 0.05, D, 7, '#8c9195'), -X + 0.16, 2.78, zc, 0, Math.PI / 2), xf(cyl(0.035, 0.035, X * 2, 7, '#a0694a'), 0, 2.9, Z0 + 0.2, 0, 0, Math.PI / 2)];
+  for (const z of [-1.7, 0.2, 2.1]) L.push(xf(box(0.14, 0.2, 0.05, '#5b5f63'), -X + 0.14, 2.86, z)); for (let i = 0; i < 5; i++) L.push(xf(box(rr(0.5, 1.3), 0.004, 0.012, '#4f483f'), rr(-2, 2), 0.004, rr(-1, 2.6), rr(-0.8, 0.8)));
+
+  // Umbrella: eight canvas panels, wooden ribs, vent cap and finial
+  const U = { x: 0, z: -0.5, r: 1.52 }, tau = Math.PI * 2, corner = (k, r, y) => { const a = (k + 0.5) * tau / 8; return [U.x + Math.sin(a) * r, y, U.z + Math.cos(a) * r]; };
+  { const rings = [[0.06, 2.74], [0.5, 2.57], [1.02, 2.35], [U.r, 2.1]], v = [], w = []; for (let k = 0; k < 8; k++) { for (let i = 0; i < 3; i++) { const a = corner(k, ...rings[i]), b = corner(k + 1, ...rings[i]), c = corner(k + 1, ...rings[i + 1]), d = corner(k, ...rings[i + 1]); v.push(...a, ...d, ...c, ...a, ...c, ...b); } const t = [U.x, 2.8, U.z], a = corner(k, 0.36, 2.67), b = corner(k + 1, 0.36, 2.67), m = a.map((q, i) => (q + b[i]) / 2); m[1] += 0.03; w.push(...t, ...a, ...m, ...t, ...m, ...b); }
+    const g = (l) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(l, 3)); return paint(q, '#f3ede0', 0.03); }, m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, side: THREE.DoubleSide, emissive: '#6b5a40', emissiveIntensity: 0.55 }); add(merge([g(v), g(w)]), m, 0, 0, 0, 0, 0, false);
+    const ft = new THREE.MeshStandardMaterial({ map: fringeTex(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, emissive: '#6b5a40', emissiveIntensity: 0.4 }); for (let k = 0; k < 8; k++) { const a = corner(k, U.r, 2.1), b = corner(k + 1, U.r, 2.1), an = (k + 1) * tau / 8, q = add(new THREE.PlaneGeometry(Math.hypot(a[0] - b[0], a[2] - b[2]), 0.39), ft, (a[0] + b[0]) / 2, 1.912, (a[2] + b[2]) / 2, an, 0, false); q.userData.sway = k; }
+    const W = '#7d5230'; L.push(xf(cyl(0.03, 0.03, 2.8, 8, W), U.x, 1.4, U.z), xf(cyl(0.07, 0.07, 0.1, 8, W), U.x, 2.05, U.z), xf(cyl(0.05, 0.075, 0.05, 8, W), U.x, 2.82, U.z), xf(ico(0.07, 1, '#8a5a34'), U.x, 2.9, U.z), xf(cyl(0.012, 0.03, 0.07, 6, W), U.x, 2.99, U.z));
+    for (let k = 0; k < 8; k++) { const a = corner(k, 0.06, 2.05), b = corner(k, 1.02, 2.33), h = Math.hypot(b[0] - a[0], b[2] - a[2]), r = Math.hypot(h, b[1] - a[1]); L.push(xf(box(0.022, 0.03, r, W), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, (k + 0.5) * tau / 8, -Math.atan2(b[1] - a[1], h))); }
+    L.push(xf(cyl(0.34, 0.38, 0.05, 14, '#1d1d1f'), U.x, 0.03, U.z), xf(cyl(0.05, 0.05, 0.3, 8, '#1d1d1f'), U.x, 0.2, U.z)); for (let i = 0; i < 14; i++) L.push(xf(box(0.018, 0.012, 0.2, '#35353a'), U.x + Math.sin(i * 0.449) * 0.24, 0.06, U.z + Math.cos(i * 0.449) * 0.24, i * 0.449)); }
+
+  // Round table up front under the throw; white table to the right
+  const T = { x: -0.02, z: 0.62, r: 0.62, h: 0.78 }, blanket = lit(throwTex(), { side: THREE.DoubleSide });
+  add(drape(1.12, 1.04, (u, v) => { const d = Math.hypot(u, v), k = d > T.r ? T.r / d : 1; return [u * k, v * k]; }, T.h, (u, v) => Math.atan2(u, v) * 11 + 0.6), blanket, T.x, 0, T.z, 0.12); L.push(xf(cyl(0.3, 0.33, 0.03, 14, '#1b1b1d'), T.x, 0.02, T.z), xf(cyl(0.035, 0.035, 0.74, 8, '#1b1b1d'), T.x, 0.38, T.z), xf(cyl(T.r, T.r, 0.03, 18, '#2a2a2c'), T.x, T.h - 0.02, T.z));
+  const W = { x: 1.98, z: -0.42, ry: -0.3, h: 0.77 }, linen = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.95, side: THREE.DoubleSide }); add(drape(1.2, 0.98, (u, v) => [Math.max(-0.56, Math.min(0.56, u)), Math.max(-0.33, Math.min(0.33, v))], W.h, (u, v) => (Math.abs(u) > 0.56 ? v : u) * 21, 1, 0.022), linen, W.x, 0, W.z, W.ry); const onW = (u, v) => [W.x + Math.cos(W.ry) * u + Math.sin(W.ry) * v, W.z - Math.sin(W.ry) * u + Math.cos(W.ry) * v];
+
+  // Caps. The three on the round table are the ones you pick up; the rest is stock
+  const stand = (x, z, y, h) => L.push(xf(cyl(0.085, 0.09, 0.014, 14, '#222224'), x, y + 0.007, z), xf(cyl(0.007, 0.007, h, 6, '#222224'), x, y + h / 2, z), xf(ico(0.03, 0, '#222224'), x, y + h, z)), cap = (k, x, y, z, ry, rx = 0) => { const c = makeFineCap(k); c.position.set(x, y, z); c.rotation.set(rx, ry, 0, 'YXZ'); scene.add(c); return c; };
+  const heroes = [cap('wool', T.x - 0.37, T.h + 0.035, T.z + 0.16, -0.16), cap('cowboy', T.x, T.h + 0.3, T.z - 0.14, 0.02), cap('shelton', T.x + 0.37, T.h + 0.035, T.z + 0.16, 0.16)]; stand(T.x, T.z - 0.14, T.h, 0.42);
+  { const s = (u, v, k, up, ry) => { const [x, z] = onW(u, v); if (up) stand(x, z, W.h, up); cap(k, x, W.h + (up ? up - 0.11 : 0.035), z, W.ry + ry); }; s(0.36, -0.12, 'wool', 0.44, 0.1); s(-0.3, 0.14, 'shelton', 0, 0.25); s(0.08, 0.18, 'cowboy', 0, 0.05); s(0.44, 0.17, 'wool', 0, -0.15);
+    // Round mirror and the lookbook
+    const [mx, mz] = onW(-0.06, -0.16); L.push(xf(cyl(0.075, 0.08, 0.014, 14, '#c8c9cc'), mx, W.h + 0.01, mz), xf(cyl(0.008, 0.008, 0.2, 6, '#c8c9cc'), mx, W.h + 0.11, mz)); const mr = new THREE.Group(); mr.add(mesh([xf(cyl(0.12, 0.12, 0.014, 22, '#d9dadd'), 0, 0, 0, 0, Math.PI / 2)], MAT_SHINY), new THREE.Mesh(new THREE.CircleGeometry(0.106, 22), new THREE.MeshStandardMaterial({ color: '#a9c4dc', roughness: 0.12, metalness: 0.5, emissive: '#5c7f9f', emissiveIntensity: 0.35 }))); mr.children[1].position.z = 0.009; mr.position.set(mx, W.h + 0.31, mz); mr.rotation.set(-0.16, W.ry - 0.2, 0, 'YXZ'); scene.add(mr); const [bx, bz] = onW(-0.02, 0.0); L.push(xf(box(0.2, 0.01, 0.14, '#2b2b2e'), bx, W.h + 0.012, bz, W.ry + 0.2)); }
+
+  // Wall of boxes: towers across the back, spilling round the corners
+  { const M = [], O = new THREE.Object3D(), tower = (x, z, n, ry, y = 0) => { for (let i = 0; i < n; i++) { const side = Math.random() < 0.24; O.position.set(x + rr(-0.025, 0.025), y + 0.19 + i * 0.378, z + rr(-0.03, 0.03)); O.rotation.set(0, ry + rr(-0.09, 0.09) + (side ? -Math.PI / 2 : 0), 0); O.scale.set(1, 1, side ? 0.8 : 1); O.updateMatrix(); M.push(O.matrix.clone()); } };
+    for (let i = 0; i < 10; i++) tower(-2.42 + i * 0.538, Z0 + 0.42, [6, 7, 5, 6, 7, 6, 7, 5, 7, 6][i], 0); for (const [z, n] of [[-2.0, 5], [-1.4, 4], [-0.82, 2]]) tower(-X + 0.42, z, n, Math.PI / 2 - 0.05); for (const [z, n] of [[-2.0, 6], [-1.42, 3]]) tower(X - 0.42, z, n, -Math.PI / 2 + 0.05);
+    tower(-0.98, -0.3, 2, 0.32); tower(X - 0.4, 1.2, 3, -1.1); const im = new THREE.InstancedMesh(boxGeo(), lit(boxTex()), M.length); M.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color().setScalar(rr(0.86, 1.06))); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im); }
+
+  // Easel with the campaign photo
+  { const g = new THREE.Group(), w = '#c79a63', leg = (x0, x1, z0, z1, h) => xf(box(0.035, Math.hypot(h, x1 - x0, z1 - z0), 0.022, w), (x0 + x1) / 2, h / 2, (z0 + z1) / 2, 0, Math.atan2(z1 - z0, h), -Math.atan2(x1 - x0, h)); g.add(mesh([leg(-0.42, -0.1, 0.06, -0.12, 2), leg(0.42, 0.1, 0.06, -0.12, 2), leg(0, 0, -0.55, -0.14, 1.9), xf(box(0.86, 0.04, 0.07, w), 0, 0.72, 0.03), xf(box(0.3, 0.035, 0.03, w), 0, 1.92, -0.1)])); const p = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.148, 0.02), [0, 0, 0, 0, 1, 0].map((f) => f ? lit(posterTex(), { roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: '#1a1714' }))); p.position.set(0, 1.31, -0.01); p.rotation.x = -0.09; p.castShadow = true; g.add(p); g.position.set(-1.28, 0, -0.78); g.rotation.y = 0.36; scene.add(g); }
+
+  // Corner props: beach chair with a throw, canvas tote and surf fin, framed print, star stool
+  { const g = new THREE.Group(), al = '#cfd3d6', bl = ['#2f6fc4', '#3b80d6']; const l = []; for (const s of [1, -1]) l.push(xf(box(0.025, 0.95, 0.025, al), s * 0.29, 0.62, -0.3, 0, -0.42), xf(box(0.025, 0.025, 0.62, al), s * 0.29, 0.24, 0.06, 0, -0.1), xf(box(0.025, 0.36, 0.025, al), s * 0.29, 0.14, 0.3, 0, 0.35), xf(box(0.025, 0.36, 0.025, al), s * 0.29, 0.14, -0.18, 0, -0.5), xf(box(0.06, 0.02, 0.42, '#d8d4cb'), s * 0.32, 0.5, 0.0)); for (let i = 0; i < 7; i++) l.push(xf(box(0.56, 0.012, 0.085, bl[i % 2]), 0, 0.245 + Math.abs(i - 3) * 0.006, -0.2 + i * 0.087)); for (let i = 0; i < 8; i++) l.push(xf(box(0.56, 0.095, 0.012, bl[i % 2]), 0, 0.31 + i * 0.094, -0.185 - i * 0.042, 0, -0.42)); g.add(mesh(l));
+    const t = new THREE.Mesh(drape(0.3, 0.62, (u, v) => [u, Math.max(-0.04, Math.min(0.04, v))], 1.07, (u, v) => u * 26 + v * 3, 0.6), blanket); t.position.set(0, 0, -0.49); t.rotation.x = 0; t.castShadow = true; g.add(t); g.position.set(-2.0, 0, 0.75); g.rotation.y = 0.72; scene.add(g); }
+  { const g = new THREE.Group(), l = [xf(box(0.44, 0.4, 0.17, '#e9dfc8', 0.03), 0, 0.2, 0), xf(box(0.4, 0.012, 0.13, '#8c8270'), 0, 0.402, 0)]; for (const s of [1, -1]) { const h = new THREE.TorusGeometry(0.11, 0.013, 5, 12, Math.PI); l.push(xf(paint(h, '#ded3ba', 0.03), 0, 0.36, s * 0.09, 0, s * 0.3, 0, [1, 1.5, 1])); } g.add(mesh(l)); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.36, 12), blanket); r.rotation.z = Math.PI / 2; r.position.y = 0.43; g.add(r); g.position.set(1.12, 0, 1.0); g.rotation.y = -0.25; scene.add(g);
+    const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.2, 0); s.bezierCurveTo(0.19, 0.09, 0.22, 0.2, 0.33, 0.27); s.bezierCurveTo(0.2, 0.29, 0.03, 0.2, 0, 0); const f = mesh([paint(new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 1 }), '#b8232a', 0.04)], MAT_SHINY); f.position.set(0.8, 0.01, 1.16); f.rotation.set(-0.3, -0.2, 0); scene.add(f); }
+  { const [c, x] = canvas(300, 380); x.fillStyle = '#f6f2e8'; x.fillRect(0, 0, 300, 380); x.fillStyle = '#1a2f4e'; trace(x, ART.cowboy.p, 0.36, 42, 105); x.fill('evenodd'); const g = new THREE.Group(); g.add(mesh([xf(box(0.46, 0.57, 0.03, '#4d1f1a', 0.04), 0, 0, 0)])); const q = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.47), lit(tex(c), { roughness: 0.4 })); q.position.z = 0.017; g.add(q); g.position.set(-X + 0.12, 1.75, 0.55); g.rotation.y = Math.PI / 2; scene.add(g);
+    const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.045 : 0.11; st[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } const sx = -2.2, sz = 1.75; L.push(xf(cyl(0.2, 0.2, 0.05, 14, '#5b3a26'), sx, 0.72, sz), xf(paint(new THREE.ExtrudeGeometry(st, { depth: 0.012, bevelEnabled: false }), '#8e2f2a', 0.04), sx + 0.11, 0.42, sz + 0.13, 0.7)); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.7; L.push(xf(cyl(0.012, 0.014, 0.72, 6, '#232325'), sx + Math.sin(a) * 0.17, 0.36, sz + Math.cos(a) * 0.17)); } L.push(xf(paint(new THREE.TorusGeometry(0.17, 0.01, 5, 18), '#232325', 0), sx, 0.24, sz, 0, Math.PI / 2)); cap('cowboy', sx, 0.78, sz, 0.75); }
+
+  // Weathered steps, and the girl from the campaign sitting on them
+  { const g = ['#8d867c', '#9a9388', '#7f786e']; for (const [y, z, d] of [[0.41, 0, 0.36], [0.76, -0.34, 0.32]]) L.push(xf(box(0.66, 0.05, d, pick(g), 0.05), 1.02, y, -0.22 + z, -0.24)); for (const s of [1, -1]) L.push(xf(box(0.05, 0.78, 0.62, g[2], 0.05), 1.02 + Math.cos(0.24) * s * 0.3 + 0.05, 0.36, -0.44 + s * 0.07, -0.24)); }
+  scene.add(mesh(L));
+  const girl = makePerson({ fem: true, h: 1.02, skin: '#efc3a0', hair: 'waves', hairColor: '#dcb873', browColor: '#a9814c', topColor: '#7ba0bd', jacket: '#d2a56a', cuff: '#9dbdd3', bottom: 'wide', bottomColor: '#93b6cf', shoeColor: '#ece7dc', sole: '#cfc8ba', eye: '#6d8fa3' }); girl.pos.set(1.02, -0.03, -0.17); girl.group.rotation.y = -0.24; girl.pose('lounge', true); scene.add(girl.group); { const c = girl.setCap(makeFineCap('shelton')); c.scale.setScalar(1.1); }
+
+  let t = 0; const sway = scene.children.filter((o) => o.userData.sway !== undefined);
+  return { scene, bulb, girl, heroes, kinds: KINDS, collide() {}, blocked: () => false, update(dt) { t += dt; bulb.rotation.z = Math.sin(t * 1.7) * 0.05; bulb.rotation.x = Math.sin(t * 1.2) * 0.04; pl.intensity = 17 * (Math.sin(t * 23) > 0.985 ? 0.8 : 1); for (const f of sway) f.rotation.x = Math.sin(t * 1.1 + f.userData.sway) * 0.025; girl.update(dt, 0); } };
+}

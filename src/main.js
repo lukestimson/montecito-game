@@ -6,7 +6,8 @@ import { createStreet, collide, addCircle, hitsBuilding, shades, carTop, DIG } f
 import { createRoadwork } from './roadwork.js';
 import { createHomesick } from './homesick.js';
 import { startPet, updatePet } from './copper.js';
-import { makePerson, makeCap, TRAVELER_LOOKS } from './people.js';
+import { makePerson, TRAVELER_LOOKS } from './people.js';
+import { makeFineCap, makeFineBill } from './caps.js';
 import { makeCar } from './cars.js';
 import { NPCs, HIT_LINES } from './npcs.js';
 import { ui, el, bubble, updateBubbles, clearBubbles, wait } from './ui.js';
@@ -45,7 +46,7 @@ const g = {
   ps() { return this.street.road.project(this.player.pos.x, this.player.pos.z).s; }, pd() { return this.street.road.project(this.player.pos.x, this.player.pos.z).d; },
   travelDir() { return this._dir || 1; },
   setView(fp) { this.fp = fp; this.snap = true; },
-  giveHat() { this.hasHat = true; const c = this.player.setCap(makeCap('#f4eee0', '#27466b', true)); c.scale.setScalar(1.12); },
+  giveHat(kind = 'cowboy') { this.hasHat = true; this.player.setCap(makeFineCap(kind)).scale.setScalar(1.12); this.bill.clear(); this.bill.add(makeFineBill(kind)); },
   camTarget() { const p = this.player.pos, cp = Math.cos(this.camPitch), h = 1.45, D = this.outside ? 4.6 : 3.5; const s = 0.55, fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw); const look = new THREE.Vector3(p.x - fz * s * 0.6, p.y + h, p.z + fx * s * 0.6); let d = D; const blk = this.outside ? hitsBuilding : this.world?.blocked; for (let q = 0.6; q <= D; q += 0.35) if (blk?.(look.x - fx * cp * q, look.z - fz * cp * q)) { d = Math.max(0.9, q - 0.45); break; } return { pos: new THREE.Vector3(look.x - fx * cp * d - fz * s * 0.5, p.y + h + Math.sin(this.camPitch) * d + 0.25, look.z - fz * cp * d + fx * s * 0.5), look }; },
   follow(dt) { const T = this.camTarget(), roof = this.outside && this.street.ceil(this.player.pos.x, this.player.pos.z); if (roof) T.pos.y = Math.min(T.pos.y, roof - 0.62); if (this.outside) for (const s of shades) if (Math.hypot(T.pos.x - s.x, T.pos.z - s.z) < s.r + 0.35 && T.pos.y > s.y - 0.4 && T.pos.y < s.y + 1.1) T.pos.y = s.y - 0.4; const k = this.snap ? 1 : 1 - Math.exp(-dt * 9); this.lookAtV = this.snap || !this.lookAtV ? T.look.clone() : this.lookAtV.lerp(T.look, 1 - Math.exp(-dt * 14)); this.snap = false; camera.position.lerp(T.pos, k); camera.fov = lerp(camera.fov, this.fov, 0.15); camera.lookAt(this.lookAtV); },
   squashDog(pos) { if (this.sorry || this.flat) return; const p = this.player.pos, a = Math.atan2(pos.x - p.x, pos.z - p.z); this.control = false; ground(); const s = Math.sin(this.camYaw - a) > 0 ? -1 : 1; this.sorry = { t: 0, pos, yaw: a + s * 1.35 }; sfx.splat(); sfx.squeak(); this.lastAlert = 0; ui.alert(['PANCAKE POODLE', 'YOU FLATTENED A DOODLE', 'THAT DOG HAS AN AGENT'][(this.nDog = (this.nDog ?? -1) + 1) % 3]); },
@@ -160,7 +161,7 @@ async function boot() {
   resize(); await Promise.race([Promise.all(['Yellowtail', 'Permanent Marker', 'Barlow Condensed', 'Elsie Swash Caps', 'Coast Village Sign'].map((f) => document.fonts.load(`700 40px "${f}"`, 'Lucky’s'))), wait(1800)]).catch(() => {});
   g.street = createStreet(scene); parkedCars(); g.player = makePerson(look); scene.add(g.player.group);
   g.player.recolorPants = (c) => { const p = makePerson({ ...look, bottom: 'pants', kurta: false, bottomColor: c }); g.player.mesh.geometry = p.mesh.geometry; };
-  g.bill = mesh([makeCap('#f4eee0', '#4a7fc2', false, true)], MAT, false, false); g.bill.position.set(0, 0.134, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
+  g.bill = new THREE.Group(); g.bill.position.set(0, 0.148, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
   g.npcs = new NPCs(scene, g.street); g.roadwork = createRoadwork(g); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); }); setPlayerVoice([g.first, g.name], g.fem); g.player.pos.set(4, 0, 5);
   // Upload the whole street behind the black screen so the cut from montage to Uber doesn't hitch
   camera.position.set(12, 2, 6); camera.lookAt(-60, 1, 0); renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } }); renderer.render(scene, camera); scene.traverse((o) => { if (o.isMesh) o.frustumCulled = o.userData.fc; });

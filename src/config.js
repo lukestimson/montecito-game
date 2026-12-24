@@ -3,6 +3,18 @@ export const CONFIG = {
   showAddress: true, // paints "1284" on the wall at the Baja Vault
 };
 
+// The real caps for sale in the Baja Vault. Prices are from bajamontecito.co (24 December 2026).
+export const SHOP = {
+  url: 'https://bajamontecito.co',
+  off: 20, // percent off, friends and family
+  code: '', // your Shopify discount code. Fill it in and the game shows it, and every link applies it at checkout
+  caps: [
+    { kind: 'wool', short: 'Wool Montecito', name: 'The Wool Montecito Cap', price: 88, handle: 'montecito-wool-cap', line: 'Wool. For those brutal sixty-degree winters.' },
+    { kind: 'cowboy', short: 'Surfing Cowboy', name: 'The Dual Tone Surfing Cowboy Cap', price: 68, handle: 'the-dual-tone-surfing-cowboy-cap', line: 'A cowboy with a surfboard. So, everyone’s dad here.' },
+    { kind: 'shelton', short: 'Jeff Shelton', name: 'The Jeff Shelton Passion Tile Cap', price: 68, handle: 'jeff-shelton-passion-tile-cap', line: 'Jeff Shelton drew that tile. Yes, that Jeff Shelton.' },
+  ],
+};
+
 // One of these is picked at random on every page load.
 export const TRAVELERS = [
   { country: 'KENYA', city: 'Nairobi', code: 'NBO', lon: 36.8, lat: -1.3, hello: 'Sasa', names: { m: 'Kevin Otieno', f: 'Wanjiku Kamau' }, flag: ['#1a1a1a', '#b3282d', '#2f7a43'] },

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { speak, spokenTime } from './voices.js';
+import { SHOP } from './config.js';
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export const el = { fade: $('#fade'), flash: $('#flash'), marker: $('#marker'), stamp: $('#stamp'), task: $('#task'), alert: $('#alert'), bubbles: $('#bubbles'), say: $('#say'), choices: $('#choices'), off: $('#offtask'), bars: $('#bars'), hint: $('#hint'), skip: $('#skip') };
+export const el = { fade: $('#fade'), flash: $('#flash'), marker: $('#marker'), stamp: $('#stamp'), task: $('#task'), alert: $('#alert'), bubbles: $('#bubbles'), say: $('#say'), choices: $('#choices'), off: $('#offtask'), bars: $('#bars'), hint: $('#hint'), skip: $('#skip'), shop: $('#shop') };
 
 let sayT = 0, alertAt = 0;
 export const ui = {
@@ -17,6 +18,12 @@ export const ui = {
   alert(text) { const n = performance.now(); if (n - alertAt < 1200) return; alertAt = n; const a = el.alert; a.classList.remove('on'); void a.offsetWidth; a.textContent = text; a.classList.add('on'); },
   async say(who, text, ms) { const id = ++sayT, s = el.say; s.children[0].textContent = who || ''; s.children[1].textContent = text; s.classList.toggle('thought', who === null); s.classList.add('on'); if (who) speak(who, text); await wait(ms || 1100 + text.length * 42); if (id === sayT) s.classList.remove('on'); },
   hint(t, ms = 5000) { el.hint.textContent = t; el.hint.classList.toggle('on', !!t); clearTimeout(this._h); this._h = setTimeout(() => el.hint.classList.remove('on'), ms); },
+  // Quiet product card with the real shop link. Pass nothing to hide it
+  shop(o) {
+    const s = el.shop; s.classList.toggle('on', !!o); if (!o) return; const cash = (n) => '$' + (n % 1 ? n.toFixed(2) : n), page = `/products/${o.handle}`;
+    s.children[0].textContent = o.name; s.children[1].innerHTML = `<s>${cash(o.price)}</s> ${cash(o.price * (1 - SHOP.off / 100))}`; s.children[2].textContent = `Friends & family, ${SHOP.off}% off. ` + (SHOP.code ? `Code ${SHOP.code}` : 'Code coming soon');
+    s.children[3].textContent = SHOP.url.replace('https://', '') + ' ↗'; s.children[3].href = SHOP.url + (SHOP.code ? `/discount/${encodeURIComponent(SHOP.code)}?redirect=${encodeURIComponent(page)}` : page);
+  },
   cancelChoice() { this._done?.(-1); },
   choose(list) {
     this.cancelChoice();

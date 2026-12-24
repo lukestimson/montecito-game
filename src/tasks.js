@@ -5,12 +5,14 @@ import { sfx } from './audio.js';
 import { lerp, smooth, mesh, xf, box, cyl, MAT_SHINY, clamp } from './geo.js';
 import { makeHonor } from './honorbar.js';
 import { makeLuckys } from './luckysbar.js';
-import { makeVault, makeDrink, makeSandwich } from './interiors.js';
-import { makePerson, makeCap } from './people.js';
+import { makeDrink, makeSandwich } from './interiors.js';
+import { makeVault } from './vault.js';
+import { SHOP } from './config.js';
+import { makePerson } from './people.js';
 import { makeCar } from './cars.js';
 import { makeMarket, makeTote, dogStatue, fancyBook, miniPorsche } from './market.js';
 import { makeKid, makeCone } from './kid.js';
-import { hush } from './voices.js';
+import { hush, speak } from './voices.js';
 import { laneD } from './signs.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -131,15 +133,31 @@ async function vault(g) {
   await g.reach(1.7); ui.cancelChoice(); g.control = false; g.npcs.clearHazards(); sfx.door(); await g.shot(0.5, () => g.follow(0.016)); g.control = true; ui.hint('Down the side passage, past the bins', 3500); g.setObjective(P.vaultDoor); await g.reach(1.15); ui.hint('', 1);
   g.control = false; g.setObjective(null); player.group.visible = false; const c0 = cam.position.clone(), q0 = cam.quaternion.clone(), D = street.plaza.vaultDoorAt, eye = V3(D.x + 1.9, 1.5, D.z - 0.05), at = V3(D.x - 1, 1.2, D.z); cam.position.copy(eye); cam.lookAt(at); const q1 = cam.quaternion.clone();
   await g.shot(0.6, (k) => { cam.position.lerpVectors(c0, eye, smooth(k)); cam.quaternion.slerpQuaternions(q0, q1, smooth(k)); }); sfx.door(); await g.shot(1, (k) => { street.vaultDoor.rotation.y = -smooth(k) * 1.45; cam.position.set(eye.x - k * 0.9, 1.5, eye.z); cam.lookAt(at); if (k > 0.75) ui.fade(true, 200); });
-  const room = makeVault(); g.world = room; const e = V3(0, 1.55, 2), pan = (t) => { cam.position.set(Math.sin(t * 0.7) * 0.12, 1.5 + Math.sin(t * 1.3) * 0.02, Math.max(1.05, 2 - t * 0.4)); cam.lookAt(Math.sin(t * 0.5) * 0.5, 0.95, -1.8); }; cam.fov = 62; pan(0); await ui.fade(false, 500); ui.say(g.name, 'So this is the whole operation.', 2200); let t0 = 0; await g.shot(2.6, (k, t) => { t0 = t; pan(t); });
-  ui.say('Inventory', 'One Surfing Cowboy cap is sitting right on top.', 60000); let tt = t0; const c = await g.hold(ui.choose([{ label: 'Take the Surfing Cowboy hat' }, { label: 'Leave it' }]), (dt) => { tt += dt; pan(tt); }); ui.say('', '', 1);
-  if (c === 0) {
-    const hat = mesh([makeCap('#f4eee0', '#27466b', true)]); room.scene.add(hat); const lamp = new THREE.PointLight('#ffe2b8', 2.4, 3); room.scene.add(lamp); sfx.pop(); const from = V3(0.1, 0.85, -1.5), cp = cam.position.clone(), fw = V3(0, 0, -1).applyQuaternion(cam.quaternion), up = V3(0, 1, 0).applyQuaternion(cam.quaternion); const hold = cp.clone().addScaledVector(fw, 0.8).addScaledVector(up, -0.06); lamp.position.copy(cp).addScaledVector(up, 0.4); const cq = cam.quaternion.clone(); const stay = () => { cam.position.copy(cp); cam.quaternion.copy(cq); };
-    await g.shot(0.7, (k) => { stay(); hat.position.lerpVectors(from, hold, smooth(k)); hat.rotation.set(0.1, k * 6.28, 0); }); ui.say('Baja Montecito', 'The Dual Tone Surfing Cowboy Cap', 2400); await g.shot(2.3, (k, t) => { stay(); hat.position.copy(hold); hat.rotation.set(0.12 + Math.sin(t * 2) * 0.05, Math.sin(t * 2.2) * 0.75, 0); });
-    const top = cp.clone().addScaledVector(up, 0.24).addScaledVector(fw, 0.02); await g.shot(0.75, (k) => { stay(); const s = smooth(k); hat.position.lerpVectors(hold, top, s); hat.position.addScaledVector(up, Math.sin(s * Math.PI) * 0.2); hat.rotation.set(-0.1 * s, s * Math.PI, 0); }); sfx.snap(); room.scene.remove(hat); g.giveHat(); g.bill.visible = true; await g.shot(1.3, (k, t) => { stay(); cam.rotateX(Math.sin(t * 4) * 0.02 * (1 - k)); });
-  } else { ui.say(g.name, 'Not my place to touch the merch.', 1600); await g.shot(1.6, (k, t, dt) => { tt += dt; pan(tt); }); }
-  await ui.fade(true); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 0.8, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (c === 0) g.setView(true); await ui.fade(false); await finish(); g.control = true;
-  if (c === 0) { ui.hint(g.input.touch ? 'Tap the eye to switch views' : 'Press V to switch views', 5000); g.after(5, () => g.setView(false)); }
+  // Inside: a pop-up shop. Pick up a cap, look it over, wear it home. The card links to the real one
+  const room = makeVault(), tall = cam.aspect < 1, { girl } = room, say = (text, t) => bubble(girl.group, text, { who: 'Baja girl', y: 1.62, t }), look = V3(0, 0, 0); let T = 0, worn = -1; g.world = room; cam.fov = tall ? 72 : 57; g.temp.push(() => ui.shop(null));
+  const pan = (dt) => { T += dt; const s = Math.sin(T * 0.42 - 0.5); cam.position.set(0.12 + s * (tall ? 0.3 : 0.42), 1.52 + Math.sin(T * 0.9) * 0.015, 3.14 - Math.min(0.12, T * 0.03)); cam.lookAt(look.set(0.14 + s * (tall ? 0.62 : 0.3), tall ? 0.98 : 1.03, -0.4)); }, stroll = (s) => g.shot(s, (k, t, dt) => pan(dt));
+  // On a phone held sideways her bubble would cover the cap, so while the card is up she only says it out loud
+  const chat = (text, t) => (innerHeight < 480 ? speak('Baja girl', text) : say(text, t));
+  pan(0); girl.pose('loungewave'); await ui.fade(false, 500); say('You found the Vault. Nobody finds the Vault.', 3.2); await stroll(3.4); girl.pose('loungegive'); say(`Three caps, ${SHOP.off}% off for friends and family. You look like family.`, 60);
+  for (;;) {
+    const c = await g.hold(ui.choose([...SHOP.caps.map((o) => ({ label: `${o.short} $${o.price}` })), { label: worn < 0 ? 'Just looking' : 'Head out' }]), pan); clearBubbles(); ui.shop(null); if (!SHOP.caps[c]) break;
+    const o = SHOP.caps[c], hat = room.heroes[room.kinds.indexOf(o.kind)], home = hat.position.clone(), h0 = hat.rotation.y; girl.pose('lounge');
+    const cp = cam.position.clone(), cq = cam.quaternion.clone(), fw = V3(0, 0, -1).applyQuaternion(cq), up = V3(0, 1, 0).applyQuaternion(cq), hold = cp.clone().addScaledVector(fw, tall ? 0.98 : 0.8).addScaledVector(up, tall ? 0 : innerHeight < 480 ? 0.0 : -0.07), yaw = Math.atan2(-fw.x, -fw.z), stay = () => { cam.position.copy(cp); cam.quaternion.copy(cq); };
+    const light = new THREE.PointLight('#fff1dc', 1.5, 2.2, 1.4); light.position.copy(cp).addScaledVector(up, 0.42).addScaledVector(fw, 0.1); room.scene.add(light); sfx.pop(); let spin = 0; hat.rotation.order = 'YXZ';
+    // Front first, then a slow turn past the script, the clasp and the other side
+    const turn = (dt) => { spin += dt; const q = Math.max(0, spin - 1.6) * 0.62; stay(); hat.position.copy(hold); hat.position.y += Math.sin(spin * 1.6) * 0.006; hat.rotation.set(0.2, yaw + q - Math.sin(q) * 0.55, 0); };
+    await g.shot(0.75, (k) => { const s = smooth(k); stay(); hat.position.lerpVectors(home, hold, s); hat.position.y += Math.sin(s * Math.PI) * 0.12; hat.rotation.set(0.2 * s, lerp(h0, yaw, s), 0); });
+    ui.shop(o); chat(o.line, 4); const take = await g.hold(ui.choose([{ label: 'I’ll take it' }, { label: 'Put it back' }]), turn); clearBubbles();
+    if (take === 0) {
+      sfx.coin(); const r0 = hat.rotation.y % (Math.PI * 2), p0 = hat.position.clone(), top = cp.clone().addScaledVector(up, 0.26).addScaledVector(fw, 0.02), r1 = yaw + Math.PI + (r0 - yaw > Math.PI ? Math.PI * 2 : 0);
+      await g.shot(0.75, (k) => { stay(); const s = smooth(k); hat.position.lerpVectors(p0, top, s); hat.position.addScaledVector(up, Math.sin(s * Math.PI) * 0.16); hat.rotation.set(0.2 * (1 - s), lerp(r0, r1, s), 0); });
+      sfx.snap(); worn = c; g.giveHat(o.kind); g.bill.visible = true; hat.position.copy(home); hat.rotation.set(0, h0, 0); room.scene.remove(light); girl.pose('loungewave'); chat('Suits you. Tell no one where you got it.', 5); await g.shot(1.3, (k, t) => { stay(); cam.rotateX(Math.sin(t * 4) * 0.02 * (1 - k)); }); girl.pose('lounge'); ui.shop(o);
+    } else { ui.shop(null); const p0 = hat.position.clone(), r0 = hat.rotation.y; sfx.pop(); await g.shot(0.6, (k) => { const s = smooth(k); stay(); hat.position.lerpVectors(p0, home, s); hat.position.y += Math.sin(s * Math.PI) * 0.12; hat.rotation.set(0.2 * (1 - s), lerp(r0, h0 + Math.round((r0 - h0) / (Math.PI * 2)) * Math.PI * 2, s), 0); }); hat.rotation.set(0, h0, 0); room.scene.remove(light); }
+    const p1 = cam.position.clone(), q1 = cam.quaternion.clone(); await g.shot(0.4, (k, t, dt) => { pan(dt); cam.position.lerpVectors(p1, cam.position.clone(), smooth(k)); cam.quaternion.slerpQuaternions(q1, cam.quaternion.clone(), smooth(k)); });
+  }
+  if (worn < 0) { girl.pose('loungegive'); say('Just looking. Sure. That’s what the last guy said.', 2.4); await stroll(2.2); }
+  g.temp.length = 0; await ui.fade(true); clearBubbles(); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 0.8, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (worn >= 0) g.setView(true); await ui.fade(false); await finish(); g.control = true;
+  if (worn >= 0) { ui.hint(g.input.touch ? 'Tap the eye to switch views' : 'Press V to switch views', 5000); g.after(5, () => g.setView(false)); }
 }
 
 // ---------- A small tragedy on the sidewalk ----------
