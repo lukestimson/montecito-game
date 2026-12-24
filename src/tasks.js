@@ -1,18 +1,43 @@
 // The evening, in order. Each step is plain async code so new tasks are easy to slot in.
 import * as THREE from 'three';
-import { ui, bubble, wait, DRINKS } from './ui.js';
+import { ui as base, bubble, clearBubbles, wait as pause, DRINKS } from './ui.js';
 import { sfx } from './audio.js';
 import { lerp, smooth, mesh, xf, box, cyl, MAT_SHINY, clamp } from './geo.js';
 import { makeHonor } from './honorbar.js';
-import { makeLuckys, makeVault, makeDrink, makeSandwich } from './interiors.js';
+import { makeLuckys } from './luckysbar.js';
+import { makeVault, makeDrink, makeSandwich } from './interiors.js';
 import { makePerson, makeCap } from './people.js';
 import { makeCar } from './cars.js';
+import { makeMarket, makeTote, dogStatue, fancyBook, miniPorsche } from './market.js';
+import { makeKid, makeCone } from './kid.js';
+import { hush } from './voices.js';
+import { laneD } from './signs.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const NEXT = { 'say': 0 };
 
-async function newTask(text, label) { sfx.task(); await ui.task(text, label); }
-async function finish() { sfx.pen(); setTimeout(sfx.done, 500); await ui.taskDone(); }
+// ---------- Skipping ----------
+// Every await in a task goes through guard(). Skipping bumps `run`, so the old script simply never wakes up again.
+let run = 0, can = false, step = null, busy = false;
+const guard = (p) => { const r = run; return new Promise((res) => Promise.resolve(p).then((v) => { if (r === run) res(v); })); };
+const wrap = (o, only) => new Proxy(o, { get(t, k) { const f = t[k]; return typeof f !== 'function' || (only && !only.includes(k)) ? (typeof f === 'function' ? f.bind(t) : f) : (...a) => { const v = f.apply(t, a); return v?.then ? guard(v) : v; }; } });
+const ui = wrap(base), wait = (ms) => guard(pause(ms)), card = document.querySelector('#task');
+const setCan = (v) => { can = v; card.classList.toggle('can', v); };
+
+async function newTask(text, label) { sfx.task(); await ui.task(text, label); setCan(!label); }
+async function finish() { setCan(false); sfx.pen(); setTimeout(sfx.done, 500); await ui.taskDone(); }
+
+// Red X on the card, tidy up whatever was going on, then on to the next one
+async function skip(g) {
+  if (!can || busy || !step) return; busy = true; setCan(false); run++; const s = step, x = base.taskSkip(); sfx.pen(); sfx.nope();
+  while (g.roadwork.state.busy) await pause(120);
+  const inside = !!g.world || (!g.control && !g.flat && !g.sorry && !g.petting); if (inside) await base.fade(true, 260);
+  g.shotFn = g.reachR = null; g.timers = []; base.cancelChoice(); base.say('', '', 1); base.bars(false); g.setObjective(null); hush(); clearBubbles(); for (const f of g.temp.splice(0)) f();
+  const pl = g.player; if (!g.flat && !g.sorry && !g.petting) pl.pose(null); pl.group.visible = true; pl.group.scale.setScalar(1); g.street.vaultDoor.rotation.y = 0; g.street.honor.door.rotation.y = g.street.honor.ry; for (const e of [...g.npcs.list]) if (e.cameo === 'gene') g.npcs.remove(e);
+  if (inside) s.out?.(g); if (!g.flat && !g.sorry && !g.petting) g.control = !s.stay; g.snap = true; await x; if (inside && !s.stay) base.fade(false); busy = false; s.done();
+}
+// Play one step until it finishes or gets skipped
+const play = (g, s) => new Promise((done) => { step = { ...s, done }; const G = wrap(g, ['shot', 'hold', 'reach']); const r = run; s.run(G).then(() => { if (r === run) done(); }); });
 
 // ---------- Uber drop-off, then the camera swings in behind you ----------
 export async function dropOff(g) {
@@ -23,7 +48,7 @@ export async function dropOff(g) {
   decal(0.36, -0.42, 1.4, 0.95, -0.977, 0); decal(0.34, 0.42, 1.52, -2.2, -0.35, Math.PI); for (const s of [1, -1]) decal(0.36, s * 0.965, 1.4, -1.05, 0, s * Math.PI / 2);
   const door = mesh([xf(box(0.06, 0.68, 0.98, '#131417'), 0, 0, -0.48), xf(box(0.04, 0.44, 0.8, '#0c0f12'), 0, 0.55, -0.44)], MAT_SHINY); door.position.set(-1.03, 0.82, 0.1); uber.group.add(door);
   uber.group.rotation.y = Math.PI / 2; player.group.visible = false; const x0 = st.x - 46; ui.bars(true); ui.fade(false, 100);
-  const rd = (x) => street.road.at(street.near(x), 2.4); let sp = 0;
+  const rd = (x) => { const s = street.near(x); return street.road.at(s, laneD(s, 2.4)); }; let sp = 0;
   await g.shot(2.5, (k, t, dt) => { const e = 1 - (1 - k) ** 2.2, x = lerp(x0, st.x, e), q = rd(x); uber.roll((x - uber.group.position.x) || 0); uber.group.position.set(x, 0, q.z); uber.group.rotation.y = Math.atan2(-q.tx, -q.tz); uber.inner.rotation.x = k > 0.8 ? Math.sin((k - 0.8) * 15) * 0.02 : 0; camera.fov = 46; camera.position.set(st.x + 7.5 - k * 1.5, 0.75 + k * 0.7, st.z + 3 + k * 2.6); camera.lookAt(uber.group.position.x + 1, 1 + k * 0.3, uber.group.position.z); camera.rotation.z += Math.sin(t * 2) * 0.004; });
   sfx.door(); const ux = uber.group.position.x, uz = uber.group.position.z; player.pos.set(ux - 0.6, 0, uz + 1.1); player.group.rotation.y = 0;
   await g.shot(0.55, (k) => { door.rotation.y = -smooth(k) * 1.15; camera.position.set(st.x + 5.6, 1.5, st.z + 6); camera.lookAt(ux - 0.4, 1, uz + 0.6); });
@@ -47,9 +72,13 @@ async function barScene(g, room, o) {
   ui.say(o.tenderName, o.greet, 60000); const i = await g.hold(ui.choose(o.options), () => aim(A, L)); sfx.clink(); return i;
 }
 
-async function luckys(g) {
-  const room = makeLuckys(); await ui.fade(true); g.enter(room, 0, 6.4, Math.PI); room.collide(g.player.pos, 0.3); sfx.door(); await ui.fade(false); await finish(); g.control = true;
-  await newTask('Order a drink'); g.setObjective({ x: 0, z: -2.2 }); await g.reach(0.95);
+const intoLuckys = async (g) => { await ui.fade(true); const room = makeLuckys(); room.place = 'luckys'; g.enter(room, room.start.x, room.start.z, room.start.yaw); room.collide(g.player.pos, 0.3); sfx.door(); await ui.fade(false); };
+async function enterLuckys(g) {
+  g.control = true; await newTask('Enter Lucky’s'); g.setObjective(g.street.places.luckysDoor, [{ x: -8.2, z: 12.6, r: 1.7 }]); await g.reach(1.5); g.control = false; g.setObjective(null); await intoLuckys(g); await finish();
+}
+
+async function drink(g) {
+  if (!g.world) await intoLuckys(g); const room = g.world; g.control = true; await newTask('Order a drink'); g.setObjective({ x: 0, z: -2.2 }); await g.reach(0.95);
   const pick = await barScene(g, room, { tenderName: 'Bartender', greet: `Welcome to Lucky’s, ${g.first}. What are we drinking?`, options: DRINKS });
   const tn = room.tender, cam = g.camera; ui.say('Bartender', ['Salt? Honey, of course salt.', 'Shaken. I don’t care what James Bond’s doing.', 'Vacation in a glass. Coming right up.'][pick], 2300);
   const tin = mesh([xf(cyl(0.05, 0.065, 0.2, 8, '#d9dde0'), 0, 0, 0), xf(cyl(0.035, 0.05, 0.1, 8, '#b9c0c4'), 0, 0.14, 0)], MAT_SHINY); room.scene.add(tin); tn.pose('shake'); sfx.shake();
@@ -64,7 +93,7 @@ async function luckys(g) {
 
 async function honorBar(g) {
   const { street } = g, H = street.honor, P = street.places, pl = g.player; await newTask('Get a chicken sandwich at the Honor Bar'); g.setObjective(P.honorDoor, [{ ...P.honorSteps, r: 2 }]); g.npcs.enabled = true; g.npcs.hazT = 2.5; g.npcs.hazGap = 6;
-  g.npcs.cameo('brenda', street.road, street.near(-34), 11.4, -1); g.after(6, () => g.outside && g.npcs.cameo('rob', street.road, g.ps() + 32, 11.2, -1));
+  g.after(6, () => g.outside && g.npcs.cameo('rob', street.road, g.ps() + 32, 11.2, -1));
   // Up the steps, through the tower door
   await g.reach(1.15); g.control = false; g.setObjective(null); g.npcs.clearHazards(); sfx.door(); const p0 = pl.pos.clone(), w = H.W(0, H.a + 0.35), yaw = H.ry + Math.PI;
   await g.shot(1.15, (k, t, dt) => { H.door.rotation.y = H.ry - smooth(k * 1.8) * 1.5; const s = smooth(clamp((k - 0.35) / 0.65, 0, 1)); pl.pos.set(lerp(p0.x, w[0], s), H.TH, lerp(p0.z, w[1], s)); pl.group.rotation.y += Math.atan2(Math.sin(yaw - pl.group.rotation.y), Math.cos(yaw - pl.group.rotation.y)) * 0.2; pl.update(dt, k > 0.35 ? 1.6 : 0); g.follow(dt); if (k > 0.7) ui.fade(true, 250); });
@@ -89,7 +118,7 @@ async function gene(g) {
   const frame = (dt) => { k0 = Math.min(1, k0 + dt * 1.3); const k = smooth(k0); cam.position.lerpVectors(c0, c, k); const car = e.root.position; look.lerp(V3(lerp(l.x, car.x, 0.45), 1.2, lerp(l.z, car.z, 0.45)), look.lengthSq() ? 0.12 : 1); cam.lookAt(look); cam.fov = lerp(cam.fov, 44, 0.06); player.group.rotation.y += Math.atan2(Math.sin(yaw - player.group.rotation.y), Math.cos(yaw - player.group.rotation.y)) * 0.12; };
   await g.hold(arrived, frame); const b = bubble(e.gene.group, 'I just made some fresh Tre Lune x Lucky jeans. Want some?', { who: 'Gene Montesano', y: 1.9, t: 60 }); const i = await g.hold(ui.choose([{ label: 'Sure' }, { label: 'I’m good' }]), frame); b.t = 0;
   if (i === 0) {
-    const p = mesh([xf(box(0.34, 0.16, 0.18, '#3a5f94'), 0, 0.42, 0), xf(box(0.15, 0.7, 0.16, '#3a5f94', 0.1), 0.09, 0, 0, 0, 0, 0.08), xf(box(0.15, 0.7, 0.16, '#3a5f94', 0.1), -0.09, 0, 0, 0, 0, -0.08), xf(box(0.36, 0.04, 0.2, '#c98a55'), 0, 0.5, 0)]); const a = V3(); e.gene.group.getWorldPosition(a); a.y += 1.2; g.scene.add(p); sfx.whoosh(); player.pose('push');
+    const p = mesh([xf(box(0.34, 0.16, 0.18, '#3a5f94'), 0, 0.42, 0), xf(box(0.15, 0.7, 0.16, '#3a5f94', 0.1), 0.09, 0, 0, 0, 0, 0.08), xf(box(0.15, 0.7, 0.16, '#3a5f94', 0.1), -0.09, 0, 0, 0, 0, -0.08), xf(box(0.36, 0.04, 0.2, '#c98a55'), 0, 0.5, 0)]); const a = V3(); e.gene.group.getWorldPosition(a); a.y += 1.2; g.scene.add(p); g.temp.push(() => g.scene.remove(p)); sfx.whoosh(); player.pose('push');
     await g.shot(0.85, (k, t, dt) => { frame(dt); const q = player.pos; p.position.set(lerp(a.x, q.x, k), lerp(a.y, 1.5, k) + Math.sin(k * Math.PI) * 2, lerp(a.z, q.z, k)); p.rotation.z += dt * 9; p.rotation.x += dt * 5; });
     g.scene.remove(p); sfx.splat(); player.pose(null); player.recolorPants('#3a5f94'); ui.alert('FREE JEANS. PERFECT FIT.'); bubble(e.gene.group, 'Looks better on you than the mannequin!', { who: 'Gene Montesano', y: 1.9, t: 3 });
   } else bubble(e.gene.group, 'Suit yourself, kid.', { who: 'Gene Montesano', y: 1.9, t: 3 });
@@ -97,11 +126,11 @@ async function gene(g) {
 }
 
 async function vault(g) {
-  const { street, player, camera: cam } = g, P = street.places; await gene(g); await newTask('Check inventory at the Baja Vault'); g.setObjective(P.vaultGate, [{ x: -62, z: 25 }, { x: -62.5, z: 57 }]);
+  const { street, player, camera: cam } = g, P = street.places; g.control = true; await newTask('Check inventory at the Baja Vault'); g.setObjective(P.vaultGate, [...P.alley, ...P.through]);
   g.npcs.hazT = 16; g.npcs.hazGap = 0; g.after(0.5, () => g.outside && g.npcs.cameo('ellen', street.circle, street.circle.length - 66, 5.9, 1));
-  await g.reach(1.7); ui.cancelChoice(); g.control = false; g.npcs.clearHazards(); sfx.door(); await g.shot(0.7, (k) => { street.gate.rotation.y = -smooth(k) * 1.5; g.follow(0.016); }); g.control = true; ui.hint('Down the side passage, past the bins', 3500); g.setObjective(P.vaultDoor); await g.reach(1.15);
-  g.control = false; g.setObjective(null); player.group.visible = false; const c0 = cam.position.clone(), q0 = cam.quaternion.clone(), eye = V3(-73.1, 1.55, 69), at = V3(-76, 1.25, 69); cam.position.copy(eye); cam.lookAt(at); const q1 = cam.quaternion.clone();
-  await g.shot(0.6, (k) => { cam.position.lerpVectors(c0, eye, smooth(k)); cam.quaternion.slerpQuaternions(q0, q1, smooth(k)); }); sfx.door(); await g.shot(1, (k) => { street.vaultDoor.rotation.y = -smooth(k) * 1.45; cam.position.set(-73.1 - k * 0.9, 1.55, 69); cam.lookAt(at); if (k > 0.75) ui.fade(true, 200); });
+  await g.reach(1.7); ui.cancelChoice(); g.control = false; g.npcs.clearHazards(); sfx.door(); await g.shot(0.5, () => g.follow(0.016)); g.control = true; ui.hint('Down the side passage, past the bins', 3500); g.setObjective(P.vaultDoor); await g.reach(1.15); ui.hint('', 1);
+  g.control = false; g.setObjective(null); player.group.visible = false; const c0 = cam.position.clone(), q0 = cam.quaternion.clone(), D = street.plaza.vaultDoorAt, eye = V3(D.x + 1.9, 1.5, D.z - 0.05), at = V3(D.x - 1, 1.2, D.z); cam.position.copy(eye); cam.lookAt(at); const q1 = cam.quaternion.clone();
+  await g.shot(0.6, (k) => { cam.position.lerpVectors(c0, eye, smooth(k)); cam.quaternion.slerpQuaternions(q0, q1, smooth(k)); }); sfx.door(); await g.shot(1, (k) => { street.vaultDoor.rotation.y = -smooth(k) * 1.45; cam.position.set(eye.x - k * 0.9, 1.5, eye.z); cam.lookAt(at); if (k > 0.75) ui.fade(true, 200); });
   const room = makeVault(); g.world = room; const e = V3(0, 1.55, 2), pan = (t) => { cam.position.set(Math.sin(t * 0.7) * 0.12, 1.5 + Math.sin(t * 1.3) * 0.02, Math.max(1.05, 2 - t * 0.4)); cam.lookAt(Math.sin(t * 0.5) * 0.5, 0.95, -1.8); }; cam.fov = 62; pan(0); await ui.fade(false, 500); ui.say(g.name, 'So this is the whole operation.', 2200); let t0 = 0; await g.shot(2.6, (k, t) => { t0 = t; pan(t); });
   ui.say('Inventory', 'One Surfing Cowboy cap is sitting right on top.', 60000); let tt = t0; const c = await g.hold(ui.choose([{ label: 'Take the Surfing Cowboy hat' }, { label: 'Leave it' }]), (dt) => { tt += dt; pan(tt); }); ui.say('', '', 1);
   if (c === 0) {
@@ -109,19 +138,79 @@ async function vault(g) {
     await g.shot(0.7, (k) => { stay(); hat.position.lerpVectors(from, hold, smooth(k)); hat.rotation.set(0.1, k * 6.28, 0); }); ui.say('Baja Montecito', 'The Dual Tone Surfing Cowboy Cap', 2400); await g.shot(2.3, (k, t) => { stay(); hat.position.copy(hold); hat.rotation.set(0.12 + Math.sin(t * 2) * 0.05, Math.sin(t * 2.2) * 0.75, 0); });
     const top = cp.clone().addScaledVector(up, 0.24).addScaledVector(fw, 0.02); await g.shot(0.75, (k) => { stay(); const s = smooth(k); hat.position.lerpVectors(hold, top, s); hat.position.addScaledVector(up, Math.sin(s * Math.PI) * 0.2); hat.rotation.set(-0.1 * s, s * Math.PI, 0); }); sfx.snap(); room.scene.remove(hat); g.giveHat(); g.bill.visible = true; await g.shot(1.3, (k, t) => { stay(); cam.rotateX(Math.sin(t * 4) * 0.02 * (1 - k)); });
   } else { ui.say(g.name, 'Not my place to touch the merch.', 1600); await g.shot(1.6, (k, t, dt) => { tt += dt; pan(tt); }); }
-  await ui.fade(true); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 0.7, 0, P.vaultDoor.z - 0.6); player.group.rotation.y = g.camYaw = Math.PI; player.group.visible = true; if (c === 0) g.setView(true); await ui.fade(false); await finish(); g.control = true;
+  await ui.fade(true); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 0.8, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (c === 0) g.setView(true); await ui.fade(false); await finish(); g.control = true;
   if (c === 0) { ui.hint(g.input.touch ? 'Tap the eye to switch views' : 'Press V to switch views', 5000); g.after(5, () => g.setView(false)); }
 }
 
+// ---------- A small tragedy on the sidewalk ----------
+async function iceCream(g) {
+  const { street, player: pl, camera: cam } = g, R = street.road, s0 = street.near(-43), k = makeKid(), q = R.at(s0, 11.9), f = R.at(s0 - 0.75, 11.1), V = (v, y = 0) => V3(v.x, y, v.z); g.scene.add(k.group, k.splat); k.group.position.set(q.x, 0, q.z); k.splat.position.set(f.x, 0, f.z); k.group.rotation.y = Math.atan2(f.x - q.x, f.z - q.z);
+  let away = 0, cryT = 0; const tick = (dt) => { k.update(dt, away ? 5.5 : 0); const d = Math.hypot(pl.pos.x - q.x, pl.pos.z - q.z); cryT -= dt; if (!k.happy && g.outside && d < 22 && cryT < 0) { cryT = 4.5; sfx.cry(); if (g.control) bubble(k.group, ['Waaaah! My ice cream!', 'It was strawberry!', 'It was fourteen dollars!'][(k.n = (k.n ?? -1) + 1) % 3], { who: 'Hudson', y: 1.4, t: 3 }); } if (away) { away += dt; k.group.position.x += Math.sin(k.group.rotation.y) * 5.5 * dt; k.group.position.z += Math.cos(k.group.rotation.y) * 5.5 * dt; if (away > 7) bye(); } }, bye = () => { g.everyFrame.delete(tick); g.scene.remove(k.group, k.splat); }; g.everyFrame.add(tick); g.temp.push(bye);
+  g.control = true; g.npcs.enabled = true; g.npcs.hazT = 9; await newTask('Rescue the fallen ice cream'); g.setObjective({ x: f.x, z: f.z }, []); await g.reach(1.5);
+  g.control = false; g.setObjective(null); g.npcs.clearHazards(); ui.bars(true); const p0 = pl.pos.clone(), y0 = pl.group.rotation.y, c0 = cam.position.clone(), st = R.at(s0 - 1.45, 11.0), turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t, face = Math.atan2(q.x - st.x, q.z - st.z), tall = cam.aspect < 1, side = R.at(s0 - 0.9, tall ? 7.1 : 7.9), look = V3((q.x + st.x) / 2, 0.95, (q.z + st.z) / 2), lk = V3();
+  const shotA = (t = 1, y = 1.35, z = 1) => { cam.position.lerpVectors(c0, V3(lerp(look.x, side.x, z), y, lerp(look.z, side.z, z)), t); lk.lerpVectors(V3(pl.pos.x, 1.3, pl.pos.z), look, t); cam.lookAt(lk); cam.fov = lerp(cam.fov, tall ? 76 : 50, 0.1); };
+  await g.shot(0.9, (t, _, dt) => { const e = smooth(t); pl.pos.set(lerp(p0.x, st.x, e), 0, lerp(p0.z, st.z, e)); pl.group.rotation.y = turn(y0, face, e); pl.update(dt, 1.6 * (1 - t)); shotA(e); });
+  // Kneel, scoop it up, dust it off
+  pl.pose('kneel'); await g.shot(0.75, (t, _, dt) => { pl.update(dt, 0); shotA(1, 1.2); }); const cone = makeCone(), hand = pl.bone('foreR'), a = V(f, 0.12), b = V3(); k.cone.visible = false; g.scene.add(cone); g.temp.push(() => cone.removeFromParent()); sfx.pop();
+  await g.shot(0.55, (t, _, dt) => { pl.update(dt, 0); hand.getWorldPosition(b); b.y -= 0.12; cone.position.lerpVectors(a, b, smooth(t)); cone.position.y += Math.sin(t * Math.PI) * 0.25; cone.rotation.y = t * 7; shotA(1, 1.2); });
+  hand.add(cone); cone.position.set(0, -0.32, 0.09); cone.rotation.set(1.3, 0, 0); pl.pose('give'); bubble(pl.group, 'Good as new. This sidewalk gets washed twice a day.', { who: g.first, y: 2.05, t: 3 }); await g.shot(2.5, (t, _, dt) => { pl.update(dt, 0); shotA(1, 1.25); });
+  // Hand it over, pat on the head
+  k.cheer(); k.who.pose('hold'); k.who.bone('foreR').add(cone); cone.scale.setScalar(1.35); cone.position.set(0, -0.36, 0.1); sfx.clink(); pl.pose('pat'); const step2 = V3(lerp(st.x, q.x, 0.62), 0, lerp(st.z, q.z, 0.62)), s1 = pl.pos.clone(); let tapT = 0;
+  await g.shot(1.9, (t, _, dt) => { pl.pos.lerpVectors(s1, step2, smooth(t * 3)); pl.update(dt, 0); tapT -= dt; if (t > 0.25 && tapT < 0) { tapT = 0.35; sfx.step(); } k.group.position.y = -Math.abs(Math.sin(t * 17)) * 0.015; shotA(1, 1.3, 0.8); });
+  // The smile
+  sfx.giggle(); bubble(k.group, `Thank you, ${g.fem ? 'lady' : 'mister'}!`, { who: 'Hudson', y: 1.4, t: 2 }); const kf = k.group.rotation.y, cs = R.at(s0 + 0.55, 10.4), ca = Math.atan2(cs.x - q.x, cs.z - q.z), hd = Math.atan2(Math.sin(ca - kf), Math.cos(ca - kf)), near = V3(q.x + Math.sin(ca) * 1.45, 1.1, q.z + Math.cos(ca) * 1.45), c1 = cam.position.clone(); pl.pose(null);
+  await g.shot(1.9, (t, _, dt) => { pl.update(dt, 0); cam.position.lerpVectors(c1, near, smooth(t * 2.2)); cam.fov = lerp(cam.fov, 50, 0.08); cam.lookAt(q.x, lerp(0.95, 0.98, t), q.z); k.who.bone('head').rotation.y = clamp(hd, -0.9, 0.9) * smooth(t * 2.5); });
+  k.who.pose('cheer'); const run2 = R.at(s0 + 30, 11.9), away0 = Math.atan2(run2.x - q.x, run2.z - q.z), wide = R.at(s0 - 4.6, 10.2), c2 = cam.position.clone(); sfx.whoosh(); away = 0.01; await g.shot(1.7, (t, _, dt) => { k.group.rotation.y = turn(kf, away0, smooth(t * 5)); pl.group.rotation.y = turn(face, away0, smooth(t * 2)); pl.pose(t > 0.3 ? 'wave' : null); pl.update(dt, 0); cam.position.lerpVectors(c2, V(wide, 1.9), smooth(t * 1.6)); cam.lookAt(lerp(q.x, k.group.position.x, 0.8), 1, lerp(q.z, k.group.position.z, 0.8)); });
+  pl.pose(null); ui.bars(false); g.temp.length = 0; g.camYaw = pl.group.rotation.y; g.control = true; await finish();
+}
+
+// ---------- Honor Market ----------
+const GOODS = [{ label: 'Porcelain poodle', price: '$340', make: () => dogStatue('poodle'), line: 'Great choice. He’s from Portugal. He doesn’t like children.' }, { label: '“Beige: A Life”', price: '$195', make: () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), line: 'Stunning. Nobody has ever opened one.' }, { label: 'Mini Porsche', price: '$1,250', make: () => miniPorsche('#d3241d'), line: 'Smart. It’s the only one you can park on this street.' }];
+const intoMarket = async (g) => { await ui.fade(true); const room = makeMarket(); room.place = 'market'; g.enter(room, 0.2, 6.1, Math.PI); sfx.door(); await ui.fade(false); return room; };
+async function market(g) {
+  const { street, player: pl, camera: cam } = g, P = street.places, d = Math.hypot(pl.pos.x - P.honorOut.x, pl.pos.z - P.honorOut.z); if (!g.metGene && d < 9) { // Gene needs an open curb to pull up to, so only outside the Honor Bar
+    g.metGene = true; await gene(g); }
+  g.control = true; await newTask('Buy something tasteful at Honor Market'); g.setObjective(P.marketDoor, P.alley); await g.reach(1.25); g.control = false; g.setObjective(null); g.npcs.clearHazards(); const room = await intoMarket(g);
+  g.control = true; ui.hint('Browse. Try not to breathe on anything.', 3500); g.setObjective(room.spot); await g.reach(0.8); ui.hint('', 1); g.control = false; g.setObjective(null);
+  const c0 = cam.position.clone(), q0 = cam.quaternion.clone(), r0 = pl.group.rotation.y, p0 = pl.pos.clone(), tall = cam.aspect < 1, A = V3(tall ? -0.55 : -0.3, 1.88, 1.5), L = V3(1.7, tall ? 0.8 : 0.98, 1.5), aim = () => { cam.position.copy(A); cam.lookAt(L); cam.fov = tall ? 77 : 52; }; ui.bars(true);
+  await g.shot(0.9, (k, t, dt) => { const s = smooth(k); pl.pos.set(lerp(p0.x, 0.45, s), 0, lerp(p0.z, 2.75, s)); pl.group.rotation.y = r0 + Math.atan2(Math.sin(1.9 - r0), Math.cos(1.9 - r0)) * s; pl.update(dt, 1); aim(); const q1 = cam.quaternion.clone(); cam.position.lerpVectors(c0, A, s); cam.quaternion.slerpQuaternions(q0, q1, s); });
+  room.clerk.pose('wave'); ui.say('Margaux', 'Hiii. Everything on this table is a necessity.', 60000); const i = await g.hold(ui.choose(GOODS.map((o) => ({ label: `${o.label} ${o.price}` }))), aim), it = GOODS[i]; room.clerk.pose('hold');
+  // It floats up for inspection, gets rung up, and goes in the bag
+  const obj = room.hero[i], from = obj.position.clone(), up = V3(0.62, 1.52, 1.5), ry = obj.rotation.y; sfx.pop(); ui.say('Margaux', it.line, 3400); await g.shot(3.2, (k, t) => { const s = smooth(k * 3); obj.position.lerpVectors(from, up, s); obj.rotation.set(i === 1 ? 1.05 * s : 0, ry + t * (i === 1 ? 0 : 2.1), 0); if (i === 1) obj.rotation.set(1.1 * s, lerp(ry, -Math.PI / 2, s), 0, 'YXZ'); aim(); });
+  sfx.coin(); ui.say('Margaux', `That’s ${it.price}. The bag is another twelve.`, 2700); const tote = makeTote(); tote.position.set(0.5, 1.45, 2.0); room.scene.add(tote); const s0 = obj.scale.x; await g.shot(2.6, (k) => { const s = smooth(k * 1.6); obj.position.lerpVectors(up, V3(0.5, 1.25, 2.0), s); obj.position.y += Math.sin(s * Math.PI) * 0.3; obj.scale.setScalar(s0 * (1 - 0.6 * s)); if (s > 0.98) obj.visible = false; tote.rotation.y = -1.2 + Math.sin(k * 5) * 0.12; aim(); });
+  sfx.snap(); g.carry?.removeFromParent(); g.carry = tote; pl.bone('foreR').add(tote); tote.position.set(0, -0.2, 0.02); tote.rotation.set(0, 0, 0); ui.say(g.name, 'It’s an investment.', 1800); await g.shot(2, (k, t, dt) => { pl.group.rotation.y = lerp(1.9, -0.5, smooth(k * 2.6)); pl.update(dt, 0); cam.position.set(-0.75, 1.65, 4.6); cam.lookAt(0.45, 1.25, 2.75); });
+  await ui.fade(true); ui.bars(false); g.exit(P.marketOut.x, P.marketOut.z, P.marketOut.yaw); sfx.door(); await ui.fade(false); await finish(); g.control = true;
+}
+
+// ---------- The running order. Add a task by adding a line. ----------
+// out: where you end up if you skip while inside somewhere or mid-scene. stay: the next task picks up from the same black screen.
+const outAt = (f) => (g) => { const p = f(g.street.places); g.exit(p.x, p.z, p.yaw ?? -Math.PI / 2); };
+const STEPS = [
+  { id: 'enter', run: enterLuckys, start: (P) => P.playerStart },
+  { id: 'drink', run: drink, out: outAt((P) => ({ x: P.luckysOut.x, z: 13 })), start: (P) => P.luckysOut },
+  { id: 'icecream', run: iceCream, out: () => {}, start: (P) => P.luckysOut },
+  { id: 'honor', run: honorBar, out: outAt((P) => ({ ...P.honorOut, yaw: 1.85 })), start: (P) => P.luckysOut },
+  { id: 'market', run: market, out: outAt((P) => P.marketOut), start: (P) => P.honorOut },
+  { id: 'vault', run: vault, out: outAt((P) => ({ ...P.vaultGate, yaw: Math.PI / 2 })), start: (P) => P.marketOut },
+  { id: 'road', run: seeRoad, out: () => {}, start: (P) => P.vaultGate },
+];
+
 export async function runTasks(g, from = 0) {
-  const O = g.street.places; if (from) { const p = [0, O.luckysOut, O.honorOut, O.honorOut][from]; g.player.pos.set(p.x, 0, p.z); g.control = true; if (from < 2) await honorBar(g); if (from < 3) await vault(g); return roam(g); } // ?skip=2&task=1 jumps ahead for testing
-  ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await wait(1500);
-  g.control = true; ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD or arrows to walk, Space to jump, drag to look', 5500); await newTask('Enter Lucky’s'); g.setObjective(g.street.places.luckysDoor, [{ x: -8.2, z: 12.6, r: 1.7 }]); await g.reach(1.5); g.control = false; g.setObjective(null);
-  await luckys(g); await honorBar(g); await vault(g); roam(g);
+  const O = g.street.places; g.temp = []; card.querySelector('#nexttask').onclick = (e) => { e.currentTarget.blur(); skip(g); }; addEventListener('keydown', (e) => { if (e.code === 'KeyX' && !e.repeat) skip(g); });
+  if (from) { const p = STEPS[from].start(O); g.player.pos.set(p.x, 0, p.z); g.control = true; } // ?skip=2&task=1..6 jumps ahead for testing
+  else { ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await pause(1500); ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD or arrows to walk, Space to jump, drag to look', 5500); }
+  for (const s of STEPS.slice(from)) await play(g, s); roam(g);
+}
+
+async function seeRoad(g) {
+  g.npcs.enabled = true; const rw = g.roadwork, P = g.street.places; g.control = true; await newTask('See what’s blocking the road');
+  g.setObjective(rw.spot(9.6, rw.east - 3.5), [{ ...P.vaultGate, r: 2 }, ...[...P.through].reverse(), ...P.alley]); await g.reach(4); g.setObjective(null); await finish();
 }
 
 async function roam(g) {
-  g.npcs.enabled = true; await newTask('Wander Coast Village Road', 'FREE ROAM'); ui.alert('MONTECITO, SURVIVED');
-  const again = () => { if (g.outside && g.control) { const n = ['terry', 'brenda', 'rob', 'ellen'][NEXT.say++ % 4], d = g.travelDir(); const s = g.ps() + d * 34; if (s > 8 && s < g.street.road.length - 8) g.npcs.cameo(n, g.street.road, s, g.pd() >= 0 ? 11.3 : -11.3, -d); } g.after(18, again); }; g.after(6, again);
+  g.npcs.enabled = true; g.control = true; await newTask('Wander Coast Village Road', 'FREE ROAM'); ui.alert('MONTECITO, SURVIVED');
+  const again = () => { if (g.outside && g.control) { const n = ['terry', 'rob', 'ellen'][NEXT.say++ % 3], d = g.travelDir(); const s = g.ps() + d * 34; if (s > 8 && s < g.street.road.length - 8) g.npcs.cameo(n, g.street.road, s, g.pd() >= 0 ? 11.3 : -11.3, -d); } g.after(18, again); }; g.after(6, again);
+  // Honor Market stays open: walk in and out as you like
+  const P = g.street.places; let room = null, armed = false, moving = false; g.everyFrame.add(async () => { if (moving || !g.control || g.air) return; const p = g.player.pos; if (g.outside) { const d = Math.hypot(p.x - P.marketDoor.x, p.z - P.marketDoor.z); if (d > 2.4) armed = true; if (armed && d < 1.1) { moving = true; g.control = false; g.npcs.clearHazards(); room = await intoMarket(g); armed = moving = false; g.control = true; } } else if (g.world === room) { if (p.z < 5) armed = true; if (armed && p.z > 6.3) { moving = true; g.control = false; await ui.fade(true); g.exit(P.marketOut.x, P.marketOut.z, P.marketOut.yaw); await ui.fade(false); armed = moving = false; g.control = true; } } });
   await wait(7000); ui.hint('Refresh to land as someone new', 7000);
 }

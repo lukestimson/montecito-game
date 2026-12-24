@@ -26,10 +26,10 @@ export function buildHonor(k) {
   // Wings: one along Coast Village Road, one down the Circle, and the two-story block beyond
   const SR = W(1.3, 6.43), SL = W(-1.3, 6.43), sR = road.project(...SR).s, q = road.at(sR + 7), U = [q.tx, q.tz], N = [-q.tz, q.tx];
   const p0 = [T.x + N[0] * 0.6, T.z + N[1] * 0.6], on = (u, n) => [p0[0] + U[0] * u + N[0] * n, p0[1] + U[1] * u + N[1] * n];
-  const eR = building([on(15, 0), on(0, 0), on(0, -8.5), on(15, -8.5)], { h: 4.4, path: road, wall: white, roof: tile, hip: 1.7, plain: true })[0];
-  const eL = building([[-79.5, 33.8], [-71.5, 33.8], [-71.5, 46], [-79.5, 46]], { h: 4.4, path: road, wall: white, roof: tile, hip: 1.7, plain: true })[1];
-  building([on(23.5, 0.5), on(15, 0.5), on(15, -7.5), on(23.5, -7.5)], { h: 7.4, path: road, wall: white, roof: tile, hip: 1.6 }).forEach((e) => allEdges.push(e));
-  panel(eR, 6.5, 2.35, 8.4, 2.35, 0.1, '#3a2a20'); for (let i = 0; i < 5; i++) panel(eR, 3.24 + 1.63 * i, 2.35, 1.46, 2.05, 0.16, i % 2 ? '#33424a' : '#ffcf8a', i % 2 === 0);
+  const eR = building([on(12.2, 0), on(0, 0), on(0, -8.5), on(12.2, -8.5)], { h: 4.4, path: road, wall: white, roof: tile, hip: 1.7, plain: true })[0];
+  const eL = building([[-78.6, 33.8], [-71.5, 33.8], [-71.5, 53], [-78, 53]], { h: 4.4, path: road, wall: white, roof: tile, hip: 1.7, plain: true })[1];
+  building([on(12.2, -8.4), on(12.2, -16.5), [-77.8, 53], [-78.4, 41]], { h: 4, path: road, wall: white, roof: tile, plain: true });
+  { const e = eR; e.ax += e.ux * -0.9; e.az += e.uz * -0.9; } panel(eR, 6.5, 2.35, 8.4, 2.35, 0.1, '#3a2a20'); for (let i = 0; i < 5; i++) panel(eR, 3.24 + 1.63 * i, 2.35, 1.46, 2.05, 0.16, i % 2 ? '#33424a' : '#ffcf8a', i % 2 === 0);
   { const t = textPlane('the HONOR BAR', 0.85, { color: '#3b3834', font: 'Futura, Avenir, sans-serif', weight: 600 }); t.position.set(eR.ax + eR.ux * 6.5 + eR.nx * 0.12, 3.95, eR.az + eR.uz * 6.5 + eR.nz * 0.12); t.rotation.y = eR.ry; scene.add(t); }
   panel(eL, 6.2, 2.2, 4.8, 2.3, 0.1, '#3a2a20'); panel(eL, 6.2, 2.2, 4.4, 2, 0.16, '#33424a');
   put(xf(xf(box(5.4, 0.1, 2.3, blk, 0.05), 0, 0, 0, 0, 0.6), eL.ax + 0.95, 3.3, eL.az + 6.2, eL.ry), eL.ax);
@@ -57,7 +57,7 @@ export function buildHonor(k) {
   for (const s of [1.3, -1.3]) { H(xf(box(0.07, 0.07, 1.45, blk), s, 1.3, 6.95, 0, 0.394)); for (const [z, y] of [[7.55, 0], [7.2, 0.18], [6.8, 0.36], [6.35, TH]]) H(xf(box(0.045, 1, 0.045, blk), s, y + 0.5, z)); H(xf(paint(new THREE.TorusGeometry(0.1, 0.03, 4, 8), blk), s, 0.95, 7.66, Math.PI / 2)); }
 
   // Patio: raised floor, curved stone wall, hedges in front and behind it
-  const right = [SR, ...[2, 4.5, 7, 9.5, 12, 13.8].map((s) => { const c = road.at(sR + s, 14.3); return [c.x, c.z]; })], left = [SL, [-66.75, 29.95], [-66.3, 31.3], [-66.2, 33.5], [-66.2, 37], [-66.2, 41], [-66.2, 45.8]], rEnd = on(13.6, 0), lEnd = [-71.5, 45.8];
+  const right = [SR, ...[2, 4.5, 7, 9.5, 11.4].map((s) => { const c = road.at(sR + s, 14.3); return [c.x, c.z]; })], left = [SL, [-66.75, 29.95], [-66.3, 31.3], [-66.2, 33.5], [-66.2, 37], [-66.2, 41], [-66.2, 45.8]], rEnd = on(11.9, 0), lEnd = [-71.5, 45.8];
   put(lid([...right, rEnd, [T.x, T.z], lEnd, ...[...left].reverse()], TH, '#77736d'), T.x);
   const wall = (pts, y0, h, w) => along(pts, (x, z, L, r) => {
     put(xf(box(L + 0.06, h, w, STONE[1]), x, y0 + h / 2, z, r), x); put(xf(box(L + 0.14, 0.13, w + 0.18, STONE[2]), x, y0 + h + 0.05, z, r), x);
@@ -70,13 +70,13 @@ export function buildHonor(k) {
   // Stone fireplace, umbrellas, tables, string lights
   wall([W(-6, 0.6), W(-3, 0.6)], TH, 1.15, 1.05); wall([W(-5.4, 0.6), W(-3.6, 0.6)], TH, 2.3, 1.1); H(xf(box(0.95, 0.75, 0.12, '#1c1512'), -4.5, TH + 0.6, 1.18)); for (const [x, h] of [[-0.2, 0.34], [0, 0.5], [0.2, 0.3]]) H(xf(cone(0.12, h, 5, '#ff9a3a'), -4.5 + x, TH + 0.24 + h / 2, 1.27), true);
   const umb = (x, z, r, n, rot) => { put(xf(cyl(0.05, 0.05, 2.8, 5, '#8a5a35'), x, TH + 1.4, z), x); put(xf(cone(r, 0.85, n, '#f0cf7a', 0.06), x, TH + 3.02, z, rot), x); put(xf(cyl(r, r, 0.16, n, '#e6c065', 0.04), x, TH + 2.54, z, rot), x); put(xf(cyl(0.5, 0.5, 0.07, 8, '#2a2422'), x, TH + 0.74, z), x); for (const s of [1, -1]) { put(xf(box(0.42, 0.06, 0.42, '#1d1b1a'), x + s * U[0] * 0.85, TH + 0.45, z + s * U[1] * 0.85, rot), x); put(xf(box(0.42, 0.5, 0.06, '#1d1b1a'), x + s * U[0] * 1.05, TH + 0.72, z + s * U[1] * 1.05, Math.atan2(-U[1], U[0]) + Math.PI / 2), x); } };
-  const rr0 = Math.atan2(-U[1], U[0]) + Math.PI / 4; for (const s of [4.3, 8.2, 12]) { const c = road.at(sR + s, 16.1); umb(c.x, c.z, 2.25, 4, rr0); } for (const [x, z] of [[-67.5, 32.2], [-68.5, 39.6], [-68.5, 43.1]]) umb(x, z, 1.75, 8, 0.2);
-  for (let s = 2.4; s < 13.8; s += 0.5) { const c = road.at(sR + s, 14.75); put(xf(ico(0.06, 0, '#ffe7ad'), c.x, TH + 2.36 - Math.abs(Math.sin(s * 0.8)) * 0.14, c.z), c.x, true); }
+  const rr0 = Math.atan2(-U[1], U[0]) + Math.PI / 4; for (const s of [3.7, 6.8, 9.7]) { const c = road.at(sR + s, 16.1); umb(c.x, c.z, 1.95, 4, rr0); } for (const [x, z] of [[-67.5, 32.2], [-68.5, 39.6], [-68.5, 43.1]]) umb(x, z, 1.75, 8, 0.2);
+  for (let s = 2.4; s < 11.3; s += 0.5) { const c = road.at(sR + s, 14.75); put(xf(ico(0.06, 0, '#ffe7ad'), c.x, TH + 2.36 - Math.abs(Math.sin(s * 0.8)) * 0.14, c.z), c.x, true); }
   for (const s of [1, -1]) { const b = W(s * 1.75, a + 1.1); put(xf(blob(0.6, '#4f7f42', 0.2), b[0], TH + 0.75, b[1], 0, 0, 0, [0.9, 1.3, 0.9]), b[0]); }
-  { const c = road.at(sR + 17, 15); palm(c.x, c.z, 8); } for (let i = 0; i < 6; i++) bush(-66.6 - i * 0.8, 46.8, 0.9, pick(['#d1384a', '#e0566a', '#4f7f42']));
+  { const c = road.at(sR + 11.2, 15.4); palm(c.x, c.z, 8.4); }
 
   const d = W(0, a + 1.1), o = W(0, 9);
-  return { W, TH, a, door, ry, honorDoor: { x: d[0], y: TH, z: d[1] }, honorSteps: { x: W(0, 8.4)[0], z: W(0, 8.4)[1] }, honorOut: { x: o[0], z: o[1] }, groundY: (x, z) => { const dx = x - T.x, dz = z - T.z, lx = dx * R.x + dz * R.z, lz = dx * F.x + dz * F.z; return Math.abs(lx) < 1.7 && lz > 2.5 ? TH * clamp((7.55 - lz) / 1.1, 0, 1) : 0; } };
+  return { W, TH, a, door, ry, on, U, N, p0, honorDoor: { x: d[0], y: TH, z: d[1] }, honorSteps: { x: W(0, 8.4)[0], z: W(0, 8.4)[1] }, honorOut: { x: o[0], z: o[1] }, groundY: (x, z) => { const dx = x - T.x, dz = z - T.z, lx = dx * R.x + dz * R.z, lz = dx * F.x + dz * F.z; return Math.abs(lx) < 1.7 && lz > 2.5 ? TH * clamp((7.55 - lz) / 1.1, 0, 1) : 0; } };
 }
 
 // ---------- Lucky's: two cream cottages around a brick courtyard, black arched awning at the back ----------
@@ -136,7 +136,7 @@ export function buildLuckys(k) {
   // The enormous ficus behind the roof
   for (const [x, r] of [[-0.9, 0.35], [0, 0], [1.1, -0.4]]) P(xf(cyl(0.35, 0.6, 9, 7, '#a89478', 0.1), -7 + x, 5, 36, 0, 0, r)); for (let i = 0; i < 13; i++) { const t = i / 13 * 6.283; P(xf(blob(rr(2.6, 3.8), pick(['#3f6d3c', '#355f36', '#4f7f42']), 0.16), -7 + Math.cos(t) * (i ? 5 : 0), 10.5 + Math.sin(t * 2) * 2.4 + (i % 3) * 0.8, 36 + Math.sin(t) * 3)); }
   // Valet stand
-  P(xf(box(0.9, 1.15, 0.6, '#2a211d'), -4.6, 0.57, 10.4)); addCircle(-4.6, 10.4, 0.55); P(xf(cyl(0.04, 0.04, 2.6, 5, '#222'), -4.6, 1.3, 10.9)); P(xf(cone(1.35, 0.6, 8, '#b8322c'), -4.6, 2.8, 10.9)); text('VALET\n$ yes', 0.7, { color: '#f7ead0', bg: '#2a211d', font: 'Georgia, serif' }, -4.6, 0.68, 10.08);
+  P(xf(box(0.9, 1.15, 0.6, '#2a211d'), -4.6, 0.57, 10.4)); addCircle(-4.6, 10.4, 0.55); P(xf(cyl(0.04, 0.04, 2.6, 5, '#222'), -4.6, 1.3, 10.9)); P(xf(cone(1.35, 0.6, 8, '#b8322c'), -4.6, 2.8, 10.9)); k.shades.push({ x: -4.6, z: 10.9, r: 1.35, y: 2.5 }); text('VALET\n$ yes', 0.7, { color: '#f7ead0', bg: '#2a211d', font: 'Georgia, serif' }, -4.6, 0.68, 10.08);
   return { neon };
 }
 

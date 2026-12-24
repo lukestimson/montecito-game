@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import data from './data/street.json';
 import { CONFIG } from './config.js';
 import { buildLuckys, buildHonor, buildArroyos } from './landmarks.js';
+import { buildPlaza, GARAGE } from './plaza.js';
+import { buildSigns, MEDIAN } from './signs.js';
+import { buildStorefronts, STORES, replaced } from './storefronts.js';
 import { srand, rnd, rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, merge, textPlane, clamp, MAT, MAT_GLOW, OCT, RECT, ico } from './geo.js';
 
 const V = (x, z) => ({ x, z });
@@ -51,6 +54,17 @@ export class Path {
   }
 }
 
+// ---------- Diggable road ----------
+// The road crew tears out a grid of slabs centered at s. The road and ground shader skips any slab marked in uDug.
+export const DIG = { s: 222, NU: 5, NV: 3, CU: 3, CV: 4.8, uniforms: { uC: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2(1, 0) }, uDug: { value: new Array(15).fill(0) } } };
+const ROAD_MAT = MAT.clone(); ROAD_MAT.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, DIG.uniforms); const { NU, NV, CU, CV } = DIG, f = (n) => n.toFixed(3), R = GARAGE;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRW; uniform vec2 uC; uniform vec2 uT; uniform float uDug[${NU * NV}];`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    if (vRW.x > ${f(R.x0)} && vRW.x < ${f(R.x1)} && vRW.z > ${f(R.z0)} && vRW.z < ${f(R.z1)}) discard;
+    { vec2 q = vRW.xz - uC; ivec2 c = ivec2(floor(vec2((dot(q, uT) + ${f(NU * CU / 2)}) / ${f(CU)}, (dot(q, vec2(uT.y, -uT.x)) + ${f(NV * CV / 2)}) / ${f(CV)}))); if (c.x >= 0 && c.x < ${NU} && c.y >= 0 && c.y < ${NV} && uDug[c.x * ${NV} + c.y] > 0.5) discard; }`);
+};
+
 // ---------- Collision ----------
 const polys = [], circles = [];
 // Low ones (curbs, hedges) stop feet but not the camera.
@@ -59,6 +73,8 @@ export function addPoly(pts, low = false) {
   polys.push({ pts, low, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) });
 }
 export const addRect = (x0, z0, x1, z1) => addPoly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
+// Umbrella canopies: the camera ducks under them instead of poking through
+export const shades = [];
 export const addCircle = (x, z, r) => { const c = { x, z, r }; circles.push(c); return c; };
 export const removeCircle = (c) => { const i = circles.indexOf(c); if (i >= 0) circles.splice(i, 1); };
 // What you're standing on at height y: a car roof if you jumped onto one, else the ground.
@@ -138,6 +154,7 @@ function lamp(x, z, ang) {
   addCircle(x, z, 0.16);
 }
 function umbrella(x, z, c) {
+  shades.push({ x, z, r: 1.45, y: 2.27 });
   put(xf(cyl(0.04, 0.04, 2.4, 5, '#6b4a33'), x, 1.2, z), x); put(xf(cone(1.45, 0.65, 8, c), x, 2.6, z), x);
   put(xf(cyl(0.5, 0.45, 0.07, 8, '#7a5238'), x, 0.78, z), x); addCircle(x, z, 0.6);
 }
@@ -207,13 +224,15 @@ const inside = (pts, x, z) => { let r = false; for (let i = 0, j = pts.length - 
 export function createStreet(scene) {
   srand(11);
   const road = new Path(data.road, 5), circle = new Path(data.circle, 4);
-  const S = road.length;
+  const S = road.length; { const q = road.at(DIG.s); DIG.uniforms.uC.value.set(q.x, q.z); DIG.uniforms.uT.value.set(q.tx, q.tz).normalize(); }
   const near = (x) => { let s = 0; for (let i = 0; i < road.p.length; i++) if (Math.abs(road.p[i].x - x) < Math.abs(road.p[Math.round(s / road.step)].x - x)) s = i * road.step; return s; };
+
+  MEDIAN.s = near(MEDIAN.x);
 
   // Ground
   const gnd = new THREE.PlaneGeometry(1900, 900, 60, 30).toNonIndexed(); gnd.rotateX(-Math.PI / 2);
   { const p = gnd.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, -0.03); }
-  const ground = mesh(xf(paint(gnd, '#b7b183', 0.05), -480, 0, 0), MAT, false, true); scene.add(ground);
+  const ground = mesh(xf(paint(gnd, '#b7b183', 0.05), -480, 0, 0), ROAD_MAT, false, true); scene.add(ground);
 
   const flat = [];
   flat.push(road.ribbon(9, 13.2, 0.0, C.walk, 0.045), road.ribbon(-13.2, -9, 0.0, C.walk, 0.045));
@@ -224,15 +243,15 @@ export function createStreet(scene) {
   flat.push(circle.ribbon(-5.2, 5.2, 0.05, '#62646d', 0.045, 0, circle.length - 8));
   flat.push(road.ribbon(3.95, 4.1, 0.07, '#f3efe4', 0), road.ribbon(-4.1, -3.95, 0.07, '#f3efe4', 0));
   // Dashed center line, angled parking stripes, crosswalks
-  for (let s = 4; s < S; s += 7) { const q = road.at(s); flat.push(xf(box(3, 0.02, 0.18, '#e9bf4a', 0), q.x, 0.07, q.z, Math.atan2(-q.tz, q.tx))); }
+  for (let s = 4; s < S; s += 7) { if (Math.abs(s - MEDIAN.s) < MEDIAN.half + 2) continue; const q = road.at(s); flat.push(xf(box(3, 0.02, 0.18, '#e9bf4a', 0), q.x, 0.07, q.z, Math.atan2(-q.tz, q.tx))); }
   for (let s = 24; s < S - 20; s += 3.6) for (const d of [6.4, -6.4]) { const q = road.at(s, d); flat.push(xf(box(5.2, 0.02, 0.1, '#e9e5da', 0), q.x, 0.068, q.z, Math.atan2(-q.tz, q.tx) + (d > 0 ? -1 : 1) * 1.05)); }
   for (const cx of [-52, 8, -160, -390, -560]) { const s = near(cx); for (let k = -7.5; k <= 7.5; k += 1.5) { const q = road.at(s, k); flat.push(xf(box(3.2, 0.02, 0.7, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
   { const s = circle.length - 16; for (let k = -4.2; k <= 4.2; k += 1.4) { const q = circle.at(s, k); flat.push(xf(box(3, 0.02, 0.65, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
-  const fm = mesh(flat, MAT, false, true); scene.add(fm);
+  const fm = mesh(flat, ROAD_MAT, false, true); scene.add(fm);
 
   // ----- Buildings from map footprints -----
   const allEdges = [];
-  const skip = (b) => (b.a === '1277') || (b.a === '1266') || (b.p.some((p) => p[0] > -112 && p[0] < -66 && p[1] > 22 && p[1] < 74 && b.a !== '1253'));
+  const skip = (b) => replaced(b) || (b.a === '1277') || (b.a === '1266') || (b.p.some((p) => p[0] > -112 && p[0] < -66 && p[1] > 22 && p[1] < 74 && b.a !== '1253'));
   for (const b of data.buildings) {
     if (skip(b)) continue;
     // Footprints that spill over the road get left out.
@@ -247,35 +266,17 @@ export function createStreet(scene) {
   }
 
   // ----- Lucky's and the Honor Bar, built from photos -----
-  const kit = { scene, road, put, panel, building, lid, addPoly, addCircle, palm, tree, bush, umbrella, allEdges };
+  const kit = { scene, road, put, panel, building, lid, addPoly, addCircle, palm, tree, bush, umbrella, allEdges, shades };
   const { neon } = buildLuckys(kit), honor = buildHonor(kit), honorDoor = honor.honorDoor; buildArroyos(kit);
 
-  // ----- Baja Vault, under 1284 Coast Village Circle -----
-  // Driveway runs west off the Circle between white retaining walls; condos and garage on its south side.
-  put(xf(box(44, 0.04, 6, '#cbb089', 0.06), -80, 0.045, 57), -80);
-  const white = '#fbf7ee';
-  put(xf(box(26, 1.3, 0.35, white, 0.03), -80, 0.65, 53.6), -80); addRect(-93, 53.3, -67, 53.9);
-  building([[-101, 62], [-75, 62], [-75, 74], [-101, 74]], { h: 9, path: road, wall: white, roof: '#c4643a', hip: 1.3, plain: true });
-  for (let i = 0; i < 5; i++) for (const y of [4.7, 7.5]) { const x = -98 + i * 4.8; put(xf(box(1.5, 1.7, 0.12, rnd() < 0.5 ? '#ffd58a' : C.glass), x, y, 61.95), x); if (i % 2 === 0) { put(xf(box(2.6, 0.12, 1, white), x, y - 1, 61.5), x); for (let k = -1.2; k <= 1.2; k += 0.3) put(xf(box(0.05, 0.8, 0.05, '#23272a'), x + k, y - 0.55, 61.05), x); put(xf(box(2.6, 0.06, 0.06, '#23272a'), x, y - 0.15, 61.05), x); } }
-  for (const x of [-96.5, -90, -83.5]) { put(xf(box(5, 2.5, 0.14, '#17181a'), x, 1.25, 61.95), x); put(xf(box(5.2, 0.24, 0.3, '#d8cdb8'), x, 2.6, 61.9), x); }
-  put(xf(box(4, 10.5, 4, white, 0.02), -82, 5.25, 50.6), -82); put(xf(cone(3.3, 1, 4, '#c4643a', 0.1), -82, 11, 50.6, Math.PI / 4), -82); put(xf(box(0.7, 1, 0.1, C.glass), -80, 8.6, 50.6, Math.PI / 2), -82); addRect(-84, 48.6, -80, 52.6);
-  // Grubby side passage: x -75..-71.4, gate at z 61
-  put(xf(box(3.6, 0.04, 13, '#8f8676', 0.12), -73.2, 0.05, 67.4), -73);
-  put(xf(box(0.35, 2.6, 13, '#ded3bd', 0.08), -71.2, 1.3, 67.6), -71); addRect(-71.4, 61, -71, 74.2);
-  put(xf(box(3.8, 2.6, 0.35, '#d5c9b2', 0.08), -73.2, 1.3, 74.1), -73); addRect(-75, 73.9, -71, 74.4);
-  for (const x of [-74.8, -71.5]) put(xf(box(0.3, 2.2, 0.3, white), x, 1.1, 61.2), x);
-  const gate = new THREE.Group(); { const l = []; for (let k = 0.1; k < 3; k += 0.24) l.push(xf(box(0.05, 1.75, 0.05, '#202426'), k, 1, 0)); l.push(xf(box(3, 0.07, 0.07, '#202426'), 1.5, 1.8, 0), xf(box(3, 0.07, 0.07, '#202426'), 1.5, 0.25, 0)); gate.add(mesh(l)); } gate.position.set(-74.65, 0, 61.2); scene.add(gate);
-  const vdoor = new THREE.Group(); vdoor.add(mesh([xf(box(0.12, 2.2, 1.15, '#54707a', 0.1), 0, 1.1, 0.575), xf(ico(0.06, 0, '#d9b45a'), 0.1, 1.05, 1)])); vdoor.position.set(-74.9, 0, 68.4); scene.add(vdoor);
-  put(xf(box(0.14, 2.5, 1.6, '#4a4138'), -74.98, 1.25, 69), -75);
-  for (const [bx, bz, c] of [[-72.1, 71.6, '#3f6d4e'], [-72.1, 70.4, '#35506b'], [-73.6, 73.2, '#5a5a55']]) { put(xf(box(0.75, 1.05, 0.75, c, 0.1), bx, 0.53, bz, rr(-0.2, 0.2)), bx); put(xf(box(0.8, 0.08, 0.82, '#22282a'), bx, 1.1, bz), bx); addCircle(bx, bz, 0.5); }
-  for (let i = 0; i < 9; i++) put(xf(box(rr(0.1, 0.3), 0.03, rr(0.1, 0.3), pick(['#b9ae97', '#786f5f', '#e8e2d2']), 0.1), rr(-74.4, -71.8), 0.08, rr(62, 73), rnd() * 6), -73);
-  const vs = textPlane('BAJA VAULT →', 0.5, { color: '#fffaf0', bg: '#27466b', font: "'Marker Felt','Comic Sans MS',cursive" }); vs.position.set(-74.6, 2.5, 61); vs.rotation.y = Math.PI; vs.position.x = -73.1; scene.add(vs);
-  if (CONFIG.showAddress) { const ad = textPlane('1284', 0.6, { color: '#2c2c2c', font: 'Georgia, serif' }); ad.position.set(-66.77, 0.85, 53.6); ad.rotation.y = Math.PI / 2; scene.add(ad); put(xf(box(0.4, 1.5, 1.5, white), -67, 0.75, 53.6), -67); }
-  for (let x = -91; x < -68; x += 1.5) bush(x, 53, 0.9, pick(['#c8506e', '#5f8f4a', '#4f7f42']));
-  tree(-66, 63.5, 1.3); tree(-65.6, 47, 1.1);
+  // ----- The alley, Honor Market, 1284 and the Baja Vault -----
+  const plaza = buildPlaza({ ...kit, lamp }, honor);
+
+  // ----- Tre Lune, Homer, Montesano Market & Deli, Portico Gallery -----
+  const stores = buildStorefronts(kit);
 
   // ----- Shop signs on their real walls -----
-  const hero = ["Lucky's", 'The Honor Bar', 'Los Arroyos', 'Caldwell Snyder', 'Belrose Estate Jewelers'];
+  const hero = ["Lucky's", 'The Honor Bar', 'Honor Market', 'Los Arroyos', 'Caldwell Snyder', 'Belrose Estate Jewelers', ...STORES];
   const signs = [], usedAt = [];
   for (const [name, x, z, no] of data.shops) {
     if (hero.includes(name) || Math.abs(road.project(x, z).d) > 48) continue;
@@ -294,8 +295,11 @@ export function createStreet(scene) {
     usedAt.push([X, Z, y]); t.position.set(X, y, Z); t.rotation.y = ry; scene.add(t); signs.push({ name, x: X, z: Z });
   }
 
+  // ----- Corner street signs and the wooden median sign -----
+  const posts = buildSigns({ ...kit, near });
+
   // ----- Street furniture -----
-  const clear = (x, z, r = 1.5) => !(x > -72 && x < -18 && z < 0 && z > -20) && !data.buildings.some((b) => inside(b.p, x, z)) && !(x > -30 && x < 12 && z > 5 && z < 20) && Math.hypot(x - honorDoor.x, z - honorDoor.z) > 5 && !(x > -106 && x < -56 && z > 20 && z < 76);
+  const clear = (x, z, r = 1.5) => !posts.some((p) => Math.hypot(p[0] - x, p[1] - z) < 4.5) && !(x > -72 && x < -18 && z < 0 && z > -20) && !data.buildings.some((b) => inside(b.p, x, z)) && !stores.foot.some((p) => inside(p, x, z)) && !(x > -30 && x < 12 && z > 5 && z < 20) && Math.hypot(x - honorDoor.x, z - honorDoor.z) > 5 && !(x > -106 && x < -56 && z > 20 && z < 76);
   for (let s = 30, i = 0; s < S - 20; s += 17, i++) for (const d of [9.7, -9.7]) {
     const q = road.at(s + (d > 0 ? 0 : 8), d); if (!clear(q.x, q.z)) continue;
     const cp = circle.project(q.x, q.z); if (Math.abs(cp.d) < 7.5 && cp.s > 0 && cp.s < circle.length) continue;
@@ -331,12 +335,12 @@ export function createStreet(scene) {
   scene.add(mesh(clouds, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: '#5a3a44' }), false, false));
 
   return {
-    road, circle, near, signs, sky, gate, vaultDoor: vdoor, neon,
+    road, circle, near, signs, sky, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
     places: {
       luckysDoor: V(-8.2, 21), luckysOut: V(-8.2, 13), uberStop: V(6, 2.4), playerStart: V(5.6, 5.2),
 honorDoor, honorSteps: honor.honorSteps, honorOut: honor.honorOut,
-      vaultGate: V(-73.2, 59.4), vaultDoor: V(-73.9, 69),
+      ...plaza.places,
     },
-    honor, groundY: honor.groundY,
+    honor, groundY: (x, z) => honor.groundY(x, z) + plaza.groundY(x, z),
   };
 }

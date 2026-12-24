@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { TRAVELERS } from './config.js';
 import { clamp, lerp, angDiff, smooth, mesh, xf, box, cone, loft, textPlane, MAT, OCT, paint } from './geo.js';
-import { createStreet, collide, addCircle, hitsBuilding, carTop } from './street.js';
+import { setPlayerVoice, hush } from './voices.js';
+import { createStreet, collide, addCircle, hitsBuilding, shades, carTop, DIG } from './street.js';
+import { createRoadwork } from './roadwork.js';
+import { createHomesick } from './homesick.js';
+import { startPet, updatePet } from './copper.js';
 import { makePerson, makeCap, TRAVELER_LOOKS } from './people.js';
 import { makeCar } from './cars.js';
 import { NPCs, HIT_LINES } from './npcs.js';
@@ -28,7 +32,7 @@ const SUN = new THREE.Vector3(-0.6, 0.5, -0.42).normalize();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.15, 2400); scene.add(camera);
 
 const g = {
-  T, name, first: T.country === 'KOREA' ? name.split(' ')[0] : name.split(' ')[0], fem, look, scene, camera, renderer, ui, input, textPlane, control: false, outside: true, world: null, renderOverride: null, everyFrame: new Set(), timers: [],
+  T, name, first: T.country === 'KOREA' ? name.split(' ')[0] : name.split(' ')[0], fem, look, scene, camera, renderer, ui, input, textPlane, control: false, outside: true, world: null, renderOverride: null, everyFrame: new Set(), timers: [], temp: [],
   camYaw: 0, camPitch: 0.2, fov: 58, fp: false, objective: null, hasHat: false,
   // Run fn every frame for `dur` seconds, then resolve. Return true from fn to end early.
   shot(dur, fn) { return new Promise((r) => { this.shotFn = { dur, fn, t: 0, r }; }); },
@@ -43,7 +47,7 @@ const g = {
   setView(fp) { this.fp = fp; this.snap = true; },
   giveHat() { this.hasHat = true; const c = this.player.setCap(makeCap('#f4eee0', '#27466b', true)); c.scale.setScalar(1.12); },
   camTarget() { const p = this.player.pos, cp = Math.cos(this.camPitch), h = 1.45, D = this.outside ? 4.6 : 3.5; const s = 0.55, fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw); const look = new THREE.Vector3(p.x - fz * s * 0.6, p.y + h, p.z + fx * s * 0.6); let d = D; const blk = this.outside ? hitsBuilding : this.world?.blocked; for (let q = 0.6; q <= D; q += 0.35) if (blk?.(look.x - fx * cp * q, look.z - fz * cp * q)) { d = Math.max(0.9, q - 0.45); break; } return { pos: new THREE.Vector3(look.x - fx * cp * d - fz * s * 0.5, p.y + h + Math.sin(this.camPitch) * d + 0.25, look.z - fz * cp * d + fx * s * 0.5), look }; },
-  follow(dt) { const T = this.camTarget(), k = this.snap ? 1 : 1 - Math.exp(-dt * 9); this.lookAtV = this.snap || !this.lookAtV ? T.look.clone() : this.lookAtV.lerp(T.look, 1 - Math.exp(-dt * 14)); this.snap = false; camera.position.lerp(T.pos, k); camera.fov = lerp(camera.fov, this.fov, 0.15); camera.lookAt(this.lookAtV); },
+  follow(dt) { const T = this.camTarget(), roof = this.outside && this.street.ceil(this.player.pos.x, this.player.pos.z); if (roof) T.pos.y = Math.min(T.pos.y, roof - 0.62); if (this.outside) for (const s of shades) if (Math.hypot(T.pos.x - s.x, T.pos.z - s.z) < s.r + 0.35 && T.pos.y > s.y - 0.4 && T.pos.y < s.y + 1.1) T.pos.y = s.y - 0.4; const k = this.snap ? 1 : 1 - Math.exp(-dt * 9); this.lookAtV = this.snap || !this.lookAtV ? T.look.clone() : this.lookAtV.lerp(T.look, 1 - Math.exp(-dt * 14)); this.snap = false; camera.position.lerp(T.pos, k); camera.fov = lerp(camera.fov, this.fov, 0.15); camera.lookAt(this.lookAtV); },
   squashDog(pos) { if (this.sorry || this.flat) return; const p = this.player.pos, a = Math.atan2(pos.x - p.x, pos.z - p.z); this.control = false; ground(); const s = Math.sin(this.camYaw - a) > 0 ? -1 : 1; this.sorry = { t: 0, pos, yaw: a + s * 1.35 }; sfx.splat(); sfx.squeak(); this.lastAlert = 0; ui.alert(['PANCAKE POODLE', 'YOU FLATTENED A DOODLE', 'THAT DOG HAS AN AGENT'][(this.nDog = (this.nDog ?? -1) + 1) % 3]); },
   flatten(kind) {
     if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); const l = HIT_LINES[kind]; setTimeout(() => { this.lastAlert = 0; ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
@@ -51,7 +55,8 @@ const g = {
 };
 input.onView = () => { if (g.control) g.setView(!g.fp); };
 
-const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { setMuted(m); muteBtn.setAttribute('aria-pressed', String(m)); muteBtn.setAttribute('aria-label', m ? 'Unmute sound' : 'Mute sound'); };
+const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { setMuted(m); if (m) hush(); muteBtn.setAttribute('aria-pressed', String(m)); muteBtn.setAttribute('aria-label', m ? 'Unmute sound' : 'Mute sound'); };
+const petBtn = document.querySelector('#pet'); petBtn.onclick = () => { petBtn.blur(); startPet(g); }; addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) startPet(g); });
 muteBtn.onclick = () => { toggleMute(!isMuted()); muteBtn.blur(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleMute(!isMuted()); }); toggleMute(isMuted());
 
 // Objective glow: soft column plus ground ring, and an orange low-poly arrow that floats by the player
@@ -60,24 +65,31 @@ const arrow = new THREE.Group(); { const sh = new THREE.Shape([[0, 0.42], [0.3, 
 
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; g.fov = w < h ? 68 : 58; camera.updateProjectionMatrix(); } addEventListener('resize', resize);
 
+// Down in the road crew's hole, the dirt walls stop you until you jump out
+function wallStop(q, x0, z0) { if (q.y > -0.6) return; const up = (x, z) => g.street.groundY(x, z) > q.y + 0.9; if (!up(q.x, q.z)) return; if (!up(q.x, z0)) q.z = z0; else if (!up(x0, q.z)) q.x = x0; else { q.x = x0; q.z = z0; } }
 let stepT = 0; const clock = new THREE.Timer();
 function playerMove(dt) {
   const p = g.player, W = g.world, inX = input.x, inY = input.y, mag = Math.min(1, Math.hypot(inX, inY));
   g.camYaw -= input.lookX * 0.0052; g.camPitch = clamp(g.camPitch + input.lookY * 0.004, -0.25, 0.95); input.lookX = input.lookY = 0; input.dragging = Math.max(0, input.dragging - dt);
   const max = g.outside ? 5.6 : 3.1; g.vel = lerp(g.vel || 0, mag * max, 1 - Math.exp(-dt * 9)); let moving = g.vel > 0.15;
   if (mag > 0.05) { const a = g.camYaw + Math.atan2(-inX, inY); g.head = a; p.group.rotation.y += angDiff(p.group.rotation.y, a) * (1 - Math.exp(-dt * 12)); if (!input.dragging && inY > -0.35) g.camYaw += angDiff(g.camYaw, a) * (1 - Math.exp(-dt * 1.25)) * Math.min(1, Math.abs(inX) * 1.2 + 0.1); }
-  if (moving) { const a = g.head ?? p.group.rotation.y, n = Math.max(1, Math.ceil(g.vel * dt / 0.2)); for (let i = 0; i < n; i++) { p.pos.x += Math.sin(a) * g.vel * dt / n; p.pos.z += Math.cos(a) * g.vel * dt / n; (W ? W.collide : collide)(p.pos, 0.32); } stepT += dt * g.vel; if (stepT > 1.55) { stepT = 0; sfx.step(); } }
+  if (moving) { const a = g.head ?? p.group.rotation.y, n = Math.max(1, Math.ceil(g.vel * dt / 0.2)); for (let i = 0; i < n; i++) { const x0 = p.pos.x, z0 = p.pos.z; p.pos.x += Math.sin(a) * g.vel * dt / n; p.pos.z += Math.cos(a) * g.vel * dt / n; (W ? W.collide : collide)(p.pos, 0.32); if (!W) wallStop(p.pos, x0, z0); } stepT += dt * g.vel; if (stepT > 1.55) { stepT = 0; sfx.step(); } }
   if (g.outside) { const q = g.street.road.project(p.pos.x, p.pos.z); if (g._s !== undefined && Math.abs(q.s - g._s) > 1.2) { g._dir = Math.sign(q.s - g._s); g._s = q.s; } g._s ??= q.s; p.pos.x = clamp(p.pos.x, -1060, 84); p.pos.z = clamp(p.pos.z, -150, 190); }
+  // Moving cars and strollers: land on one and it carries you. Jump off and you keep its speed until you land.
+  if (g.air && g.drift) { p.pos.x += g.drift[0] * dt; p.pos.z += g.drift[1] * dt; collide(p.pos, 0.32); }
+  const deck = g.outside && !W ? g.npcs.under(p.pos, g.ride) : null;
   // Jump: high enough to clear a G wagon, and you can land on parked cars
-  const gy = g.outside ? Math.max(g.street.groundY(p.pos.x, p.pos.z), carTop(p.pos.x, p.pos.z, p.pos.y)) : 0;
+  const gy = g.outside ? Math.max(g.street.groundY(p.pos.x, p.pos.z), carTop(p.pos.x, p.pos.z, p.pos.y) || -9, deck ? deck.y : -9) : 0;
   if (input.jump && !g.air) { g.air = true; g.vy = g.outside ? 11.2 : 6; sfx.jump(); p.pose('jump'); } input.jump = false;
   if (!g.air && p.pos.y > gy + 0.35) { g.air = true; g.vy = 0; }
-  if (g.air) { g.vy -= 22 * dt; p.pos.y += g.vy * dt; if (g.vy <= 0 && p.pos.y <= gy) { p.pos.y = gy; land(); g.sq = 1; sfx.land(); } } else p.pos.y = lerp(p.pos.y, gy, 1 - Math.exp(-dt * 16));
+  if (g.air) { g.vy -= 22 * dt; p.pos.y += g.vy * dt; if (g.vy <= 0 && p.pos.y <= gy) { p.pos.y = gy; land(); g.sq = 1; sfx.land(); if (deck && gy === deck.y) { if (g.rode !== deck.o) { g.rode = deck.o; const l = RIDE_LINES[deck.o.kind]; ui.alert(l[(g.nRide = (g.nRide ?? -1) + 1) % l.length]); } } else { if (g.drift) g.grace = Math.max(g.grace || 0, 0.9); g.drift = null; } } } else p.pos.y = lerp(p.pos.y, gy, 1 - Math.exp(-dt * 16));
+  g.ride = !g.air && deck && deck.y >= gy - 0.001 ? deck.o : null; if (!g.air && !g.ride) g.drift = null;
   g.sq = Math.max(0, (g.sq || 0) - dt * 5); const q = Math.sin(g.sq * Math.PI) * 0.16, st = g.air ? clamp(g.vy * 0.012, -0.05, 0.12) : 0; p.flat.scale.set(1 + q * 0.7 - st * 0.5, 1 - q + st, 1 + q * 0.7 - st * 0.5);
   p.update(dt, g.air ? 0 : g.vel);
 }
 function land() { g.air = false; g.vy = 0; if (g.player.poseName === 'jump') g.player.pose(null); }
-function ground() { const p = g.player; land(); p.flat.scale.set(1, 1, 1); if (!g.world) p.pos.y = g.street.groundY(p.pos.x, p.pos.z); }
+const RIDE_LINES = { car: ['VALET SURFING', 'UBER POOL, ROOF SEAT', 'CARPOOL LANE UNLOCKED'], stroller: ['FREE RIDE. FIVE KIDS. NO BRAKES.', 'STROLLER SURFING'] };
+function ground() { const p = g.player; land(); g.ride = g.drift = null; p.flat.scale.set(1, 1, 1); if (!g.world) p.pos.y = g.street.groundY(p.pos.x, p.pos.z); }
 
 // Stepped on a dog: drop to one knee and apologize until it pops back into shape
 const SORRY = ['Oh no. Sorry! I’m so sorry, buddy.', 'Sorry, sorry, sorry. Who’s a good pancake?', 'I am SO sorry. You’re still very handsome.', 'Sorry, little guy! Didn’t see you down there.'];
@@ -124,9 +136,9 @@ function tickGame(dt) {
   if (g.ready) {
     for (const t of [...g.timers]) { t.t -= dt; if (t.t < 0) { g.timers.splice(g.timers.indexOf(t), 1); t.fn(); } } for (const f of [...g.everyFrame]) f(dt);
     g.grace = Math.max(0, (g.grace || 0) - dt);
-    if (!g.control && g.air) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.control) { playerMove(dt); g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
+    if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.control) { playerMove(dt); g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
     if (g.outside && !g.world) g.npcs.update(dt, g); if (g.world) g.world.update(dt);
-    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); document.body.classList.toggle('play', g.control || !!g.flat || !!g.sorry);
+    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); document.body.classList.toggle('play', g.control || !!g.flat || !!g.sorry || !!g.petting); petBtn.classList.toggle('on', g.outside && !!g.npcs.copper?.ready && g.control);
     const p = g.shotFn && !g.world ? camera.position : g.player.pos; sun.target.position.set(p.x, 0, p.z); sun.position.copy(sun.target.position).addScaledVector(SUN, 60); g.street.sky.position.set(camera.position.x, 0, camera.position.z);
   }
   const host = g.world?.scene || scene; if (camera.parent !== host) host.add(camera); camera.updateProjectionMatrix();
@@ -139,17 +151,17 @@ function parkedCars() {
   const put = (t, c, x, z, r, o) => { const m = makeCar(t, c, { parked: true, ...o }); m.group.position.set(x, 0, z); m.group.rotation.y = r; scene.add(m.group); const n = 3, top = new THREE.Box3().setFromObject(m.group).max.y; for (let i = 0; i < n; i++) { const k = (i / (n - 1) - 0.5) * (m.half * 2 - 1.6); addCircle(x + Math.sin(r) * k, z + Math.cos(r) * k, m.hw * 0.92).top = top * (i === 2 ? 0.66 : 0.96); } };
   for (const [t, c, x] of line) { const q = g.street.road.at(g.street.near(x), 6.5); put(t, c, x, q.z, 0.12, { s: t === 'gwagon' ? 1.08 : 1 }); }
   const R = g.street.road; const cols = ['#e9e6df', '#1d1f22', '#8e9aa5', '#27466b', '#6b2a30', '#cfd3d0', '#3f5a4a']; let i = 0;
-  for (let s = R.project(-36, 6).s; s < R.length - 90; s += 10.8) for (const d of [6.5, -6.5]) { i++; if ((i * 7) % 5 > 2) continue; const q = R.at(s + (d > 0 ? 0 : 4), d), c = g.street.circle.project(q.x, q.z); if (Math.abs(c.d) < 9 || (d > 0 && Math.abs(s - R.project(g.street.places.honorDoor.x, g.street.places.honorDoor.z).s) < 10)) continue; const a = Math.atan2(q.tx, q.tz) + (d > 0 ? 1 : -1) * 1.05; put(['uber', 'gwagon', 'porsche', 'maserati', 'uber', 'rolls', 'ferrari'][(i * 3) % 7], cols[(i * 5) % 7], q.x, q.z, a); }
+  for (let s = R.project(-36, 6).s; s < R.length - 90; s += 10.8) for (const d of [6.5, -6.5]) { i++; if ((i * 7) % 5 > 2 || (s > DIG.s - 24 && s < DIG.s + 30)) continue; const q = R.at(s + (d > 0 ? 0 : 4), d), c = g.street.circle.project(q.x, q.z); if (Math.abs(c.d) < 9 || (d > 0 && Math.abs(s - R.project(g.street.places.honorDoor.x, g.street.places.honorDoor.z).s) < 10)) continue; const a = Math.atan2(q.tx, q.tz) + (d > 0 ? 1 : -1) * 1.05; put(['uber', 'gwagon', 'porsche', 'maserati', 'uber', 'rolls', 'ferrari'][(i * 3) % 7], cols[(i * 5) % 7], q.x, q.z, a); }
   // Valets
   for (const [x, z, r] of [[-5.4, 9.6, 2.6], [-10.6, 10.2, -2.4]]) { const v = makePerson({ skin: r > 0 ? '#b9805a' : '#e8b48c', hair: 'fade', hairColor: '#241a17', topColor: '#fdfaf2', vest: '#b8322c', bottomColor: '#17171a', shoeColor: '#111', tie: '#111', smile: true }); v.pos.set(x, 0, z); v.group.rotation.y = r; v.pose(r > 0 ? 'wave' : 'hold', 1); scene.add(v.group); g.everyFrame.add((dt) => { if (g.outside && g.player.pos.x > -60) v.update(dt, 0); }); addCircle(x, z, 0.32); }
 }
 
 async function boot() {
-  resize(); await Promise.race([Promise.all(['Yellowtail', 'Permanent Marker', 'Barlow Condensed', 'Elsie Swash Caps'].map((f) => document.fonts.load(`700 40px "${f}"`, 'Lucky’s'))), wait(1800)]).catch(() => {});
+  resize(); await Promise.race([Promise.all(['Yellowtail', 'Permanent Marker', 'Barlow Condensed', 'Elsie Swash Caps', 'Coast Village Sign'].map((f) => document.fonts.load(`700 40px "${f}"`, 'Lucky’s'))), wait(1800)]).catch(() => {});
   g.street = createStreet(scene); parkedCars(); g.player = makePerson(look); scene.add(g.player.group);
   g.player.recolorPants = (c) => { const p = makePerson({ ...look, bottom: 'pants', kurta: false, bottomColor: c }); g.player.mesh.geometry = p.mesh.geometry; };
   g.bill = mesh([makeCap('#f4eee0', '#4a7fc2', false, true)], MAT, false, false); g.bill.position.set(0, 0.134, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
-  g.npcs = new NPCs(scene, g.street); g.player.pos.set(4, 0, 5);
+  g.npcs = new NPCs(scene, g.street); g.roadwork = createRoadwork(g); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); }); setPlayerVoice([g.first, g.name], g.fem); g.player.pos.set(4, 0, 5);
   // Upload the whole street behind the black screen so the cut from montage to Uber doesn't hitch
   camera.position.set(12, 2, 6); camera.lookAt(-60, 1, 0); renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } }); renderer.render(scene, camera); scene.traverse((o) => { if (o.isMesh) o.frustumCulled = o.userData.fc; });
   requestAnimationFrame(frame);
