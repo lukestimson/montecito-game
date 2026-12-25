@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { box, cyl, ico, xf, mesh, merge, paint, rr, pick, MAT, MAT_SHINY, MAT_GLOW } from './geo.js';
 import { makePerson } from './people.js';
 import { makeFineCap, trace, ART, KINDS } from './caps.js';
+import photo from './img/campaign.jpg';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -29,15 +30,8 @@ function fringeTex() {
   for (let i = -1; i <= N; i++) { const a = i * d + d / 2, L = 232 + (i % 3) * 9; for (let k = -3; k <= 3; k++) line(a + k * 1.6, 106, a + k * 4.6 + Math.sin(i * 3 + k) * 3, L - Math.abs(k) * 5, 5, ['#efe6d3', '#d8ccb2', '#e5dbc5'][(k + 3) % 3]); x.fillStyle = '#d2c5a8'; x.fillRect(a - 9, 122, 18, 9); }
   return tex(c);
 }
-// The photo on the easel, redrawn: denim, blonde waves, grey wooden steps
-function posterTex() {
-  const [c, x] = canvas(600, 840), P = (col, ...p) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i < p.length; i += 2) x[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); x.fill(); }; x.fillStyle = '#17140f'; x.fillRect(0, 0, 600, 840);
-  for (let i = 0; i < 7; i++) { const y = 20 + i * 128, k = i * 13; P('#8d867c', 120 - k, y, 480 + k, y, 486 + k, y + 34, 114 - k, y + 34); P('#5f5951', 114 - k, y + 34, 486 + k, y + 34, 487 + k, y + 46, 113 - k, y + 46); } P('#7b746a', 90, 0, 132, 0, 40, 840, 0, 840, 0, 560); P('#6d675e', 470, 0, 520, 0, 600, 500, 600, 840, 560, 840);
-  P('#86a9c4', 214, 440, 380, 440, 420, 600, 404, 780, 344, 790, 330, 620, 300, 560, 262, 640, 250, 800, 188, 800, 196, 600); P('#a9c6da', 330, 470, 380, 450, 410, 600, 396, 770, 366, 776, 366, 610); P('#e9e4da', 176, 796, 256, 796, 262, 826, 160, 826); P('#e9e4da', 340, 784, 414, 778, 432, 812, 344, 820);
-  P('#e3b28f', 236, 404, 356, 404, 360, 446, 230, 446); P('#f7f4ec', 226, 268, 366, 268, 362, 412, 232, 412); P('#7299b8', 214, 262, 252, 262, 238, 470, 196, 520, 130, 470, 150, 330); P('#5f86a6', 344, 262, 384, 268, 446, 340, 466, 470, 410, 516, 356, 452); P('#d2a56a', 216, 256, 252, 252, 246, 300, 210, 290); P('#d2a56a', 344, 252, 384, 260, 388, 296, 350, 302); P('#e3b28f', 432, 470, 462, 470, 462, 512, 430, 512);
-  P('#d9b56f', 240, 130, 356, 130, 384, 240, 372, 372, 330, 352, 338, 250, 256, 250, 262, 350, 220, 380, 210, 250); P('#eccb8c', 240, 160, 256, 160, 250, 330, 226, 360, 222, 250); P('#e8bc99', 258, 150, 338, 150, 342, 206, 312, 252, 284, 252, 254, 206); P('#3d3028', 266, 188, 288, 186, 288, 193, 266, 195); P('#3d3028', 308, 186, 330, 188, 330, 195, 308, 193); P('#b36658', 284, 228, 312, 228, 304, 236, 292, 236);
-  P('#c2965f', 240, 150, 246, 104, 272, 80, 324, 80, 350, 104, 356, 150); P('#b58a54', 236, 150, 298, 136, 360, 150, 356, 166, 298, 152, 240, 166); x.fillStyle = '#17150f'; trace(x, ART.peak.p, 0.13, 259, 100); x.fill('evenodd'); x.fillStyle = '#f7f3e8'; trace(x, ART.cipher.p, 0.15, 494, 746); x.fill('evenodd'); return tex(c);
-}
+// The real campaign photo for the easel. Loaded with the game, so it's ready by the time anyone finds the Vault
+const campaign = new THREE.TextureLoader().load(photo); campaign.colorSpace = THREE.SRGBColorSpace; campaign.anisotropy = 8;
 
 // ---------- Cloth over a table ----------
 // hx × hz is half the cloth; edge(u, v) gives the nearest point on the table top
@@ -47,6 +41,27 @@ function drape(hx, hz, edge, h, folds, uv = 1, deep = 0.05) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
 
+// ---------- Moroccan straw ball lights ----------
+// Palm-leaf strips woven both ways round an open globe, a rope up to the ceiling, and a light inside that throws the weave on the walls
+const small = Math.min(innerWidth, innerHeight) < 600;
+const STRAW = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, shadowSide: THREE.DoubleSide, emissive: '#b0662a', emissiveIntensity: 0.3 });
+const STRAW_IN = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, color: '#ffb455' }); // the lit inside, seen through the gaps
+function haloTex() { const [c, x] = canvas(128, 128), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,196,110,.75)'); g.addColorStop(0.35, 'rgba(255,160,70,.24)'); g.addColorStop(1, 'rgba(255,140,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return tex(c); }
+function strawBall(R, drop, power, halo) {
+  const at = (phi, lon, k = 1) => new THREE.Vector3(Math.sin(phi) * Math.sin(lon) * R * k, Math.cos(phi) * R * k, Math.sin(phi) * Math.cos(lon) * R * k), P0 = 0.3, P1 = 2.72, list = [], tones = ['#d8b274', '#c79c5a', '#e4c78c', '#b98a4a'];
+  // A flat strip along a path: fn(t) gives the angle down from the top, the angle round, and over or under
+  const strip = (fn, n, w, color) => { const v = [], pt = [], e = []; for (let i = 0; i <= n; i++) pt.push(at(...fn(i / n))); pt.forEach((q, i) => { const d = pt[Math.min(n, i + 1)].clone().sub(pt[Math.max(0, i - 1)]), side = q.clone().normalize().cross(d).normalize().multiplyScalar(w * (0.45 + 0.55 * Math.hypot(q.x, q.z) / R)); e.push([q.clone().add(side), q.clone().sub(side)]); });
+    for (let i = 0; i < n; i++) { const [a, b] = e[i], [c, d] = e[i + 1]; for (const q of [a, b, d, a, d, c]) v.push(q.x, q.y, q.z); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); list.push(paint(g, color, 0.05)); };
+  const N = 13; for (const dir of [1, -1]) for (let k = 0; k < N; k++) { const o = k * Math.PI * 2 / N + rr(-0.05, 0.05); strip((t) => [P0 + t * (P1 - P0), o + dir * t * 1.75, 1 + dir * 0.018 * Math.cos(t * 7 * Math.PI)], 16, R * 0.05, tones[k % 4]); }
+  for (const [phi, w] of [[P0, 0.075], [1.02, 0.028], [1.57, 0.032], [2.12, 0.028], [P1, 0.06]]) strip((t) => [phi, t * Math.PI * 2, 1.03], 26, R * w, '#a87a3f');
+  // Loose ends, because it is handmade
+  for (let i = 0; i < 16; i++) { const phi = rr(0.4, 2.7), lon = rr(0, 6.28), a = rr(-0.5, 0.5); strip((t) => [phi + t * 0.16, lon + t * a, 1.02 + t * 0.13], 2, R * 0.012, tones[i % 4]); }
+  const g = new THREE.Group(), ball = new THREE.Group(), lamp = new THREE.PointLight('#ffb765', power, 5, 1.7), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.55 })); glow.scale.setScalar(R * 4.4);
+  lamp.castShadow = true; lamp.shadow.mapSize.setScalar(small ? 256 : 512); lamp.shadow.camera.near = 0.04; lamp.shadow.bias = -0.004; lamp.shadow.radius = 2; lamp.shadow.autoUpdate = false; lamp.shadow.needsUpdate = true; // drawn once: the shadows then sway with the ball
+  const weave = mesh(list, STRAW, true, false); ball.add(weave, new THREE.Mesh(weave.geometry, STRAW_IN), mesh([xf(ico(R * 0.2, 1, '#ffe3ad', 0), 0, 0, 0)], MAT_GLOW, false, false), glow); if (power) ball.add(lamp); ball.position.y = -drop;
+  g.add(ball, mesh([xf(cyl(0.008, 0.008, drop - R * 0.9, 5, '#b08a55'), 0, -(drop - R * 0.9) / 2, 0), xf(cyl(0.045, 0.055, 0.03, 8, '#8a6335'), 0, -0.015, 0), xf(cyl(R * 0.12, R * 0.3, R * 0.14, 8, '#a87a3f'), 0, -drop + R * 0.98, 0)], MAT, false)); return g;
+}
+
 export function makeVault() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0908'); scene.fog = new THREE.Fog('#0b0908', 6, 13);
   const add = (geo, m, x = 0, y = 0, z = 0, ry = 0, rx = 0, cast = true) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); q.castShadow = cast; q.receiveShadow = true; scene.add(q); return q; };
@@ -54,6 +69,10 @@ export function makeVault() {
   // The one bare bulb is still here, plus a warm lamp tucked up inside the umbrella
   const bulb = new THREE.Group(), pl = new THREE.PointLight('#ffe2b8', 17, 10, 1.6); pl.castShadow = true; pl.shadow.mapSize.set(1024, 1024); pl.shadow.bias = -0.002; pl.shadow.normalBias = 0.02; pl.position.y = -0.85; bulb.add(pl, mesh([xf(box(0.012, 0.8, 0.012, '#111'), 0, -0.4, 0), xf(cyl(0.03, 0.03, 0.06, 6, '#2a2a2a'), 0, -0.8, 0)], MAT, false), mesh([xf(ico(0.055, 1, '#fff0c4', 0), 0, -0.87, 0)], MAT_GLOW, false, false)); bulb.position.set(-1.25, 3.05, 1.35); scene.add(bulb);
   const lamp = new THREE.PointLight('#ffd9a0', 5.5, 4.6, 1.5); lamp.position.set(0, 1.98, 0.05); scene.add(lamp);
+
+  // Two straw globes to the side of the umbrella, one low and one high. An upright phone sees less of the room, so they hang closer in
+  const halo = haloTex(), balls = (innerWidth < innerHeight ? [[0.23, 0.82, 2.6, 1.16, 0.86], [0.155, 1.04, 1.8, 1.42, 0.46]] : [[0.23, 0.93, 5.5, 1.52, 0.5], [0.155, 1.22, 3, 2.0, 0.12]]).map(([R, drop, power, x, z]) => { const b = strawBall(R, drop, small && R < 0.2 ? 0 : power, halo); // on phones only the big one is a real light, to keep it smooth
+    b.position.set(x, 3.05, z); scene.add(b); return b; });
 
   // Bare concrete room
   const X = 2.75, Z0 = -3.1, Z1 = 3.3, D = Z1 - Z0, zc = (Z0 + Z1) / 2, L = [xf(box(X * 2, 0.1, D, '#6d655a', 0.06), 0, -0.05, zc), xf(box(X * 2, 3.1, 0.1, '#83786a', 0.05), 0, 1.55, Z0), xf(box(0.1, 3.1, D, '#7b7062', 0.05), -X, 1.55, zc), xf(box(0.1, 3.1, D, '#7b7062', 0.05), X, 1.55, zc), xf(box(X * 2, 0.1, D, '#4a4239', 0.06), 0, 3.1, zc), xf(cyl(0.05, 0.05, D, 7, '#8c9195'), -X + 0.16, 2.78, zc, 0, Math.PI / 2), xf(cyl(0.035, 0.035, X * 2, 7, '#a0694a'), 0, 2.9, Z0 + 0.2, 0, 0, Math.PI / 2)];
@@ -86,7 +105,7 @@ export function makeVault() {
     tower(-0.98, -0.3, 2, 0.32); tower(X - 0.4, 1.2, 3, -1.1); const im = new THREE.InstancedMesh(boxGeo(), lit(boxTex()), M.length); M.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color().setScalar(rr(0.86, 1.06))); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im); }
 
   // Easel with the campaign photo
-  { const g = new THREE.Group(), w = '#c79a63', leg = (x0, x1, z0, z1, h) => xf(box(0.035, Math.hypot(h, x1 - x0, z1 - z0), 0.022, w), (x0 + x1) / 2, h / 2, (z0 + z1) / 2, 0, Math.atan2(z1 - z0, h), -Math.atan2(x1 - x0, h)); g.add(mesh([leg(-0.42, -0.1, 0.06, -0.12, 2), leg(0.42, 0.1, 0.06, -0.12, 2), leg(0, 0, -0.55, -0.14, 1.9), xf(box(0.86, 0.04, 0.07, w), 0, 0.72, 0.03), xf(box(0.3, 0.035, 0.03, w), 0, 1.92, -0.1)])); const p = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.148, 0.02), [0, 0, 0, 0, 1, 0].map((f) => f ? lit(posterTex(), { roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: '#1a1714' }))); p.position.set(0, 1.31, -0.01); p.rotation.x = -0.09; p.castShadow = true; g.add(p); g.position.set(-1.28, 0, -0.78); g.rotation.y = 0.36; scene.add(g); }
+  { const g = new THREE.Group(), w = '#c79a63', leg = (x0, x1, z0, z1, h) => xf(box(0.035, Math.hypot(h, x1 - x0, z1 - z0), 0.022, w), (x0 + x1) / 2, h / 2, (z0 + z1) / 2, 0, Math.atan2(z1 - z0, h), -Math.atan2(x1 - x0, h)); g.add(mesh([leg(-0.42, -0.1, 0.06, -0.12, 2), leg(0.42, 0.1, 0.06, -0.12, 2), leg(0, 0, -0.55, -0.14, 1.9), xf(box(0.86, 0.04, 0.07, w), 0, 0.72, 0.03), xf(box(0.3, 0.035, 0.03, w), 0, 1.92, -0.1)])); const p = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.15, 0.02), [0, 0, 0, 0, 1, 0].map((f) => f ? lit(campaign, { roughness: 0.9, color: '#b9bcc4' }) : new THREE.MeshStandardMaterial({ color: '#1a1714' }))); p.position.set(0, 1.31, -0.01); p.rotation.x = -0.09; p.castShadow = true; g.add(p); g.position.set(-1.28, 0, -0.78); g.rotation.y = 0.36; scene.add(g); }
 
   // Corner props: beach chair with a throw, canvas tote and surf fin, framed print, star stool
   { const g = new THREE.Group(), al = '#cfd3d6', bl = ['#2f6fc4', '#3b80d6']; const l = []; for (const s of [1, -1]) l.push(xf(box(0.025, 0.95, 0.025, al), s * 0.29, 0.62, -0.3, 0, -0.42), xf(box(0.025, 0.025, 0.62, al), s * 0.29, 0.24, 0.06, 0, -0.1), xf(box(0.025, 0.36, 0.025, al), s * 0.29, 0.14, 0.3, 0, 0.35), xf(box(0.025, 0.36, 0.025, al), s * 0.29, 0.14, -0.18, 0, -0.5), xf(box(0.06, 0.02, 0.42, '#d8d4cb'), s * 0.32, 0.5, 0.0)); for (let i = 0; i < 7; i++) l.push(xf(box(0.56, 0.012, 0.085, bl[i % 2]), 0, 0.245 + Math.abs(i - 3) * 0.006, -0.2 + i * 0.087)); for (let i = 0; i < 8; i++) l.push(xf(box(0.56, 0.095, 0.012, bl[i % 2]), 0, 0.31 + i * 0.094, -0.185 - i * 0.042, 0, -0.42)); g.add(mesh(l));
@@ -101,6 +120,7 @@ export function makeVault() {
   scene.add(mesh(L));
   const girl = makePerson({ fem: true, h: 1.02, skin: '#efc3a0', hair: 'waves', hairColor: '#dcb873', browColor: '#a9814c', topColor: '#7ba0bd', jacket: '#d2a56a', cuff: '#9dbdd3', bottom: 'wide', bottomColor: '#93b6cf', shoeColor: '#ece7dc', sole: '#cfc8ba', eye: '#6d8fa3' }); girl.pos.set(1.02, -0.03, -0.17); girl.group.rotation.y = -0.24; girl.pose('lounge', true); scene.add(girl.group); { const c = girl.setCap(makeFineCap('shelton')); c.scale.setScalar(1.1); }
 
-  let t = 0; const sway = scene.children.filter((o) => o.userData.sway !== undefined);
-  return { scene, bulb, girl, heroes, kinds: KINDS, collide() {}, blocked: () => false, update(dt) { t += dt; bulb.rotation.z = Math.sin(t * 1.7) * 0.05; bulb.rotation.x = Math.sin(t * 1.2) * 0.04; pl.intensity = 17 * (Math.sin(t * 23) > 0.985 ? 0.8 : 1); for (const f of sway) f.rotation.x = Math.sin(t * 1.1 + f.userData.sway) * 0.025; girl.update(dt, 0); } };
+  for (const c of heroes) c.traverse((o) => { if (o.isMesh) { o.userData.cast = o.castShadow; o.castShadow = false; } }); // caps get picked up, so keep them out of the globes' one-time shadows
+  let t = 0, n = 0; const sway = scene.children.filter((o) => o.userData.sway !== undefined);
+  return { scene, bulb, girl, heroes, kinds: KINDS, collide() {}, blocked: () => false, update(dt) { t += dt; if (++n === 4) for (const c of heroes) c.traverse((o) => { if (o.isMesh) o.castShadow = o.userData.cast; }); balls.forEach((b, i) => { b.rotation.z = Math.sin(t * (0.9 + i * 0.23) + i * 2) * 0.035; b.rotation.x = Math.sin(t * (0.7 + i * 0.2) + i) * 0.03; b.children[0].rotation.y = Math.sin(t * 0.3 + i) * 0.25; }); bulb.rotation.z = Math.sin(t * 1.7) * 0.05; bulb.rotation.x = Math.sin(t * 1.2) * 0.04; pl.intensity = 17 * (Math.sin(t * 23) > 0.985 ? 0.8 : 1); for (const f of sway) f.rotation.x = Math.sin(t * 1.1 + f.userData.sway) * 0.025; girl.update(dt, 0); } };
 }

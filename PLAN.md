@@ -25,7 +25,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 
 ## Tech
 
-- Three.js + Vite. No image, model or audio files: everything is generated in code, so it loads fast on phones.
+- Three.js + Vite. No model or audio files: everything is generated in code, so it loads fast on phones. The one image is the campaign photo in the Vault (95 KB).
 - Road, building footprints and shop positions come from OpenStreetMap, in real metres (`src/data/street.json`).
 - Static world merged into a few meshes; each character is one skinned mesh (one draw call).
 
@@ -50,6 +50,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/npcs.js` | Walkers, obstacles, cameos, traffic |
 | `src/vault.js` | Baja Vault pop-up shop |
 | `src/caps.js` | The three real caps in detail, from the product photos |
+| `src/img/campaign.jpg` | Campaign photo for the easel, cropped to 608 × 760 |
 | `src/data/baja.json` | Traced outlines of the logos, box print and throw pattern |
 | `src/interiors.js` | Drinks, sandwich |
 | `src/voices.js` | Character voices, using the voices built into the player's device |
@@ -66,7 +67,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 4. **Help the kid**: pick up his dropped ice cream, pat him on the head, he smiles and runs off.
 5. **Honor Bar**: up the corner steps, through the octagon tower, sit at the bar, order the chicken sandwich.
 6. **Honor Market**: buy a porcelain poodle, a beige book or a mini Porsche.
-7. **Baja Vault**: down the alley, across the motor court, side gate, door. Inside is the Baja Montecito pop-up: fringed umbrella, round table with the Surf & Saddle throw, white table, campaign photo on an easel, a wall of stacked boxes, and the denim girl selling caps. Pick up the Wool Montecito, Dual Tone Surfing Cowboy or Jeff Shelton cap, look it over, take it or put it back. The one you take is worn for the rest of the game.
+7. **Baja Vault**: down the alley, across the motor court, side gate, door. Inside is the Baja Montecito pop-up: fringed umbrella, round table with the Surf & Saddle throw, white table, the real campaign photo on an easel, a wall of stacked boxes, two Moroccan straw globe lights that throw woven shadows, and the denim girl selling caps. Pick up the Wool Montecito, Dual Tone Surfing Cowboy or Jeff Shelton cap, look it over, take it or put it back. The one you take is worn for the rest of the game.
 8. **See what's blocking the road**: a crew is digging it up for a new freeway while locals complain. Then free roam.
 9. Off-task: pulsing deep-orange edges, glow at the objective, arrow in the same color. Completed tasks get a pen stroke.
 10. Obstacles: dog-walking mom, stroller families, G wagons and Maseratis that drift onto the sidewalk, silver Cybertrucks with a Halloween skeleton in the bed. Each gets a pop-up warning.
