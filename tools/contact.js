@@ -1,0 +1,9 @@
+// Contact sheet of the intro for checking by eye. In the game's console on a test link (?from=korea&f=1), before tapping begin:
+//   const m = await import('/tools/contact.js'); await m.sheet([1.5, 6, 8.4, 9, 9.7, 10.2, 13, 15.4, 17, 19, 21.5, 24, 25.5], 5)
+const breathe = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+export async function sheet(beats, cols = 4, w = 320) {
+  const g = window.__g, cv = g.renderer.domElement, k = w / cv.width, h = Math.round(cv.height * k), out = document.createElement('canvas'), errs = []; out.width = cols * w; out.height = Math.ceil(beats.length / cols) * h; const x = out.getContext('2d'); addEventListener('error', (e) => errs.push(e.message)); addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
+  g.fakeBeat = 0; [...document.querySelectorAll('button')].find((b) => /Tap to begin/.test(b.textContent))?.click(); for (let i = 0; i < 400 && !g.renderOverride; i++) await breathe(); await new Promise((r) => setTimeout(r, 1200)); let cur = 0, worst = 0;
+  for (const [i, b] of beats.entries()) { while (cur < b - 1e-6) { cur = Math.min(b, cur + 0.1); g.fakeBeat = cur; const t = performance.now(); window.__tick(1 / 30); worst = Math.max(worst, performance.now() - t); await breathe(); } window.__tick(1 / 60); x.drawImage(cv, (i % cols) * w, Math.floor(i / cols) * h, w, h); x.fillStyle = '#fff'; x.font = '14px sans-serif'; x.fillText(b, (i % cols) * w + 6, Math.floor(i / cols) * h + 16); }
+  out.id = 'sheet'; out.style.cssText = 'position:fixed;inset:0;z-index:9999;width:100vw;height:100vh;object-fit:contain;background:#000'; document.querySelector('#sheet')?.remove(); document.body.append(out); return { errs, worst: Math.round(worst), tris: g.renderer.info.render.triangles };
+}

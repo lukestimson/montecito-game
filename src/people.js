@@ -72,8 +72,8 @@ export function makePerson(o = {}) {
     if (!long && up !== skin) add(a, loft([{ y: 1.18, x: t * 1.35, z: t * 1.4, ox: x + s * 0.006 }, { y: 1.325, x: t * 1.2, z: t * 1.2, ox: x - s * 0.015 }], up, HEX));
     add(f, loft([{ y: 0.84, x: t * 0.66, z: t * 0.72, ox: x }, { y: 0.98, x: t * 0.92, z: t * 0.95, ox: x }, { y: 1.07, x: t * 0.84, z: t * 0.88, ox: x }], long ? up : skin, HEX));
     if (long) add(f, loft([{ y: 0.83, x: t * 0.84, z: t * 0.9, ox: x }, { y: 0.87, x: t * 0.84, z: t * 0.9, ox: x }], o.cuff || up, HEX));
-    add(f, loft([{ y: 0.72, x: 0.018, z: 0.034, ox: x }, { y: 0.79, x: 0.026, z: 0.048, ox: x }, { y: 0.85, x: 0.024, z: 0.034, ox: x }], skin, HEX));
-    add(f, xf(box(0.022, 0.06, 0.022, skin), x - s * 0.012, 0.8, 0.046, 0, -0.5));
+    if (o.hands !== false) add(f, loft([{ y: 0.72, x: 0.018, z: 0.034, ox: x }, { y: 0.79, x: 0.026, z: 0.048, ox: x }, { y: 0.85, x: 0.024, z: 0.034, ox: x }], skin, HEX));
+    if (o.hands !== false) add(f, xf(box(0.022, 0.06, 0.022, skin), x - s * 0.012, 0.8, 0.046, 0, -0.5));
 
     // Legs
     const lb = s > 0 ? B.legL : B.legR, sb = s > 0 ? B.shinL : B.shinR, lx = s * hi * 0.54, q = 0.076 * (fem ? 0.95 : 1.02) * Math.sqrt(w);

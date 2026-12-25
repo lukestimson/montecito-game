@@ -65,14 +65,17 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `tools/voices/` | Cast descriptions and the recorder |
 | `tools/autoplay.html` | Test page: with the dev server running, open it and run `go({ v: 1, country: 'KENYA', fem: false, step: 'enter', p: [2, 8, 0], via: null })` in the console to play every task to the end |
 | `src/homesick.js` | Comments comparing Montecito with home |
-| `src/intro.js` | Travel montage and Uber arrival |
+| `src/intro.js` | Travel montage: the beat map, camera moves and light |
+| `src/home.js`, `src/gate.js`, `src/shots.js`, `src/cabin.js`, `src/earth.js` | Its scenes: home city, ticket handover, jet bridge and passport desk, window seat, Earth from space |
+| `src/airliner.js`, `src/hand.js`, `src/data/world.js` | The plane and its close-up wing, five-finger hands, hand-drawn coastlines and mountains |
+| `tools/contact.js` | Contact sheet of the intro at any beats, for checking by eye |
 | `src/tasks.js` | Task sequence |
 | `src/ui.js`, `src/input.js` | HUD, controls |
 | `src/save.js` | Saved trip: picks up where you left off |
 
 ## Iteration 1 (this build)
 
-1. Tap to begin, then the montage on the beat (home, phone scan, feet boarding, window time lapse, route title, passport stamp) → blacked-out BMW X5 M Uber drop-off → camera swings in → "Saturday, 5pm – Montecito" fades.
+1. Tap to begin, then the montage on the beat (home, handing your paper ticket to the gate agent, the jet bridge, a day passing in four beats from the window seat, the Earth with its Moon and Sun, passport stamp) → blacked-out BMW X5 M Uber drop-off → camera swings in → "Saturday, 5pm – Montecito" fades.
 2. **Enter Lucky's** through the valet line-up: green Jaguar, G wagon, red Ferrari and friends.
 3. **Order a drink**: auto-sit at the bar, smiling bartender, margarita / martini / piña colada, shaker, cut to leaving.
 4. **Help the kid**: pick up his dropped ice cream, pat him on the head, he smiles and runs off.
