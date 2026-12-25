@@ -27,15 +27,15 @@ export async function playIntro(g) {
   const desk = makeDesk(T, name, look, photo.texture), g6 = grp(desk.g);
 
   // Everything below runs on the score's own clock, counted in beats, so cuts, footsteps, the scanner and the stamp land on the music.
-  // The scores (tools/sound/intros.py) carry the scene sounds too. Cuts at beats 4, 8, 12, 16, 20 and 23.5; the stamp hits on 24.
+  // The scores (tools/sound/intros.py) carry the scene sounds too. Cuts at beats 4, 8, 12, 16, 20 and 23.5; the stamp hits on 24, and its page holds until 28 while the last chord rings.
   g.renderOverride = { scene: S, cam }; let skip = false; const doSkip = () => { skip = true; };
   let tt = 0;
   groups.forEach((q) => (q.visible = true)); S.traverse((o) => { o.userData.fc = o.frustumCulled; o.frustumCulled = false; }); renderer.compile(S, cam); renderer.render(S, cam); S.traverse((o) => { o.frustumCulled = o.userData.fc; }); groups.forEach((q) => (q.visible = false));
   setHome(T.country); const file = `snd/intro-${T.country.toLowerCase()}.mp3`; load(file); await ui.begin(name, `${T.city} to Montecito`); g.trip.mark('intro');
-  el.skip.style.display = 'block'; el.skip.onclick = doSkip; const music = await score(file), spb = 60 / BPM[T.country], beat = () => (g.fakeBeat ?? music.t() / spb); let from = 0;
+  el.skip.style.display = 'block'; el.skip.onclick = doSkip; const music = await score(file), spb = 60 / BPM[T.country], beat = g.beat = () => (g.fakeBeat ?? music.t() / spb); let from = 0;
   const shot = async (group, to, fn, bg, label, low) => {
     const a0 = from; from = to; if (skip) return; groups.forEach((q) => (q.visible = q === group)); S.background = new THREE.Color(bg); daylight(); ui.marker(label || '', low); const seed = Math.random() * 50;
-    await g.shot(60, (_, __, dt) => { const b = beat(); if (skip || b >= to - 0.02) return true; tt += dt; cam.fov = baseF; cam.rotation.set(0, 0, 0); fn(clamp((b - a0) / (to - a0), 0, 1), b, dt); const a = 0.0065; cam.rotation.z += Math.sin(tt * 1.9 + seed) * a; cam.rotation.x += Math.sin(tt * 1.5 + seed) * a * 0.6; cam.rotation.y += Math.sin(tt * 1.2) * a * 0.8; cam.fov += (1 - smooth(clamp((b - a0) / 0.9, 0, 1))) * 5; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+    await g.shot(60, (_, __, dt) => { music.tick(dt); const b = beat(); if (skip || b >= to - 0.02) { if (!skip) g.cut(0.42 * spb); return true; } tt += dt; cam.fov = baseF; cam.rotation.set(0, 0, 0); fn(clamp((b - a0) / (to - a0), 0, 1), b, dt); const a = 0.0065; cam.rotation.z += Math.sin(tt * 1.9 + seed) * a; cam.rotation.x += Math.sin(tt * 1.5 + seed) * a * 0.6; cam.rotation.y += Math.sin(tt * 1.2) * a * 0.8; cam.fov += (1 - smooth(clamp((b - a0) / 1.6, 0, 1))) * 2; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
   };
   // Walk so a foot comes down exactly on each beat
   const stride = (p, b, dt) => { const sp = 1.8; p.ph = Math.PI * b + 1.75 - dt * (2.2 + sp * 1.75); p.update(dt, sp); };
@@ -53,6 +53,6 @@ export async function playIntro(g) {
   // A new sky on every beat: day, sunset, night, dawn
   await shot(g4, 20, (k, b, dt) => cabin.update(clamp(b - 16, 0, 3.99), tt, dt, cam, { sun, hemi, fog: S.fog }), '#7fc0e8', '');
   await shot(g5, 23.5, (k, b) => { earth.update(smooth(clamp((b - 20) / 3, 0, 1)), b - 20, cam, tall); hemi.color.set('#cfe0ff'); hemi.groundColor.set('#40507a'); hemi.intensity = 0.42; sun.color.set('#fff0d8'); sun.intensity = 3.6; sun.position.copy(earth.light).multiplyScalar(10); }, '#070a18', `${T.country[0] + T.country.slice(1).toLowerCase()} to<br>Santa Barbara`, true);
-  await shot(g6, 26, (k, b) => desk.update(b, cam, tall), '#5a3826', '');
+  await shot(g6, 28, (k, b) => desk.update(b, cam, tall), '#5a3826', '');
   if (skip) music.stop(0.35); ui.marker(''); el.skip.style.display = 'none'; g.renderOverride = null; photo.dispose(); sun.dispose(); S.traverse((o) => { o.geometry?.dispose?.(); const m = o.material; if (m && m !== MAT && m !== MAT_SHINY && m !== MAT_GLOW) { m.map?.dispose?.(); m.dispose?.(); } }); return skip;
 }

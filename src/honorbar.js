@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { box, cyl, cone, ico, blob, loft, xf, mesh, paint, textPlane, rr, pick, clamp, MAT, MAT_SHINY, MAT_GLOW, OCT, RECT } from './geo.js';
 import { makePerson, fancy, randomLocal, seatY } from './people.js';
+import { makeLuke, makeAndrew } from './regulars.js';
 
 export function makeHonor() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#14110f'); scene.fog = new THREE.Fog('#1a1512', 14, 32);
@@ -61,7 +62,9 @@ export function makeHonor() {
   const crowd = [], put = (p, x, z, r, pose, y = 0) => { p.pos.set(x, y, z); p.group.rotation.y = r; if (pose) p.pose(pose, 1); scene.add(p.group); crowd.push(p); }, guest = () => (Math.random() < 0.35 ? fancy() : randomLocal());
   seats.forEach(([x, z, r], i) => { if (i % 5 !== 3) put(guest(), x, z, r, 'sit', 0.04); }); stools.forEach(([x, z, r], i) => { if (i !== 2 && i !== 6 && i !== 4) { const p = guest(); put(p, x, z, r, 'stool', seatY(p, 0.765)); } }); put(guest(), 5.6, -1.6, -2.2, 'hold'); put(guest(), 6.4, -2.1, -1.4, 'cross'); colliders.push([5.6, -1.6, 0.4], [6.4, -2.1, 0.4]);
   put(makePerson({ fem: true, skin: '#e8b48c', hair: 'braid', hairColor: '#241a17', topColor: '#ffffff', vest: '#17171a', bottomColor: '#17171a', shoeColor: '#111' }), 3.1, -5.9, 0.3, 'hold'); for (const [x, s] of [[5.7, '#e8b48c'], [7.5, '#a8714a']]) put(makePerson({ skin: s, hair: 'fade', hairColor: '#241a17', topColor: '#ffffff', apron: '#27324a', bottomColor: '#17171a', smile: true, hat: ['#1d1e20', '#1d1e20'] }), x, -10.3, 0, 'push');
-  const tender = makePerson({ skin: '#b9805a', hair: 'swoop', hairColor: '#241a17', topColor: '#ffffff', tie: '#17171a', under: '#ffffff', apron: '#26282b', bottomColor: '#17171a', shoeColor: '#111', smile: true, beard: '#241a17' }); tender.pos.set(-3.2, 0, -5.2); scene.add(tender.group);
-  const C = { scene, crowd, tender, swivel, sound: 'bar', floor: 'stone', seat: { x: 0, z: -2.85, top: 0.765 }, collide(p, r) { for (const [x, z, q] of colliders) { const dx = p.x - x, dz = p.z - z, m = q + r, d = Math.hypot(dx, dz) || 1e-3; if (d < m) { p.x = x + dx / d * m; p.z = z + dz / d * m; } } p.x = clamp(p.x, -8.5, 8.5); p.z = clamp(p.z, -11, 5.5); }, blocked: (x, z) => Math.abs(x) > 8.6 || z > 5.7 || z < -11.1, update(dt) { for (const p of crowd) p.update(dt, 0); tender.update(dt, C.walk || 0); } };
+  // Luke tends the bar. Andrew, the manager, is over by the kitchen until he looks up
+  const boss = makeAndrew(); boss.pos.set(4.1, 0, -8.7); boss.group.rotation.y = 2.4; boss.pose('hold', 1); scene.add(boss.group);
+  const tender = makeLuke(); tender.pos.set(-3.2, 0, -5.2); scene.add(tender.group);
+  const C = { scene, crowd, tender, boss, swivel, sound: 'bar', floor: 'stone', seat: { x: 0, z: -2.85, top: 0.765 }, collide(p, r) { for (const [x, z, q] of colliders) { const dx = p.x - x, dz = p.z - z, m = q + r, d = Math.hypot(dx, dz) || 1e-3; if (d < m) { p.x = x + dx / d * m; p.z = z + dz / d * m; } } p.x = clamp(p.x, -8.5, 8.5); p.z = clamp(p.z, -11, 5.5); }, blocked: (x, z) => Math.abs(x) > 8.6 || z > 5.7 || z < -11.1, update(dt) { for (const p of crowd) p.update(dt, 0); tender.update(dt, C.walk || 0); boss.update(dt, 0); } };
   return C;
 }

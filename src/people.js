@@ -80,8 +80,9 @@ export function makePerson(o = {}) {
     const shorts = o.bottom === 'shorts', bare = o.bottom === 'skirt' || o.bottom === 'dress', wide = o.bottom === 'wide' ? 1.3 : 1;
     add(lb, loft([{ y: 0.46, x: q * 0.74, z: q * 0.78, ox: lx }, { y: 0.64, x: q * 0.98, z: q * 1.02, ox: lx }, { y: 0.83, x: q * 1.08, z: q * 1.16, ox: lx * 0.96 }], shorts || bare ? skin : bot, HEX));
     if (shorts) { add(lb, loft([{ y: 0.6, x: q * 1.32, z: q * 1.32, ox: lx }, { y: 0.84, x: q * 1.16, z: q * 1.3, ox: lx * 0.95 }], bot, HEX)); add(lb, loft([{ y: 0.58, x: q * 1.42, z: q * 1.42, ox: lx }, { y: 0.63, x: q * 1.42, z: q * 1.42, ox: lx }], bot, HEX, 0.1)); }
-    add(sb, loft([{ y: 0.09, x: q * 0.52 * wide, z: q * 0.56 * wide, ox: lx }, { y: 0.3, x: q * 0.76 * wide, z: q * 0.84 * wide, ox: lx, oz: -0.008 }, { y: 0.47, x: q * 0.74, z: q * 0.78, ox: lx }], shorts || bare ? skin : bot, HEX));
-    if (!shorts && !bare) add(sb, loft([{ y: 0.09, x: q * 0.74 * wide, z: q * 0.8 * wide, ox: lx }, { y: 0.15, x: q * 0.74 * wide, z: q * 0.8 * wide, ox: lx }], bot, HEX, 0.1));
+    add(sb, loft([{ y: 0.09, x: q * 0.52 * wide, z: q * 0.56 * wide, ox: lx }, { y: 0.3, x: q * 0.76 * wide, z: q * 0.84 * wide, ox: lx, oz: -0.008 }, { y: 0.47, x: q * 0.74, z: q * 0.78, ox: lx }], shorts || bare || o.crop ? skin : bot, HEX));
+    if (o.crop) add(sb, loft([{ y: 0.235, x: q * 1.0, z: q * 1.06, ox: lx }, { y: 0.34, x: q * 0.9, z: q * 0.96, ox: lx }, { y: 0.475, x: q * 0.72, z: q * 0.77, ox: lx }], bot, HEX), loft([{ y: 0.23, x: q * 1.03, z: q * 1.09, ox: lx }, { y: 0.262, x: q * 1.03, z: q * 1.09, ox: lx }], bot, HEX, 0.09));
+    if (!shorts && !bare && !o.crop) add(sb, loft([{ y: 0.09, x: q * 0.74 * wide, z: q * 0.8 * wide, ox: lx }, { y: 0.15, x: q * 0.74 * wide, z: q * 0.8 * wide, ox: lx }], bot, HEX, 0.1));
     if (o.shoes === 'boots') add(sb, loft([{ y: 0.06, x: 0.05, z: 0.056, ox: lx }, { y: 0.24, x: 0.056, z: 0.062, ox: lx }], shoe, HEX));
     if (o.shoes === 'boots') add(sb, loft([{ y: 0.2, x: 0.063, z: 0.069, ox: lx }, { y: 0.25, x: 0.063, z: 0.069, ox: lx }], shoe, HEX, 0.12));
     add(sb, loft([{ y: 0.025, x: 0.052, z: 0.13, ox: lx, oz: 0.05 }, { y: 0.07, x: 0.05, z: 0.122, ox: lx, oz: 0.045 }, { y: 0.115, x: 0.036, z: 0.062, ox: lx, oz: 0.0 }], shoe, HEX));
@@ -109,12 +110,12 @@ export function makePerson(o = {}) {
       add(B.head, xf(box(0.108, 0.062, 0.022, o.glasses, 0), ex, 1.578, ez + 0.008)); add(B.head, xf(box(0.012, 0.014, 0.17, o.glasses, 0), s * 0.152, 1.592, 0.075));
       add(B.head, xf(box(0.03, 0.008, 0.004, '#ffffff', 0), ex - 0.02, 1.592, ez + 0.021, 0, 0, 0.6));
     }
-    add(B.head, xf(box(0.072, 0.016, 0.014, o.browColor || hc, 0), ex, o.angry ? 1.635 : 1.652, ez + 0.004, 0, 0, s * (o.angry ? 0.34 : o.cry ? -0.5 : -0.16)));
+    if (o.brow !== false) add(B.head, xf(box(0.072, 0.016, 0.014, o.browColor || hc, 0), ex, o.angry ? 1.635 : 1.652, ez + 0.004, 0, 0, s * (o.angry ? 0.34 : o.cry ? -0.5 : -0.16)));
   }
   if (o.glasses) add(B.head, xf(box(0.04, 0.012, 0.014, o.glasses, 0), 0, 1.588, 0.156));
   add(B.head, xf(cone(0.02, 0.05, 4, skin), 0, 1.525, 0.146, 0.78, 0.25));
-  if (o.smile) { const h = (r, c) => paint(new THREE.CircleGeometry(r, 7, Math.PI, Math.PI), c, 0); add(B.head, xf(h(0.06, '#a8403f'), 0, 1.5, 0.1405, 0, 0.06, 0, [1, 0.86, 1])); add(B.head, xf(h(0.049, '#ffffff'), 0, 1.496, 0.1435, 0, 0.06, 0, [1, 0.62, 1])); }
-  else if (!o.cry) { add(B.head, xf(box(0.062, 0.011, 0.01, '#b0574c', 0), 0, 1.472, 0.138)); add(B.head, xf(box(0.02, 0.01, 0.01, '#b0574c', 0), 0.036, 1.477, 0.136, 0, 0, 0.5)); }
+  if (o.smile) { const h = (r, c) => paint(new THREE.CircleGeometry(r, 7, Math.PI, Math.PI), c, 0); const q = o.lips ? 1.13 : 1; add(B.head, xf(h(0.06 * q, o.lips || '#a8403f'), 0, 1.5, 0.1405, 0, 0.06, 0, [1, 0.86, 1])); if (o.lips) for (const s of [1, -1]) add(B.head, xf(box(0.068, 0.013, 0.01, o.lips, 0), s * 0.032, 1.503, 0.143, 0, 0, s * -0.12)); add(B.head, xf(h(0.049, '#ffffff'), 0, 1.496, 0.1435, 0, 0.06, 0, [1, 0.62, 1])); }
+  else if (!o.cry && o.mouth !== false) { add(B.head, xf(box(0.062, 0.011, 0.01, '#b0574c', 0), 0, 1.472, 0.138)); add(B.head, xf(box(0.02, 0.01, 0.01, '#b0574c', 0), 0.036, 1.477, 0.136, 0, 0, 0.5)); }
   if (o.bindi) add(B.head, xf(disc(0.009, 6, '#b3282d'), 0, 1.635, 0.1475));
 
   // Hair: faceted slabs
@@ -125,9 +126,9 @@ export function makePerson(o = {}) {
   switch (o.hair) {
     case 'long': cap(); back(1.18, 1.15); fringe(); locks(1.28); break;
     case 'waves': { // long, loose and parted in the middle: ribbons of hair that zigzag past the shoulders
-      cap(); back(1.12, 1.25); for (const s of [1, -1]) [[0.168, 0.02, 1.02, 0.05], [0.142, 0.085, 0.96, 0.044], [0.186, -0.05, 1.05, 0.05], [0.112, 0.118, 1.05, 0.03]].forEach(([x, z, y0, r], i) => { const R = []; for (let k = 0; k <= 7; k++) { const f = k / 7, y = 1.74 + (y0 - 1.74) * f; R.push({ y, x: r * (k === 7 ? 0.25 : 0.8 + 0.35 * Math.sin(k * 1.9 + i)), z: 0.034 * (k === 7 ? 0.3 : 1), ox: s * (x * (0.92 + f * 0.18) + 0.014 * Math.sin(k * 1.7 + i * 2)), oz: z * (1 - f * 0.05) + f * 0.05 + 0.012 * Math.cos(k * 1.6 + i) }); } add(B.head, loft(R, i % 2 ? hc : '#e9cb8d', HEX, 0.1)); }); break; }
+      const hu = o.hairUp || 0; cap(); back(1.12 + hu, 1.25); for (const s of [1, -1]) [[0.168, 0.02, 1.02, 0.05], [0.142, 0.085, 0.96, 0.044], [0.186, -0.05, 1.05, 0.05], [0.112, 0.118, 1.05, 0.03]].forEach(([x, z, y0, r], i) => { const R = []; for (let k = 0; k <= 7; k++) { const f = k / 7, y = 1.74 + (y0 + hu - 1.74) * f; R.push({ y, x: r * (k === 7 ? 0.25 : 0.8 + 0.35 * Math.sin(k * 1.9 + i)), z: 0.034 * (k === 7 ? 0.3 : 1), ox: s * ((x + (o.hairOpen || 0)) * (0.92 + f * 0.18) + 0.014 * Math.sin(k * 1.7 + i * 2)), oz: z * (1 - f * 0.05) + f * 0.05 + 0.012 * Math.cos(k * 1.6 + i) }); } add(B.head, loft(R, i % 2 ? hc : o.hair2 || '#e9cb8d', HEX, 0.1)); }); break; }
     case 'bob': cap(1.04); back(1.42, 1.15); fringe(); locks(1.42); break;
-    case 'pony': cap(); back(1.5); fringe(); add(B.head, loft([{ y: 1.22, x: 0.02, z: 0.025, oz: -0.25 }, { y: 1.42, x: 0.062, z: 0.06, oz: -0.25 }, { y: 1.64, x: 0.05, z: 0.05, oz: -0.2 }], hc, HEX, 0.12)); break;
+    case 'pony': cap(); back(1.5); if (!o.slick) fringe(); add(B.head, loft([{ y: 1.22, x: 0.02, z: 0.025, oz: -0.25 }, { y: 1.42, x: 0.062, z: 0.06, oz: -0.25 }, { y: 1.64, x: 0.05, z: 0.05, oz: -0.2 }], hc, HEX, 0.12)); break;
     case 'bun': cap(); back(1.5); fringe(); add(B.head, xf(blob(0.09, hc, 0.14, 0), 0, 1.87, -0.09)); break;
     case 'braid': cap(); back(1.5); locks(1.46); for (let i = 0; i < 6; i++) add(B.head, xf(ico(0.046 - i * 0.003, 0, hc, 0.14), 0.02, 1.52 - i * 0.075, -0.19 + i * 0.008, i)); break;
     case 'afro': add(B.head, xf(blob(0.225, hc, 0.09), 0, 1.76, -0.04, 0, 0, 0, [1, 0.86, 0.95])); break;
@@ -135,6 +136,10 @@ export function makePerson(o = {}) {
     case 'swoop': cap(1.02, 0.01); back(1.5); add(B.head, xf(box(0.24, 0.09, 0.1, hc, 0.12), 0.02, 1.755, 0.13, 0, -0.35, -0.14)); break;
     case 'flowy': cap(1.12, 0.02); back(1.2, 1.35); add(B.head, xf(box(0.26, 0.1, 0.12, hc, 0.12), 0, 1.79, 0.1, 0, -0.5)); for (let i = 0; i < 6; i++) add(B.head, xf(loft([{ y: 0, x: 0.05, z: 0.045 }, { y: -0.2, x: 0.045, z: 0.035 }, { y: -0.44 - (i % 2) * 0.1, x: 0.01, z: 0.01 }], hc, HEX, 0.12), (i - 2.5) * 0.062, 1.66, -0.15, 0, 0.75 + (i % 3) * 0.14)); break;
     case 'bald': back(1.5, 0.95); for (const s of [1, -1]) add(B.head, xf(box(0.03, 0.09, 0.14, hc, 0.1), s * 0.155, 1.6, -0.05)); break;
+    case 'curtain': // parted in the middle, swept down past each temple
+      cap(1.04, 0.012); back(1.44, 1.05); for (const s of [1, -1]) [[0.03, 0.085, 0.15, 1.8], [0.075, 0.06, 0.158, 1.79], [0.115, 0.02, 0.15, 1.775]].forEach(([x, dz, z, y], i) => add(B.head, loft([{ y: 1.575 + i * -0.02, x: 0.012, z: 0.022, ox: s * (0.164 + i * 0.004), oz: 0.085 - i * 0.045 }, { y: 1.655, x: 0.034, z: 0.03, ox: s * (0.142 + i * 0.012), oz: 0.115 - i * 0.045 }, { y: 1.735, x: 0.042, z: 0.034, ox: s * (0.085 + i * 0.028), oz: 0.14 - i * 0.04 }, { y: y + 0.005, x: 0.026, z: 0.03, ox: s * (0.028 + i * 0.02), oz: 0.105 - i * 0.05 }], hc, HEX, 0.12))); break;
+    case 'tousle': // thick and messy, falling into the eyes
+      cap(1.09, 0.02); back(1.45, 1.1); for (const [x, y, z, r] of [[0.07, 1.85, 0.05, 0.085], [-0.08, 1.845, 0.04, 0.09], [0, 1.865, -0.05, 0.095], [0.13, 1.8, -0.02, 0.075], [-0.135, 1.795, -0.02, 0.078], [0.02, 1.835, 0.1, 0.07]]) add(B.head, xf(blob(r, hc, 0.2, 0), x, y, z, x * 9, 0, 0, [1, 0.62, 1])); for (let i = 0; i < 9; i++) { const u = i / 8 * 2 - 1, L = 0.135 + (i % 3) * 0.022 - Math.abs(u) * 0.01; add(B.head, xf(loft([{ y: -L, x: 0.005, z: 0.006 }, { y: -L * 0.55, x: 0.027, z: 0.016 }, { y: 0, x: 0.038, z: 0.03 }], hc, HEX, 0.16), u * 0.142, 1.802, 0.135 - u * u * 0.062, u * 0.9, -0.12, u * 0.22 + (i % 2 ? 0.2 : -0.16))); } for (const s of [1, -1]) for (const z of [0.05, 0, -0.05]) add(B.head, xf(loft([{ y: -0.15, x: 0.008, z: 0.014 }, { y: 0, x: 0.026, z: 0.04 }], hc, HEX, 0.14), s * 0.172, 1.72, z, 0, 0, s * -0.05)); break;
     case 'none': break;
     default: cap(); back(1.5); fringe();
   }
@@ -168,6 +173,7 @@ export const POSES = {
   drive: { legL: [-1.4, 0, 0.1], legR: [-1.4, 0, -0.1], shinL: [0.9, 0, 0], shinR: [0.9, 0, 0], armL: [-1.1, 0, 0.05], armR: [-1.1, 0, -0.05], foreL: [-0.5, 0, 0], foreR: [-0.5, 0, 0], y: -0.6 },
   star: { armL: [0, 0, 1.35], armR: [0, 0, -1.35], foreL: [0, 0, 0.2], foreR: [0, 0, -0.2], legL: [0, 0, 0.5], legR: [0, 0, -0.5] },
   wave: { armR: [0, 0, -2.5], foreR: [0, 0, 0.3] },
+  waveL: { armL: [0, 0, 2.5], foreL: [0, 0, -0.3] },
   drink: { armR: [-1.1, 0, 0.2], foreR: [-1.7, 0, 0] },
   shake: { armL: [-0.95, 0, -0.3], armR: [-0.95, 0, 0.3], foreL: [-1.2, 0, 0], foreR: [-1.2, 0, 0] },
   hold: { armR: [-0.7, 0, 0], foreR: [-0.9, 0, 0] },
@@ -185,6 +191,9 @@ export const POSES = {
   give: { armR: [-1.15, 0, 0.12], foreR: [-0.25, 0, 0] },
   pat: { spine: [0.14, 0, 0], head: [0.28, 0, 0], armR: [-1.42, 0, 0.22], foreR: [-0.12, 0, 0] },
   petdog: { spine: [0.5, 0, 0], head: [0.22, 0, 0], armL: [-0.5, 0, 0.1], armR: [-1.1, 0, 0.16], foreL: [-1.1, 0, 0], foreR: [-0.2, 0, 0], legL: [-1.5, 0, 0.08], legR: [0.1, 0, -0.05], shinL: [1.5, 0, 0], shinR: [1.5, 0, 0], y: -0.42 },
+  ski: { spine: [0.36, 0, 0], head: [-0.28, 0, 0], armL: [-0.6, 0, 0.2], armR: [-0.6, 0, -0.2], foreL: [-0.8, 0, 0], foreR: [-0.8, 0, 0], legL: [-0.72, 0, 0], legR: [-0.72, 0, 0], shinL: [0.72, 0, 0], shinR: [0.72, 0, 0], y: -0.055 },
+  knee: { spine: [0.16, 0, 0], head: [0.2, 0, 0], armL: [-0.95, 0, 0.12], armR: [-0.35, 0, -0.2], foreL: [-0.7, 0, -0.3], foreR: [-0.5, 0, 0.1], legL: [-1.5, 0, 0.1], legR: [0.1, 0, -0.05], shinL: [1.5, 0, 0], shinR: [1.5, 0, 0], y: -0.42 },
+  scoot: { spine: [0.14, 0, 0], head: [-0.08, 0, 0], armL: [-0.95, 0, 0.18], armR: [-0.95, 0, -0.18], foreL: [-0.55, 0, -0.1], foreR: [-0.55, 0, 0.1], legL: [-0.36, 0, 0.03], legR: [0.14, 0, -0.03], shinL: [0.36, 0, 0], shinR: [0.2, 0, 0], y: -0.03 },
   think: { armR: [-0.7, 0, 0.35], foreR: [-2.1, 0, 0], head: [-0.12, 0.2, 0.08] },
 };
 
@@ -196,7 +205,11 @@ export class Person {
   get pos() { return this.group.position; }
   bone(n) { return this.bones[B[n]]; }
   pose(name, snap) { this.poseName = name; if (snap) for (let i = 0; i < 40; i++) this.update(0.05, 0); return this; }
+  // Lean a joint (or lift the body) for this frame only. Taken off again before the next one, so it looks the same at 30, 60 or 120 frames a second
+  nudge(name, x = 0, y = 0, z = 0) { const r = this.bone(name).rotation; r.x += x; r.y += y; r.z += z; (this.nudged ||= []).push([r, x, y, z]); }
+  lift(y) { const q = this.bone('hips').position; q.y += y; (this.nudged ||= []).push([q, 0, y, 0]); }
   update(dt, speed = 0) {
+    if (this.nudged?.length) { for (const [r, x, y, z] of this.nudged) { r.x -= x; r.y -= y; r.z -= z; } this.nudged.length = 0; }
     this.t += dt; this.speed = speed; this.ph += dt * (2.2 + speed * 1.75) * (speed > 0.05 ? 1 : 0);
     if (this.onStep) { const n = Math.floor((this.ph - 1.75) / Math.PI); if (n !== this.foot) { if (this.foot !== undefined && speed > 0.4) this.onStep(speed); this.foot = n; } } // a foot lands each half cycle
     this.amp = lerp(this.amp, speed > 0.05 ? clamp(0.35 + speed * 0.11, 0, 1) : 0, Math.min(1, dt * 10));
@@ -211,6 +224,7 @@ export class Person {
     for (const n in REST) { const b = this.bone(n), t = (P && P[n]) || w[n]; b.rotation.x = lerp(b.rotation.x, t[0], k); b.rotation.y = lerp(b.rotation.y, t[1], k); b.rotation.z = lerp(b.rotation.z, t[2], k); }
     const h = this.bone('hips'); h.position.y = lerp(h.position.y, this.hipY + (P && P.y ? P.y : -Math.abs(s) * 0.035 * A + Math.sin(this.t * 2) * 0.004), k);
     if (['wave', 'sitwave', 'loungewave'].includes(this.poseName)) this.bone('foreR').rotation.z = 0.3 + Math.sin(this.t * 11) * 0.45;
+    if (this.poseName === 'waveL') this.bone('foreL').rotation.z = -0.3 + Math.sin(this.t * 11) * 0.45;
     if (this.poseName === 'petdog') { this.bone('armR').rotation.x = -1.02 + Math.sin(this.t * 10) * 0.13; this.bone('armR').rotation.z = 0.16 + Math.sin(this.t * 5) * 0.12; }
     if (this.poseName === 'pat') this.bone('armR').rotation.x = -1.42 + Math.sin(this.t * 9) * 0.14;
     if (this.poseName === 'shake' && !this.reach) { const q = Math.sin(this.t * 26) * 0.28; this.bone('foreL').rotation.x = -1.2 + q; this.bone('foreR').rotation.x = -1.2 + q; }

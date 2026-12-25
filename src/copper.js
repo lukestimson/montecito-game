@@ -1,4 +1,4 @@
-// Copper, and Brenda on the other end of his leash. They stroll near the player all game. Walk up, press the button, pet the dog.
+// Copper, and Brenda on the other end of his leash. They come by a couple of times a trip. Walk up, press the button, pet the dog.
 import * as THREE from 'three';
 import { box, cyl, ico, loft, xf, paint, mesh, lerp, clamp, angDiff, rr, MAT, MAT_SHINY, MAT_GLOW, OCT, HEX } from './geo.js';
 import { makePerson } from './people.js';
@@ -8,27 +8,27 @@ import { sfx } from './audio.js';
 // Built from his photo, in the same cut-paper facets as everyone else: cream coat, long wavy apricot ears,
 // apricot round big dark eyes, short muzzle, tongue out. The curls are suggested by uneven facets and a few pointed tufts.
 const CREAM = new THREE.Color('#f7ecd9'), WHITE = new THREE.Color('#fffaf0'), APRICOT = new THREE.Color('#dca873');
-const COAT = Array.from({ length: 10 }, (_, i) => { const a = (i + 0.5) / 10 * Math.PI * 2; return [Math.sin(a), Math.cos(a)]; });
+export const COAT = Array.from({ length: 10 }, (_, i) => { const a = (i + 0.5) / 10 * Math.PI * 2; return [Math.sin(a), Math.cos(a)]; });
 // Colour each facet by where it sits: tint(x, y, z) says how apricot it is, below 0 goes whiter
-function dye(g, tint, vary = 0.045) {
+export function dye(g, tint, vary = 0.045, P = [CREAM, WHITE, APRICOT]) {
   const p = g.attributes.position, c = g.attributes.color, q = new THREE.Color();
   for (let i = 0; i < p.count; i += 3) {
     const k = tint((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3);
-    q.copy(CREAM).lerp(k < 0 ? WHITE : APRICOT, clamp(Math.abs(k), 0, 1)).multiplyScalar(1 + rr(-vary, vary)); for (let j = 0; j < 3; j++) c.setXYZ(i + j, q.r, q.g, q.b);
+    q.copy(P[0]).lerp(k < 0 ? P[1] : P[2], clamp(Math.abs(k), 0, 1)).multiplyScalar(1 + rr(-vary, vary)); for (let j = 0; j < 3; j++) c.setXYZ(i + j, q.r, q.g, q.b);
   }
   return g;
 }
 // Nudge shared corners a little so the facets come out uneven, like a trimmed curly coat
-function ruffle(g, j) {
+export function ruffle(g, j) {
   const p = g.attributes.position, seen = new Map();
   for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`; if (!seen.has(k)) seen.set(k, [rr(-j, j), rr(-j, j), rr(-j, j)]); const d = seen.get(k); p.setXYZ(i, p.getX(i) + d[0], p.getY(i) + d[1], p.getZ(i) + d[2]); }
   g.computeVertexNormals(); return g;
 }
 // Rings along z (front to back shapes): [z, half width, half height, centre height]
-const along = (rings, sec = COAT) => xf(loft(rings.map(([z, x, h, y = 0]) => ({ y: z, x, z: h, oz: -y })), '#fff', sec), 0, 0, 0, 0, Math.PI / 2);
-const down = (rings, sec = OCT) => loft(rings.map(([y, x, z, oz = 0, ox = 0]) => ({ y, x, z, oz, ox })), '#fff', sec);
+export const along = (rings, sec = COAT) => xf(loft(rings.map(([z, x, h, y = 0]) => ({ y: z, x, z: h, oz: -y })), '#fff', sec), 0, 0, 0, 0, Math.PI / 2);
+export const down = (rings, sec = OCT) => loft(rings.map(([y, x, z, oz = 0, ox = 0]) => ({ y, x, z, oz, ox })), '#fff', sec);
 // A pointed tuft: flat, three facets, tip at the far end
-const tuft = (x, y, z, len, w, ry, rx, rz = 0) => xf(xf(paint(new THREE.ConeGeometry(w, len, 4), '#fff'), 0, -len / 2, 0, 0, Math.PI, 0, [1, 1, 0.45]), x, y, z, ry, rx, rz);
+export const tuft = (x, y, z, len, w, ry, rx, rz = 0) => xf(xf(paint(new THREE.ConeGeometry(w, len, 4), '#fff'), 0, -len / 2, 0, 0, Math.PI, 0, [1, 1, 0.45]), x, y, z, ry, rx, rz);
 
 export function makeCopper() {
   const group = new THREE.Group(), root = new THREE.Group(), hips = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group(); group.add(root); root.add(hips, head);
@@ -95,19 +95,25 @@ export function makeCopper() {
 }
 
 const HEART = (() => { const s = new THREE.Shape(); s.moveTo(0, -0.1); s.lineTo(0.1, 0.012); s.lineTo(0.085, 0.07); s.lineTo(0.045, 0.085); s.lineTo(0, 0.045); s.lineTo(-0.045, 0.085); s.lineTo(-0.085, 0.07); s.lineTo(-0.1, 0.012); s.closePath(); return paint(new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1 }), '#ff5d86', 0.08); })();
+// Hearts that float up while somebody is being petted
+export function makeHearts(scene) {
+  const L = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(HEART, MAT_GLOW); m.visible = false; scene.add(m); return { m, t: 9 }; });
+  return { pop(x, y, z) { const h = L.find((q) => q.t > 1.5); if (!h) return; h.t = 0; h.x = x + (Math.random() - 0.5) * 0.7; h.y = y; h.z = z + (Math.random() - 0.5) * 0.7; h.m.visible = true; }, clear() { for (const q of L) { q.t = 9; q.m.visible = false; } },
+    update(dt, g) { for (const q of L) { if (q.t > 1.5) { q.m.visible = false; continue; } q.t += dt; const u = q.t / 1.5; q.m.position.set(q.x + Math.sin(q.t * 5 + q.z) * 0.07, q.y + u * 0.95, q.z); q.m.scale.setScalar(Math.sin(Math.min(1, u * 1.15) * Math.PI) * 1.6 + 0.01); q.m.rotation.y = g.camera ? Math.atan2(g.camera.position.x - q.x, g.camera.position.z - q.z) : 0; } } };
+}
 const HELLO = ['Hi sweetheart! Isn’t it just the most beautiful evening?', 'This is Copper. Well, technically I’m with him.', 'Go ahead, honey, he loves to be petted!', 'Copper, say hi! He’s shy. Oh, he is NOT shy.', 'He’s already met everyone on this street. Twice.'];
 const LIKES = ['Oh, he likes you! He doesn’t do that for just anyone. Yes he does.', 'Look at that face! I can’t say no to that face. That’s the problem.', 'Now he’s going to want that every time, sweetheart.', 'He’ll be talking about this all week.'];
 
-// Brenda's walk: same patch of sidewalk as the player, turning around before they get far away
+// Brenda's walk: past the player, with a stop to say hello. npcs.js decides when they come by
 export function createCopper(npcs) {
   const { scene, st } = npcs, R = st.road, dog = makeCopper(), mom = makePerson({ fem: true, h: 0.9, skin: '#f1c9a5', hair: 'bob', hairColor: '#f2d98a', topColor: '#e2737a', bottomColor: '#f4f1ea', shoeColor: '#f4f4f0', smile: true, earrings: '#f2c14e' }); scene.add(mom.group, dog.group);
   const N = 7, lead = new THREE.InstancedMesh(cyl(0.013, 0.013, 1, 4, '#c2453b'), MAT, N); lead.frustumCulled = false; scene.add(lead); const hearts = Array.from({ length: 9 }, () => { const m = new THREE.Mesh(HEART, MAT_GLOW); m.visible = false; scene.add(m); return { m, t: 9 }; });
-  const S = { s: st.near(-32), dir: -1, side: 1, x: 0, z: 0, a: null, hold: 0, wait: 0, i: 0, n: 0 }, UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), Z = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), D = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), one = new THREE.Vector3();
-  const W = { dog, mom, ready: false, get pos() { return dog.group.position; },
+  const S = { s: 0, dir: -1, side: 1, x: 0, z: 0, a: null, hold: 0, wait: 0, i: 0, n: 0 }, UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), Z = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), D = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), one = new THREE.Vector3();
+  const W = { dog, mom, ready: false, walk: S, show(on) { mom.group.visible = dog.group.visible = lead.visible = on; W.ready = false; S.hold = S.wait = 0; for (const q of hearts) q.m.visible = false; }, get pos() { return dog.group.position; }, pets: () => (W.ready ? [{ label: 'Pet Copper', run: startPet }] : []), keep: (g) => [{ x: dog.group.position.x, y: 0.4, z: dog.group.position.z, r: 0.45, w: g.petting ? 5 : 3 }],
     love() { const h = hearts.find((q) => q.t > 1.5); if (!h) return; h.t = 0; h.x = dog.group.position.x + (Math.random() - 0.5) * 0.45; h.z = dog.group.position.z + (Math.random() - 0.5) * 0.45; h.m.visible = true; },
     thanks() { bubble(mom.group, LIKES[S.n++ % LIKES.length], { who: 'Brenda', y: 1.95, t: 4.2 }); S.wait = 9; S.hold = 0; },
-    update(dt, g, pl, ps) {
-      const pr = R.project(pl.x, pl.z), gap = S.s - ps, pet = g.petting; if (!pet && Math.abs(gap) > 90) { S.s = clamp(ps + g.travelDir() * 46, 14, R.length - 14); S.side = pr.d >= 0 ? 1 : -1; S.dir = -g.travelDir(); S.a = null; } else if (gap > 38) S.dir = -1; else if (gap < -30) S.dir = 1; if (S.s < 16) S.dir = 1; if (S.s > R.length - 16) S.dir = -1;
+    update(dt, g, pl) {
+      const pet = g.petting;
       const k = dog.group.position, near = Math.min(Math.hypot(k.x - pl.x, k.z - pl.z), Math.hypot(mom.pos.x - pl.x, mom.pos.z - pl.z)), chat = pet || (g.control && near < 4.6 && S.hold < 14); S.hold = chat ? S.hold + (pet ? 0 : dt) : near > 8 ? 0 : S.hold;
       if (!chat) S.s += S.dir * 1.1 * dt; const h = npcs.heading(R, S.s, S.side * 10.5, S.dir); if (S.a === null) { S.a = h.a; k.set(h.x, 0, h.z); S.x = h.x; S.z = h.z; } mom.pos.set(h.x, 0, h.z); const at = chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a; S.a += angDiff(S.a, at) * Math.min(1, dt * 4); mom.group.rotation.y = S.a; mom.pose('hold'); mom.update(dt, chat ? 0 : 1.15);
       // Copper trots ahead on the leash, and comes over to say hello
@@ -128,6 +134,7 @@ export function createCopper(npcs) {
 const PET = ['Hi Copper! Who’s the best boy in Montecito?', 'You’re the only one here who hasn’t asked what I do.', 'So soft. You smell more expensive than me.', 'Copper. Buddy. I would like to live like you.'], WOOF = ['Woof! <i>(Lower. Left. Perfect.)</i>', 'Woof! <i>(You may continue.)</i>', 'Woof! <i>(No tip necessary.)</i>'], STAMP = ['COPPER APPROVES', 'BEST BOY, CONFIRMED', 'YOU HAVE BEEN ACCEPTED LOCALLY'];
 export function startPet(g) { const C = g.npcs.copper; if (g.petting || !C?.ready || !g.control) return; const p = g.player.pos, d = C.pos, yaw = Math.atan2(d.x - p.x, d.z - p.z), out = (s) => { const a = yaw + s * 1.3; return Math.abs(g.street.road.project((p.x + d.x) / 2 + Math.sin(a) * 3, (p.z + d.z) / 2 + Math.cos(a) * 3).d); }; C.ready = false; g.control = false; g.vel = 0; g.petting = { t: 0, n: 0, h: 0, a: yaw + (out(1) < out(-1) ? 1.3 : -1.3), i: g.nPet = (g.nPet ?? -1) + 1 }; }
 export function updatePet(g, dt) {
+  if (g.petting.run) return g.petting.run(dt);
   const f = g.petting, p = g.player, C = g.npcs.copper, d = C.pos, cam = g.camera; f.t += dt; const dx = d.x - p.pos.x, dz = d.z - p.pos.z, l = Math.hypot(dx, dz) || 1, step = (at) => f.t > at && f.n === step.i++ && (f.n++, true); step.i = 0; p.group.rotation.y += angDiff(p.group.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 9);
   const mv = clamp(l - 0.84, -dt * 1.6, dt * 1.8); if (Math.abs(l - 0.84) > 0.02) { p.pos.x += dx / l * mv; p.pos.z += dz / l * mv; } p.update(dt, f.t < 0.3 && Math.abs(mv) > 0.004 ? 1.4 : 0);
   if (step(0.3)) { p.pose('petdog'); bubble(p.group, PET[f.i % PET.length], { who: g.first, y: 1.6, t: 2.6 }); } if (step(2.7)) { C.dog.belly = 1; sfx.bark(); bubble(C.dog.group, WOOF[f.i % WOOF.length], { who: 'Copper', voice: 'none', y: 1.0, t: 2.3 }); } if (step(4.9)) { C.dog.belly = 0; ui.alert(STAMP[f.i % STAMP.length]); } if (step(5.2)) { p.pose(null); g.after(1.8, () => C.thanks()); }

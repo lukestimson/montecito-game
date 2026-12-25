@@ -59,10 +59,19 @@ export function surf() {
 export function duck(yes) { if (!ac) return; for (const [k, v] of [['amb', 0.4], ['music', 0.45], ['sfx', 0.72]]) bus[k].gain.setTargetAtTime(WARM[k] * (yes ? v : 1), ac.currentTime, yes ? 0.06 : 0.3); }
 
 // Start a score and hand back its clock, so pictures follow the music and not the other way round. Without sound the clock still runs.
+// The sound card's own time moves in uneven jumps (3 to 12 ms on a Mac, over 20 on a phone), and pictures that follow it directly stutter.
+// So this clock counts the screen's frames and leans toward the music very gently. Call tick(dt) once a frame, then read t().
 export async function score(file) {
   const b = await Promise.race([load(file), new Promise((r) => setTimeout(r, 4000, null))]); if (ac && !on()) await Promise.race([ac.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
   const real = performance.now(); let h = null, t0 = 0; if (b && on()) { t0 = ac.currentTime + 0.08; h = play(b, { v: 0.8, at: 0.08, off: zero(b) + 0.1, to: 'music' }); }
-  return { t: () => (h ? ac.currentTime - t0 - (ac.outputLatency || ac.baseLatency || 0) : (performance.now() - real) / 1000), stop: (f) => h?.stop(f) };
+  const read = () => (h ? ac.currentTime - t0 - (ac.outputLatency || ac.baseLatency || 0) : (performance.now() - real) / 1000); let T = read(), seen = T, still = 0, lean = 0, alone = false;
+  const tick = (dt) => {
+    if (alone) { T += dt; return; } const r = read(); if (r !== seen) { seen = r; still = 0; } else still += dt;
+    if (still > 0.8) { alone = true; return; } // the sound stopped (a phone call, headphones pulled out): carry on without it
+    if (still > 0.06 && T < 0.1) return; // not started yet
+    if (Math.abs(r - T) > 0.2) { T = r; lean = 0; return; } T += dt; lean += (r - T - lean) * Math.min(1, dt * 4); T += lean * Math.min(1, dt * 1.5);
+  };
+  return { t: () => T, tick, stop: (f) => h?.stop(f) };
 }
 
 let home = 'korea'; export const setHome = (c) => { home = c.toLowerCase(); };
@@ -70,9 +79,9 @@ const W = { near: 7, far: 42 }, one = (n, o) => (p) => fx(n, p ? { ...o, ...W, p
 const SFX = {
   ready, step(kind = 'stone', v = 1) { fx('step_' + kind, { v: 0.34 * v, rate: 0.94 + Math.random() * 0.12 }); },
   jump: one('jump', { v: 0.3 }), land: one('land', { v: 0.5 }), squeak: one('squeak', { v: 0.3 }), splat: one('splat', { v: 0.95 }), peel: one('peel', { v: 0.45 }), pop: one('pop', { v: 0.5 }), whoosh: one('whoosh', { v: 0.4 }), snap: one('snap', { v: 0.45 }), alarm: one('alarm', { v: 0.26 }), nope: one('nope', { v: 0.3 }),
-  honk: one('horn', { v: 0.4 }), bark: one('bark', { v: 0.42 }), purr: one('purr', { v: 0.2 }), brake: one('brake', { v: 0.24 }), cardoor: one('cardoor', { v: 0.8 }), door: one('door', { v: 0.6 }), shopbell: one('shopbell', { v: 0.3 }),
+  honk: one('horn', { v: 0.4 }), bark: one('bark', { v: 0.42 }), purr: one('purr', { v: 0.2 }), brake: one('brake', { v: 0.24 }), cardoor: one('cardoor', { v: 0.8 }), door: one('door', { v: 0.6 }), shopbell: one('shopbell', { v: 0.3 }), trolley(p) { for (const at of [0, 260]) setTimeout(() => fx('shopbell', { v: 0.5, rate: 0.62, ...W, p }), at); },
   shake: one('ice', { v: 0.62 }), pour: one('pour', { v: 0.4 }), clink: one('clink', { v: 0.4 }), setdown: one('setdown', { v: 0.6 }), sip: one('sip', { v: 0.34 }), bite: one('bite', { v: 0.6 }), coin: one('register', { v: 0.42 }), paper: one('paper', { v: 0.5 }), rustle: one('bagpop', { v: 0.6 }), pen: one('pen', { v: 0.3 }),
-  thud: one('thud', { v: 0.8 }), reverse: one('reverse', { v: 0.16 }), drill: one('drill', { v: 0.42 }), crunch: one('crunch', { v: 0.8 }), bird: one('bird', { v: 0.1 }), gull: one('gull', { v: 0.07 }),
+  thud: one('thud', { v: 0.8 }), dribble: one('thud', { v: 0.3, rate: 1.75 }), volley: one('thud', { v: 0.6, rate: 2.1 }), tock: one('pop', { v: 0.3, rate: 0.8 }), glint: one('clink', { v: 0.16, rate: 1.9 }), reverse: one('reverse', { v: 0.16 }), drill: one('drill', { v: 0.42 }), crunch: one('crunch', { v: 0.8 }), bird: one('bird', { v: 0.1 }), gull: one('gull', { v: 0.07 }),
   // New task and task done: a few notes on an instrument from the traveler's own country
   task() { fx('task_' + home, { v: 0.42 }); }, done() { fx('done_' + home, { v: 0.5 }); },
 };

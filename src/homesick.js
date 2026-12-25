@@ -40,7 +40,7 @@ export function createHomesick(g) {
     // For the saved trip: how many lines are left in each list, so nothing repeats after a break
     count: () => Object.fromEntries(Object.entries(left).map(([k, v]) => [k, v.length])), recall(n = {}) { for (const k in left) if (n[k] < left[k].length) left[k] = left[k].slice(left[k].length - n[k]); },
     update(dt) {
-    const now = { ride: !!g.ride, flat: !!g.flat, dog: !!g.sorry, copper: !!g.petting, hat: !!g.hasHat }; for (const k of ['ride', 'flat', 'dog', 'copper']) if (was[k] && !now[k] && left[k].length) { soon.push(k); wait = Math.min(wait, 1.4); } if (now.hat && !was.hat) soon.push('hat'); was = now;
+    const now = { ride: !!g.ride, flat: !!g.flat, dog: !!g.sorry, copper: !!g.petting && !g.petting.run, hat: !!g.hasHat }; for (const k of ['ride', 'flat', 'dog', 'copper']) if (was[k] && !now[k] && left[k].length) { soon.push(k); wait = Math.min(wait, 1.4); } if (now.hat && !was.hat) soon.push('hat'); was = now;
     if (!g.control || g.flat || g.sorry || g.ride || g.air) return; wait -= dt; if (wait > 0) return;
     if (chatNear(g.player.pos, 9)) { wait = 1.5; return; } // let other people finish first
     let k = soon.shift(); if (!left[k]?.length) k = zone(); if (!left[k]?.length) k = g.world ? null : 'walk'; if (!k) { wait = 4; return; }

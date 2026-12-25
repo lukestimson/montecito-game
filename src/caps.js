@@ -7,9 +7,11 @@ const TAU = Math.PI * 2, H = 0.192, small = Math.min(innerWidth, innerHeight) < 
 const LOOK = {
   wool: { crown: '#c0945f', bill: '#b88d58', button: '#c0945f', thread: '#e3bd7c', wool: true, strap: '#17171a', logo: ['peak', 0.186, 0.044, '#141416'], est: true },
   cowboy: { crown: '#e6decb', bill: '#213b5e', button: '#213b5e', thread: '#cdc3ab', strap: '#e6decb', logo: ['cowboy', 0.112, 0.036, '#223f6b'], script: '#28348c' },
+  navy: { crown: '#1b3350', bill: '#1b3350', button: '#1b3350', thread: '#2f4d72', strap: '#1b3350', logo: ['peak', 0.186, 0.044, '#f4f2ea'] }, // the dog's
+  birnam: { crown: '#f47a1f', bill: '#f47a1f', button: '#f47a1f', thread: '#ffb06a', strap: '#f47a1f', crest: '#fffaf2' }, // Ryan's
   shelton: { crown: '#1d3f56', bill: '#1d3f56', button: '#1d3f56', thread: '#35637f', strap: '#1d3f56', patch: true, script: '#f4efe6', shelton: '#f4efe6' },
 };
-export const KINDS = Object.keys(LOOK);
+export const KINDS = Object.keys(LOOK).filter((k) => k !== 'navy' && k !== 'birnam'); // on the shelf in the Vault
 
 // ---------- Shape. a: 0 is the front, +90° the wearer's left. v: 0 at the rim, 1 at the button ----------
 function S(a, v) {
@@ -91,6 +93,16 @@ function tile() {
   }, { depthWrite: true, bumpScale: 2.2 });
 }
 
+// Birnam Wood: three trees on a hill in a shield, the name underneath
+function crest(col) {
+  const w = 720 * Q, h = 760 * Q; return stitched(w, h, (x, bump) => {
+    x.save(); x.scale(w / 144, h / 152); x.strokeStyle = x.fillStyle = bump ? '#fff' : col; x.lineCap = x.lineJoin = 'round'; if (!bump) { x.shadowColor = 'rgba(90,30,0,.5)'; x.shadowBlur = 4 * Q; x.shadowOffsetY = 2 * Q; } const P = (d, lw) => { x.lineWidth = lw; x.stroke(new Path2D(d)); };
+    P('M24 4H120C115 10 112 17 112 26V74C112 92 92 92 72 106C52 92 32 92 32 74V26C32 17 29 10 24 4Z', 3.6); P('M31 21q6.800 8 13.700 0q6.800 8 13.700 0q6.800 8 13.600 0q6.800 8 13.700 0q6.800 8 13.700 0q6.800 8 13.600 0', 2.8);
+    const tree = (cx, top, bot, r) => { const m = (top + bot) / 2, H = bot - top; P(`M${cx} ${top}C${cx + r * 1.35} ${top + H * 0.28} ${cx + r * 1.2} ${bot - 2} ${cx} ${bot}C${cx - r * 1.2} ${bot - 2} ${cx - r * 1.35} ${top + H * 0.28} ${cx} ${top}Z`, 3); P(`M${cx} ${top + H * 0.22}V${bot + 9}`, 3); for (const k of [0.36, 0.58, 0.8]) P(`M${cx - r * 0.62} ${top + H * (k - 0.13)}L${cx} ${top + H * k}L${cx + r * 0.62} ${top + H * (k - 0.13)}`, 2.3); }; tree(50, 40, 73, 11); tree(94, 40, 73, 11); tree(72, 31, 72, 13);
+    P('M34 85C50 77 62 79 76 85S100 88 110 80M44 93C58 85 80 90 98 91', 2.6); x.textAlign = 'center'; x.font = '600 21px Georgia, serif'; x.fillText('BIRNAM WOOD', 72, 129, 140); x.font = '500 12px Georgia, serif'; x.letterSpacing = '3px'; x.fillText('MONTECITO', 73.500, 146, 100); x.restore();
+  }, { bumpScale: 2.4 });
+}
+
 const cache = {};
 function parts(kind) {
   if (cache[kind]) return cache[kind]; const o = LOOK[kind], l = [crown(o), ...bill(o)], std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide, ...more });
@@ -99,6 +111,7 @@ function parts(kind) {
   const at = (a, y, d) => { const v = y / 0.34, n = normal(a, v); return S(a, v).addScaledVector(n, d); }; l.push([sheet(24, 1, (i, j) => at(Math.PI + (i - 0.5) * 1.12, 0.004 + j * 0.027, -0.002)), std(o.strap, o.wool ? { roughness: 0.38 } : {})]);
   { const [c, x] = canvas(160, 128); x.fillStyle = '#d4d3ce'; x.fillRect(0, 0, 160, 128); x.fillStyle = '#efeeea'; x.fillRect(0, 0, 160, 10); trace(x, A.cipher.p, 0.21, 28, 18); x.fillStyle = '#8f8d86'; x.fill('evenodd'); l.push([sheet(6, 1, (i, j) => at(Math.PI + 0.13 + i * 0.22, 0.0015 + j * 0.032, 0.0025)), new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.3, metalness: 0.35, side: THREE.DoubleSide })]); for (const [a0, a1, y0, y1] of [[0.4, 0.42, 0.001, 0.035], [0.4, 0.5, 0.032, 0.035], [0.4, 0.5, 0.001, 0.004]]) l.push([sheet(3, 1, (i, j) => at(Math.PI + a0 + i * (a1 - a0), y0 + j * (y1 - y0), 0.003)), std('#d9d8d2', { roughness: 0.3, metalness: 0.35 })]); }
   if (o.logo) { const [n, w, s, col] = o.logo, [m, pw, ph] = logo(n, w, col, 0.55); l.push(patch(m, pw, ph, 0, s + ph / 2)); }
+  if (o.crest) l.push(patch(crest(o.crest), 0.104, 0.11, 0, 0.026 + 0.055));
   if (o.patch) { l.push(patch(std('#143546'), 0.092, 0.092, 0, 0.034 + 0.0445, { off: 0.002 })); l.push(patch(tile(), 0.089, 0.089, 0, 0.034 + 0.0445, { off: 0.0042 })); }
   if (o.script) { const [m, pw, ph] = logo('script', 0.106, o.script, 0.3); l.push(patch(m, pw, ph, 1.62, 0.036)); }
   if (o.shelton) { const [m, pw, ph] = logo('shelton', 0.1, o.shelton, 0.3); l.push(patch(m, pw, ph, -1.62, 0.036, { rot: -0.17 })); }

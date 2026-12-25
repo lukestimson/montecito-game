@@ -44,7 +44,7 @@ export const ico = (r, d, color, vary) => paint(new THREE.IcosahedronGeometry(r,
 
 // Jittered blob (foliage, rocks, hair puffs)
 export function blob(r, color, jitter = 0.18, detail = 1, vary = 0.08) {
-  const g = new THREE.IcosahedronGeometry(r, detail).toNonIndexed();
+  const g = new THREE.IcosahedronGeometry(r, detail);
   const p = g.attributes.position; const seen = new Map();
   for (let i = 0; i < p.count; i++) {
     const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
@@ -90,7 +90,7 @@ export function flip(g) {
 // Extrude an XY side profile along Z, with the top narrowed (car bodies, wedges).
 export function profile(pts, halfW, color, taper = () => 1, vary = 0.04) {
   const shape = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1])));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: false, steps: 1 }).toNonIndexed();
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: false, steps: 1 });
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const z = (p.getZ(i) - 1) * halfW * taper(p.getX(i), p.getY(i)); p.setZ(i, z); }
   return paint(g, color, vary);

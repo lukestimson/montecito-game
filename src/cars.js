@@ -1,6 +1,7 @@
 // Low-poly cars with exaggerated stance. Forward is +z after assembly.
 import * as THREE from 'three';
 import { box, cyl, xf, profile, mesh, merge, loft, HEX, MAT, MAT_SHINY, MAT_GLOW, ico } from './geo.js';
+import { EXOTICS } from './exotics.js';
 
 const GL = '#24323b', CH = '#d9dde0';
 const wheel = (r, w, rim) => merge([xf(cyl(r, r, w, 10, '#1b1c1f', 0.08), 0, 0, 0, 0, Math.PI / 2), xf(cyl(r * 0.62, r * 0.62, w + 0.02, 5, rim, 0.1), 0, 0, 0, 0, Math.PI / 2), xf(cyl(r * 0.2, r * 0.2, w + 0.06, 6, '#2a2c30', 0), 0, 0, 0, 0, Math.PI / 2)]);
@@ -49,17 +50,18 @@ const SPEC = {
     lights: [[2.2, 0.7, 0.68, 0.11], [-2.33, 0.84, 0.68, 0.1]] },
 };
 
+Object.assign(SPEC, EXOTICS);
 export function makeCar(type, color, o = {}) {
   const S = SPEC[type], k = o.s || 1; const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
   const parts = S.body(color, o.color2); const R = (q) => xf(q, 0, 0, 0, -Math.PI / 2);
   const spin = [];
-  const wheels = S.wx.map((x) => merge([1, -1].map((z) => xf(wheel(S.r, 0.32, S.rim), 0, 0, z * (S.hw - 0.08)))));
+  const wheels = S.wx.map((x) => merge([1, -1].map((z) => xf(S.wheel ? S.wheel(S.r) : wheel(S.r, 0.32, S.rim), 0, 0, z * (S.hw - (S.wheel ? 0.1 : 0.08))))));
   if (o.parked) S.wx.forEach((x, i) => parts.push(xf(wheels[i], x, S.r, 0)));
   else S.wx.forEach((x, i) => { const w = new THREE.Group(); w.add(mesh(R(wheels[i]), MAT)); w.position.set(0, S.r, x); inner.add(w); spin.push(w); });
   inner.add(mesh(parts.map(R), MAT_SHINY));
   const L = []; S.lights.forEach(([x, y, z, r], i) => { for (const s of [1, -1]) L.push(R(xf(i ? box(0.07, r * 1.6, 0.36, '#ff3b2e', 0) : cyl(r, r, 0.12, 7, '#fff2c4', 0), x, y, z * s, 0, 0, i ? 0 : Math.PI / 2))); });
   if (S.bar) L.push(R(xf(box(0.06, 0.05, 1.86, '#ffffff', 0), 2.9, 1.06, 0)), R(xf(box(0.06, 0.05, 1.96, '#ff3b2e', 0), -2.9, 1.38, 0)));
-  inner.add(mesh(L, MAT_GLOW, false, false));
+  if (S.glow) L.push(...S.glow().map(R)); inner.add(mesh(L, MAT_GLOW, false, false)); S.dress?.(inner);
   g.scale.setScalar(k);
   return { group: g, inner, spin, r: S.r, type, open: S.open, half: 2.4 * k, hw: S.hw * k, roll(d) { for (const w of spin) w.rotation.x += d / (S.r * k); } };
 }
