@@ -1,30 +1,78 @@
-// All sound is synthesized. Browsers only allow it after the first tap or key press.
-let ac = null, out = null, noise = null, muted = false;
+// The sound engine. Effects, loops, scores and voices are small files in public/snd and public/voices (made by the scripts in tools/).
+// Browsers stay silent until the first tap or key press, so files load and decode early and play the moment that happens.
+const BASE = import.meta.env.BASE_URL, VOL = 0.95, WARM = { sfx: 0.8, amb: 1, music: 1, voice: 1.15 };
+let ac = null, out = null, muted = false, FX = null, fxBuf = null, fx0 = 0; const bus = {}, last = {}, bufs = new Map();
 try { muted = localStorage.getItem('muted') === '1'; } catch { /* private mode */ }
-const VOL = 0.5;
 export const isMuted = () => muted;
 export function setMuted(m) { muted = m; try { localStorage.setItem('muted', m ? '1' : '0'); } catch { /* private mode */ } if (out) out.gain.setTargetAtTime(m ? 0 : VOL, ac.currentTime, 0.03); }
+
+export const get = (file) => fetch(BASE + file).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+// Decoding works before the first tap; only playing has to wait
+export function load(file, raw) {
+  if (!bufs.has(file)) bufs.set(file, Promise.resolve(raw || get(file)).then((b) => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b.slice(0))).catch(() => { bufs.delete(file); return null; }));
+  return bufs.get(file);
+}
+export const forget = (file) => bufs.delete(file);
+// A click at the start of a file marks its time zero: mp3 files gain a sliver of silence that differs between browsers
+const zero = (b) => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.3) i++; return i < b.sampleRate * 0.5 ? i / b.sampleRate : 0; };
+const ready = Promise.all([load('snd/fx.mp3'), get('snd/fx.json').then((b) => JSON.parse(new TextDecoder().decode(b)))]).then(([b, j]) => { if (b) { fxBuf = b; fx0 = zero(b); FX = j; } }).catch(() => {});
+
 export function unlock() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  if (ac) { if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); return; }
   try {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = muted ? 0 : VOL; out.connect(ac.destination);
-    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    // Distant surf
-    const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; const g = ac.createGain(); g.gain.value = 0.035; const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 0.11; lg.gain.value = 0.022; l.connect(lg).connect(g.gain); l.start(); s.connect(f).connect(g).connect(out); s.start();
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: play even when the ring switch is on silent, like a video would
+    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = muted ? 0 : VOL; const c = ac.createDynamicsCompressor(); c.threshold.value = -13; c.ratio.value = 5; c.attack.value = 0.004; c.release.value = 0.2; c.connect(out).connect(ac.destination);
+    for (const k in WARM) { bus[k] = ac.createGain(); bus[k].gain.value = WARM[k]; bus[k].connect(c); }
   } catch { ac = null; }
 }
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { passive: true });
+document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
 const on = () => ac && ac.state === 'running';
-function tone(f, t = 0.12, o = {}) { if (!on()) return; const n = ac.currentTime + (o.at || 0), a = ac.createOscillator(), g = ac.createGain(); a.type = o.type || 'sine'; a.frequency.setValueAtTime(f, n); if (o.to) a.frequency.exponentialRampToValueAtTime(o.to, n + t); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(o.v || 0.2, n + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, n + t); a.connect(g).connect(out); a.start(n); a.stop(n + t + 0.02); }
-function hiss(t = 0.1, o = {}) { if (!on()) return; const n = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1500, n); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, n + t); f.Q.value = o.q || 1; g.gain.setValueAtTime(o.v || 0.15, n); g.gain.exponentialRampToValueAtTime(0.0008, n + t); s.connect(f).connect(g).connect(out); s.start(n, Math.random() * 0.5); s.stop(n + t + 0.02); }
+export const audible = () => !!on() && !muted;
+
+// Where the camera is, so things in the street sound near, far, left or right
+const ear = { x: 0, y: 0, z: 0, rx: 1, rz: 0 };
+export function listen(cam) { const e = cam.matrixWorld.elements; ear.x = e[12]; ear.y = e[13]; ear.z = e[14]; ear.rx = e[0]; ear.rz = e[2]; }
+export function place(p, near = 6, far = 45) { const dx = p.x - ear.x, dy = (p.y || 0) - ear.y, dz = p.z - ear.z, d = Math.hypot(dx, dy, dz); return { d, v: Math.min(1, near / Math.max(near, d)) * Math.max(0, 1 - Math.max(0, d - near) / (far - near)), pan: Math.max(-0.75, Math.min(0.75, (dx * ear.rx + dz * ear.rz) / Math.max(2.5, d))) }; }
+
+export function play(buf, { v = 1, rate = 1, pan = 0, at = 0, off = 0, dur, to = 'sfx', lp } = {}) {
+  if (!on() || !buf) return null; const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + at; s.buffer = buf; s.playbackRate.value = rate; g.gain.value = v; let n = s.connect(g);
+  if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; n = n.connect(f); } if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; n = n.connect(p); } n.connect(bus[to]);
+  s.start(t, off, dur); return { src: s, stop(f = 0.08) { try { g.gain.setTargetAtTime(0, ac.currentTime, f / 3); s.stop(ac.currentTime + f + 0.05); } catch { /* already over */ } } };
+}
+// One short effect. Pass a place in the world as `p` and it fades with distance
+export function fx(name, { p, near, far, v = 1, ...o } = {}) {
+  const l = FX?.[name]; if (!l || !on()) return null; if (p) { const q = place(p, near, far); if (q.v < 0.01) return null; v *= q.v; o.pan = q.pan; }
+  let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === last[name]) i = (i + 1) % l.length; last[name] = i; const r = o.rate || 1; return play(fxBuf, { ...o, v, rate: r, off: fx0 + l[i][0], dur: l[i][1] + 0.01 });
+}
+// A loop that only starts once something wants to hear it. The files repeat a moment past the loop point, so the seam can't click
+export function loop(file, len, to = 'amb') {
+  let s = null, g, f, p, busy = false, gone = false, seed = Math.random() * len;
+  const start = async () => { busy = true; const b = await load(file); busy = false; gone = !b; if (!b || !on() || s) return; s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.1; s.loopEnd = 0.1 + len; g = ac.createGain(); g.gain.value = 0; f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 18000; p = ac.createStereoPanner?.(); (p ? s.connect(f).connect(g).connect(p) : s.connect(f).connect(g)).connect(bus[to]); s.start(ac.currentTime, 0.1 + seed); };
+  return { set(v, { pan = 0, rate = 1, lp = 18000, ease = 0.12 } = {}) { if (!s) { if (v > 0.002 && !busy && !gone && on()) start(); return; } const t = ac.currentTime; g.gain.setTargetAtTime(v, t, ease); f.frequency.setTargetAtTime(lp, t, 0.1); s.playbackRate.setTargetAtTime(rate, t, 0.1); p?.pan.setTargetAtTime(pan, t, 0.1); } };
+}
+// Far-off waves: soft noise that swells and settles
+export function surf() {
+  let g = null; return { set(v) { if (!on()) return; if (!g) { if (v <= 0) return; const n = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = n.getChannelData(0); let q = 0; for (let i = 0; i < d.length; i++) d[i] = (q = q * 0.97 + (Math.random() * 2 - 1) * 0.12); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), w = ac.createGain(), l = ac.createOscillator(), a = ac.createGain(); s.buffer = n; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; w.gain.value = 0.6; l.frequency.value = 0.11; a.gain.value = 0.34; g = ac.createGain(); g.gain.value = 0; l.connect(a).connect(w.gain); s.connect(f).connect(w).connect(g).connect(bus.amb); s.start(); l.start(); } g.gain.setTargetAtTime(v, ac.currentTime, 0.5); } };
+}
+// Everything else steps back while someone talks
+export function duck(yes) { if (!ac) return; for (const [k, v] of [['amb', 0.4], ['music', 0.45], ['sfx', 0.72]]) bus[k].gain.setTargetAtTime(WARM[k] * (yes ? v : 1), ac.currentTime, yes ? 0.06 : 0.3); }
+
+// Start a score and hand back its clock, so pictures follow the music and not the other way round. Without sound the clock still runs.
+export async function score(file) {
+  const b = await Promise.race([load(file), new Promise((r) => setTimeout(r, 4000, null))]); if (ac && !on()) await Promise.race([ac.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+  const real = performance.now(); let h = null, t0 = 0; if (b && on()) { t0 = ac.currentTime + 0.08; h = play(b, { v: 0.8, at: 0.08, off: zero(b) + 0.1, to: 'music' }); }
+  return { t: () => (h ? ac.currentTime - t0 - (ac.outputLatency || ac.baseLatency || 0) : (performance.now() - real) / 1000), stop: (f) => h?.stop(f) };
+}
+
+let home = 'korea'; export const setHome = (c) => { home = c.toLowerCase(); };
+const W = { near: 7, far: 42 }, one = (n, o) => (p) => fx(n, p ? { ...o, ...W, p } : o);
 export const sfx = {
-  cry() { for (let i = 0; i < 4; i++) tone(690 - i * 45, 0.26, { to: 520 - i * 45, type: 'triangle', v: 0.09, at: i * 0.27 }); }, giggle() { [780, 930, 840, 1010].forEach((f, i) => tone(f, 0.09, { to: f * 1.18, type: 'triangle', v: 0.11, at: i * 0.1 })); }, nope() { tone(330, 0.16, { type: 'square', v: 0.07 }); tone(233, 0.3, { type: 'square', v: 0.07, at: 0.15 }); }, coin() { tone(1320, 0.1, { type: 'square', v: 0.06 }); tone(1760, 0.32, { type: 'square', v: 0.06, at: 0.08 }); },
-  reverse() { tone(1080, 0.34, { type: 'square', v: 0.07 }); }, crunch() { hiss(0.5, { f: 700, to: 120, v: 0.5 }); for (let i = 0; i < 4; i++) hiss(0.07, { f: 900 + Math.random() * 900, v: 0.25, at: i * 0.06 }); tone(80, 0.4, { to: 34, v: 0.35 }); }, thud() { tone(110, 0.22, { to: 40, v: 0.4 }); hiss(0.12, { f: 500, v: 0.2 }); }, drill(t = 0.9) { for (let i = 0; i < t * 22; i++) hiss(0.03, { f: 420 + (i % 2) * 260, v: 0.13, at: i / 22, q: 2 }); },
-  jump() { tone(210, 0.2, { to: 620, type: 'triangle', v: 0.2 }); }, land() { hiss(0.08, { f: 300, v: 0.2 }); }, squeak() { tone(900, 0.14, { to: 1700, type: 'square', v: 0.07 }); tone(1500, 0.22, { to: 500, type: 'square', v: 0.07, at: 0.14 }); },
-  step() { hiss(0.05, { f: 500 + Math.random() * 300, v: 0.09 }); }, whoosh() { hiss(0.28, { f: 400, to: 2800, v: 0.22 }); }, beep() { tone(1250, 0.13, { type: 'square', v: 0.08 }); tone(1680, 0.2, { type: 'square', v: 0.08, at: 0.12 }); },
-  kick() { tone(150, 0.22, { to: 42, v: 0.5 }); }, hat() { hiss(0.04, { type: 'highpass', f: 7000, v: 0.07 }); }, snap() { hiss(0.09, { f: 1800, v: 0.24 }); },
-  splat() { hiss(0.32, { f: 900, to: 90, v: 0.6 }); tone(190, 0.32, { to: 45, v: 0.5 }); tone(90, 0.5, { to: 30, v: 0.3, at: 0.05 }); }, love() { tone(720, 0.12, { to: 1080, v: 0.05 }); }, pop() { tone(240, 0.16, { to: 900, v: 0.3 }); }, peel() { hiss(0.5, { f: 700, to: 3200, v: 0.13, q: 4 }); },
-  honk() { for (const f of [392, 494]) { tone(f, 0.28, { type: 'sawtooth', v: 0.08 }); tone(f, 0.5, { type: 'sawtooth', v: 0.08, at: 0.36 }); } },
-  pen() { for (let i = 0; i < 5; i++) hiss(0.11, { f: 2600 + i * 260, v: 0.1, at: i * 0.13, q: 3 }); }, task() { [523, 659, 784].forEach((f, i) => tone(f, 0.3, { type: 'triangle', v: 0.14, at: i * 0.07 })); }, done() { [659, 784, 1047].forEach((f, i) => tone(f, 0.42, { type: 'triangle', v: 0.15, at: i * 0.09 })); },
-  shake() { for (let i = 0; i < 14; i++) hiss(0.07, { f: 3600 + Math.random() * 1500, v: 0.15, at: i * 0.13, q: 2 }); }, clink() { tone(2300, 0.3, { v: 0.1 }); tone(3150, 0.24, { v: 0.07, at: 0.03 }); }, bite() { hiss(0.13, { f: 1400, to: 500, v: 0.32 }); }, door() { hiss(0.5, { f: 260, to: 140, v: 0.26 }); tone(170, 0.45, { to: 110, type: 'sawtooth', v: 0.035 }); }, bark() { tone(620, 0.09, { to: 340, type: 'square', v: 0.09 }); tone(560, 0.09, { to: 300, type: 'square', v: 0.09, at: 0.17 }); }, alarm() { tone(196, 0.24, { type: 'triangle', v: 0.13 }); },
+  ready, step(kind = 'stone', v = 1) { fx('step_' + kind, { v: 0.34 * v, rate: 0.94 + Math.random() * 0.12 }); },
+  jump: one('jump', { v: 0.3 }), land: one('land', { v: 0.5 }), squeak: one('squeak', { v: 0.3 }), splat: one('splat', { v: 0.95 }), peel: one('peel', { v: 0.45 }), pop: one('pop', { v: 0.5 }), whoosh: one('whoosh', { v: 0.4 }), snap: one('snap', { v: 0.45 }), alarm: one('alarm', { v: 0.26 }), nope: one('nope', { v: 0.3 }),
+  honk: one('horn', { v: 0.4 }), bark: one('bark', { v: 0.42 }), purr: one('purr', { v: 0.2 }), brake: one('brake', { v: 0.24 }), cardoor: one('cardoor', { v: 0.8 }), door: one('door', { v: 0.6 }), shopbell: one('shopbell', { v: 0.3 }),
+  shake: one('ice', { v: 0.62 }), pour: one('pour', { v: 0.4 }), clink: one('clink', { v: 0.4 }), setdown: one('setdown', { v: 0.6 }), sip: one('sip', { v: 0.34 }), bite: one('bite', { v: 0.6 }), coin: one('register', { v: 0.42 }), paper: one('paper', { v: 0.5 }), rustle: one('bagpop', { v: 0.6 }), pen: one('pen', { v: 0.3 }),
+  thud: one('thud', { v: 0.8 }), reverse: one('reverse', { v: 0.16 }), drill: one('drill', { v: 0.42 }), crunch: one('crunch', { v: 0.8 }), bird: one('bird', { v: 0.1 }), gull: one('gull', { v: 0.07 }),
+  // New task and task done: a few notes on an instrument from the traveler's own country
+  task() { fx('task_' + home, { v: 0.42 }); }, done() { fx('done_' + home, { v: 0.5 }); },
 };

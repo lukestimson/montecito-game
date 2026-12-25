@@ -151,6 +151,6 @@ export function buildStorefronts(k) {
     foot,
     ceil: (x, z) => { const dx = x + 535.2, dz = z - 42.6, u = dx * H.U[0] + dz * H.U[1], n = dx * H.N[0] + dz * H.N[1]; return u > 0 && u < H.L && n < 0.2 && n > -5.4 ? 3.05 : 0; },
     spots: { homer: H.at(1.85, -1), homerOut: H.at(1.9, 2.4), treLune: [-491, 50], gallery: [-184, 72], deli: [-522, 14], homerRy: H.ry },
-    update(dt, g) { if (!g.outside || g.world) return; const P = g.player.pos; next -= dt; let best = null, bd = 6.5; for (const f of folk) { const d = Math.hypot(P.x - f.p.pos.x, P.z - f.p.pos.z); f.p.group.visible = d < 90; if (d > 45) continue; f.p.update(dt, 0); if (d < bd) { bd = d; best = f; } } if (best && next < 0 && g.control) { next = 6.5; bubble(best.p.group, best.lines[best.i++ % best.lines.length], { who: best.name, y: best.sit ? 1.65 : 2.05, t: 4.2 }); } },
+    update(dt, g) { if (!g.outside || g.world) return; const P = g.player.pos; next -= dt; let best = null, bd = 6.5; for (const f of folk) { const d = Math.hypot(P.x - f.p.pos.x, P.z - f.p.pos.z); f.p.group.visible = d < 90; if (d > 45) continue; f.p.update(dt, 0); if (d < bd) { bd = d; best = f; } } if (best && next < 0 && g.control) { next = 6.5; bubble(best.p.group, best.lines[best.i++ % best.lines.length], { who: best.name, y: best.sit ? 1.65 : 2.05, t: 4.2, wait: true }); } },
   };
 }

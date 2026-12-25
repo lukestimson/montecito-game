@@ -1,38 +1,95 @@
 // Copper, and Brenda on the other end of his leash. They stroll near the player all game. Walk up, press the button, pet the dog.
 import * as THREE from 'three';
-import { box, cyl, ico, blob, loft, xf, paint, mesh, lerp, clamp, angDiff, rr, pick, MAT, MAT_SHINY, MAT_GLOW } from './geo.js';
+import { box, cyl, ico, loft, xf, paint, mesh, lerp, clamp, angDiff, rr, MAT, MAT_SHINY, MAT_GLOW, OCT, HEX } from './geo.js';
 import { makePerson } from './people.js';
 import { bubble, ui } from './ui.js';
 import { sfx } from './audio.js';
 
-// Built from his photo: curly cream coat, long apricot ears, apricot patches round big dark eyes, tongue out.
-export function makeCopper() {
-  const CREAM = ['#fdf8ee', '#f8efde', '#f3e6cd', '#fbf4e6'], APR = ['#e3bd8f', '#dbb081', '#ecd0a8', '#d8a874', '#f0dcbc'], curl = (x, y, z, r, c = CREAM) => xf(ico(r, 0, pick(c), 0.05), x, y, z, rr(0, 6), rr(0, 6));
-  const group = new THREE.Group(), root = new THREE.Group(), hips = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group(); group.add(root); root.add(hips, head);
-  // Body, pivoting at the hips so he can sit
-  const b = [xf(blob(0.155, CREAM[1], 0.12), 0, 0.02, 0.03, 0, 0, 0, [1, 0.95, 1.1]), xf(blob(0.15, CREAM[0], 0.12), 0, 0.05, 0.24, 0, 0, 0, [1, 1.05, 1])];
-  for (let i = 0; i < 46; i++) { const a = rr(-2.5, 2.5), z = rr(-0.13, 0.35), r = 0.15 - Math.max(0, -z) * 0.25; b.push(curl(Math.sin(a) * r, 0.035 + Math.cos(a) * r, z, rr(0.036, 0.056))); } for (let i = 0; i < 9; i++) b.push(curl(rr(-0.09, 0.09), rr(-0.04, 0.12), 0.36 + rr(-0.02, 0.03), rr(0.04, 0.058)));
-  hips.add(mesh(b)); hips.position.set(0, 0.3, -0.15); tail.position.set(0, 0.1, -0.13); hips.add(tail); tail.add(mesh([0, 1, 2, 3, 4].map((i) => curl(0, 0.04 + i * 0.045, -0.03 - Math.sin(i * 0.75) * 0.05, 0.05 + (i > 1 ? 0.012 : 0), i > 2 ? ['#f3dfbd', '#ecd0a4'] : CREAM))));
-  // Fluffy trouser legs with apricot-tinted paws
-  const leg = (x, z) => { const g = new THREE.Group(), l = [xf(cyl(0.06, 0.056, 0.22, 7, CREAM[1]), 0, -0.1, 0), xf(blob(0.062, '#f0d9b2', 0.12, 1), 0, -0.225, 0.02, 0, 0, 0, [1, 0.75, 1.25])]; for (let i = 0; i < 9; i++) { const a = i * 2.4; l.push(curl(Math.cos(a) * 0.05, -0.02 - i * 0.02, Math.sin(a) * 0.05, rr(0.026, 0.038))); } for (const k of [-1, 0, 1]) l.push(xf(box(0.012, 0.02, 0.03, '#d9bd92', 0), k * 0.022, -0.235, 0.09)); g.add(mesh(l)); g.position.set(x, 0.27, z); root.add(g); return g; };
-  const FL = leg(0.085, 0.17), FR = leg(-0.085, 0.17), BL = leg(0.09, -0.17), BR = leg(-0.09, -0.17);
-  // Head, a bit too big, as is right
-  const h = [xf(blob(0.17, CREAM[0], 0.09, 1, 0.04), 0, 0.03, 0, 0, 0, 0, [1.06, 0.98, 0.95]), xf(blob(0.095, CREAM[0], 0.08, 1, 0.03), 0, -0.045, 0.14, 0, 0, 0, [1.12, 0.82, 0.95])];
-  for (let i = 0; i < 17; i++) { const a = rr(-1.25, 1.25), t = rr(-0.13, 0.08); h.push(curl(Math.sin(a) * 0.14, 0.05 + Math.cos(a) * 0.13, t, rr(0.036, 0.054))); } for (const [x, y, z] of [[0, 0.215, 0.05], [0.04, 0.22, 0.02], [-0.05, 0.21, 0.03]]) h.push(xf(cyl(0.004, 0.026, 0.07, 4, CREAM[0]), x, y, z, 0, 0.3, x * -5));
-  for (const k of [1, -1]) {
-    h.push(xf(blob(0.054, '#e8c597', 0.1, 1), k * 0.08, 0.056, 0.13, 0, 0, 0, [1.05, 1.1, 0.45]), xf(blob(0.034, CREAM[1], 0.15, 0), k * 0.07, 0.108, 0.135, 0, 0, k * 0.3, [1.5, 0.6, 0.7]), xf(blob(0.055, CREAM[0], 0.12, 0), k * 0.06, -0.07, 0.175, 0, 0, 0, [1, 0.8, 0.9]));
-    for (let i = 0; i < 11; i++) h.push(curl(k * (0.168 + Math.sin(i * 0.33) * 0.03) + rr(-0.014, 0.014), 0.085 - i * 0.029, -0.005 + rr(-0.034, 0.034), 0.05 - Math.abs(i - 6) * 0.0022, APR)); // long wavy ear
+// Built from his photo, in the same cut-paper facets as everyone else: cream coat, long wavy apricot ears,
+// apricot round big dark eyes, short muzzle, tongue out. The curls are suggested by uneven facets and a few pointed tufts.
+const CREAM = new THREE.Color('#f7ecd9'), WHITE = new THREE.Color('#fffaf0'), APRICOT = new THREE.Color('#dca873');
+const COAT = Array.from({ length: 10 }, (_, i) => { const a = (i + 0.5) / 10 * Math.PI * 2; return [Math.sin(a), Math.cos(a)]; });
+// Colour each facet by where it sits: tint(x, y, z) says how apricot it is, below 0 goes whiter
+function dye(g, tint, vary = 0.045) {
+  const p = g.attributes.position, c = g.attributes.color, q = new THREE.Color();
+  for (let i = 0; i < p.count; i += 3) {
+    const k = tint((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3);
+    q.copy(CREAM).lerp(k < 0 ? WHITE : APRICOT, clamp(Math.abs(k), 0, 1)).multiplyScalar(1 + rr(-vary, vary)); for (let j = 0; j < 3; j++) c.setXYZ(i + j, q.r, q.g, q.b);
   }
-  h.push(xf(blob(0.05, '#3a1a1c', 0.04, 1, 0), 0, -0.1, 0.178, 0, 0, 0, [1.15, 0.55, 0.8])); for (const k of [1, -1]) h.push(xf(box(0.036, 0.009, 0.02, '#3a1a1c', 0), k * 0.066, -0.088, 0.196, k * 0.5, 0, k * 0.55)); for (let i = 0; i < 6; i++) h.push(curl(rr(-0.06, 0.06), -0.14, 0.12 + rr(-0.03, 0.03), 0.036));
-  head.add(mesh(h)); const sh = [xf(blob(0.034, '#191415', 0.06, 1), 0, -0.012, 0.236, 0, 0, 0, [1.2, 0.9, 0.8])]; for (const k of [1, -1]) sh.push(xf(ico(0.032, 1, '#1d1210', 0.02), k * 0.074, 0.048, 0.158)); head.add(mesh(sh, MAT_SHINY)); head.add(mesh([1, -1].map((k) => xf(ico(0.009, 0, '#ffffff', 0), k * 0.074 + 0.011, 0.061, 0.186)), MAT_GLOW, false, false));
-  const tongue = new THREE.Group(); tongue.add(mesh([xf(box(0.052, 0.014, 0.085, '#ee7fa0', 0.03), 0, 0, 0.035), xf(cyl(0.026, 0.026, 0.014, 8, '#ee7fa0', 0.03), 0, 0, 0.077), xf(box(0.006, 0.016, 0.075, '#cf5f84', 0), 0, 0.001, 0.035)])); tongue.position.set(0, -0.108, 0.19); tongue.rotation.x = 0.95; head.add(tongue);
-  const col = new THREE.Group(); col.add(mesh([xf(cyl(0.115, 0.125, 0.032, 9, '#7a4526'), 0, 0, 0)]), mesh([xf(cyl(0.03, 0.03, 0.008, 9, '#d9dde0'), 0.012, -0.055, 0.125, 0, Math.PI / 2 - 0.2), xf(cyl(0.02, 0.02, 0.008, 7, '#c87a45'), -0.022, -0.05, 0.128, 0, Math.PI / 2 - 0.2)], MAT_SHINY)); root.add(col); group.scale.setScalar(1.12);
+  return g;
+}
+// Nudge shared corners a little so the facets come out uneven, like a trimmed curly coat
+function ruffle(g, j) {
+  const p = g.attributes.position, seen = new Map();
+  for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`; if (!seen.has(k)) seen.set(k, [rr(-j, j), rr(-j, j), rr(-j, j)]); const d = seen.get(k); p.setXYZ(i, p.getX(i) + d[0], p.getY(i) + d[1], p.getZ(i) + d[2]); }
+  g.computeVertexNormals(); return g;
+}
+// Rings along z (front to back shapes): [z, half width, half height, centre height]
+const along = (rings, sec = COAT) => xf(loft(rings.map(([z, x, h, y = 0]) => ({ y: z, x, z: h, oz: -y })), '#fff', sec), 0, 0, 0, 0, Math.PI / 2);
+const down = (rings, sec = OCT) => loft(rings.map(([y, x, z, oz = 0, ox = 0]) => ({ y, x, z, oz, ox })), '#fff', sec);
+// A pointed tuft: flat, three facets, tip at the far end
+const tuft = (x, y, z, len, w, ry, rx, rz = 0) => xf(xf(paint(new THREE.ConeGeometry(w, len, 4), '#fff'), 0, -len / 2, 0, 0, Math.PI, 0, [1, 1, 0.45]), x, y, z, ry, rx, rz);
 
+export function makeCopper() {
+  const group = new THREE.Group(), root = new THREE.Group(), hips = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group(); group.add(root); root.add(hips, head);
+
+  // Trunk and neck in one piece, turning at the hips so he can sit
+  const saddle = (x, y, z) => clamp((y - 0.05) * 5, 0, 0.42) * (z < 0.24 ? 1 : 0.4) - (z > 0.24 && y < 0.1 ? 0.7 : 0);
+  const trunk = [dye(ruffle(along([[-0.1, 0.045, 0.055, 0.028], [-0.058, 0.094, 0.094, 0.018], [0.03, 0.108, 0.104, 0.004], [0.13, 0.108, 0.106, -0.002], [0.235, 0.118, 0.124, -0.004], [0.315, 0.104, 0.118, 0.012], [0.372, 0.062, 0.078, 0.02]]), 0.0075), saddle),
+    dye(ruffle(xf(down([[-0.05, 0.104, 0.108], [0.05, 0.096, 0.098], [0.13, 0.09, 0.09], [0.185, 0.07, 0.072]], COAT), 0, 0.085, 0.262, 0, 0.42), 0.006), saddle)];
+  for (const [x, y, z, l] of [[0, 0.055, 0.366, 0.1], [0.048, 0.05, 0.342, 0.085], [-0.048, 0.05, 0.342, 0.085]]) trunk.push(dye(tuft(x, y, z, l, 0.042, 0, 0.3, x * 4), () => -0.8));
+  hips.add(mesh(trunk)); hips.position.set(0, 0.36, -0.17);
+
+  // Tail: carried up over his back, feathered along the underside
+  const plume = [dye(ruffle(down([[0, 0.022, 0.024], [0.06, 0.027, 0.034, -0.022], [0.12, 0.03, 0.044, -0.026], [0.18, 0.026, 0.042, -0.004], [0.225, 0.008, 0.014, 0.03]]), 0.004), (x, y) => y * 3.2)];
+  for (const [y, z, r] of [[0.07, -0.045, -2.2], [0.115, -0.06, -2.45], [0.16, -0.045, -2.75]]) plume.push(dye(tuft(0, y, z + 0.02, 0.085, 0.026, 0, r + Math.PI), () => 0.55));
+  tail.add(mesh(plume)); tail.position.set(0, 0.075, -0.075); hips.add(tail);
+
+  // Legs with a real joint: thigh and shoulder up top, shin and paw below
+  const leg = (x, back) => {
+    const up = new THREE.Group(), low = new THREE.Group(), sock = (_, y) => clamp((-y - 0.03) * 5, 0, 0.55);
+    up.add(mesh([dye(ruffle(back ? down([[0.055, 0.05, 0.08, 0.004], [-0.03, 0.056, 0.082, 0.012], [-0.1, 0.041, 0.055, 0.026], [-0.15, 0.032, 0.036, 0.024]]) : down([[0.04, 0.04, 0.055], [-0.05, 0.041, 0.048], [-0.15, 0.031, 0.033]]), 0.004), () => 0.06)]));
+    const paw = down([[-0.092, 0.034, 0.034, 0.002], [-0.108, 0.04, 0.05, 0.014], [-0.138, 0.042, 0.054, 0.018]]);
+    low.add(mesh([dye(ruffle(down(back ? [[0.012, 0.032, 0.036, 0.024], [-0.045, 0.028, 0.03, -0.016], [-0.1, 0.034, 0.036, -0.008]] : [[0.012, 0.031, 0.033], [-0.05, 0.03, 0.031], [-0.1, 0.035, 0.036]]), 0.003), sock), dye(paw, () => 0.5), ...[-1, 1].map((k) => xf(box(0.004, 0.02, 0.01, '#9a744c', 0), k * 0.014, -0.128, 0.071))]));
+    if (back) low.add(mesh([dye(tuft(0, -0.02, -0.02, 0.05, 0.018, 0, 0.5), () => 0.3)]));
+    low.position.y = -0.15; up.add(low); up.position.set(x, 0.288, back ? -0.17 : 0.095); root.add(up); return { up, low, x };
+  };
+  const FL = leg(0.066, false), FR = leg(-0.066, false), BL = leg(0.07, true), BR = leg(-0.07, true);
+
+  // Head: domed skull, clear stop, short square muzzle, then the ears
+  const face = (x, y, z) => { const e = Math.hypot(Math.abs(x) - 0.066, y - 0.022, (z - 0.1) * 0.8); return e < 0.052 ? 0.62 : Math.abs(x) > 0.085 && z < 0.06 ? 0.3 : -0.45; };
+  const h = [dye(ruffle(along([[-0.115, 0.05, 0.05, 0.02], [-0.08, 0.098, 0.092, 0.024], [0, 0.118, 0.112, 0.03], [0.07, 0.11, 0.1, 0.022], [0.118, 0.074, 0.07, 0.002]], Array.from({ length: 12 }, (_, i) => { const a = (i + 0.5) / 12 * Math.PI * 2; return [Math.sin(a), Math.cos(a)]; })), 0.004), face),
+    dye(ruffle(along([[0.09, 0.066, 0.05, -0.034], [0.15, 0.055, 0.041, -0.032], [0.19, 0.046, 0.034, -0.028], [0.202, 0.03, 0.022, -0.024]], OCT), 0.002), () => -0.75),
+    dye(xf(box(0.066, 0.02, 0.085, '#fff'), 0, -0.088, 0.125, 0, 0.22), () => -0.3), xf(box(0.074, 0.014, 0.075, '#4a2024', 0), 0, -0.074, 0.14, 0, 0.1)];
+  // Cheeks, brows and the scruffy top-knot
+  for (const k of [1, -1]) h.push(dye(tuft(k * 0.082, -0.035, 0.06, 0.075, 0.03, k * 0.5, 0.15, k * 0.25), () => -0.4), dye(tuft(k * 0.058, -0.052, 0.105, 0.05, 0.022, k * 0.3, 0.25, k * 0.2), () => -0.7), dye(xf(box(0.052, 0.014, 0.024, '#fff'), k * 0.062, 0.064, 0.106, k * 0.35, -0.35, k * -0.22), () => 0.25));
+  for (const [x, z, r, l] of [[0.004, 0.066, 0.95, 0.06], [0.036, 0.05, 0.75, 0.05], [-0.034, 0.052, 0.8, 0.055]]) h.push(dye(tuft(x, 0.118, z, l, 0.03, 0, Math.PI + r, x * 9), () => -0.6));
+  head.add(mesh(h));
+  const shine = [xf(loft([{ y: -0.016, x: 0.012, z: 0.012 }, { y: 0.002, x: 0.026, z: 0.018 }, { y: 0.014, x: 0.024, z: 0.016 }], '#17120f', HEX, 0.03), 0, -0.004, 0.203)]; for (const k of [1, -1]) shine.push(xf(ico(0.0235, 1, '#1b0f0b', 0.03), k * 0.062, 0.024, 0.106)); head.add(mesh(shine, MAT_SHINY)); head.add(mesh([1, -1].map((k) => xf(ico(0.006, 0, '#ffffff', 0), k * 0.062 + 0.008, 0.035, 0.127)), MAT_GLOW, false, false));
+  // Ears: long, flat and wavy, darker towards the tips, on their own hinge so they swing
+  const ears = [1, -1].map((k) => { const e = new THREE.Group(), tip = (_, y) => 0.5 - y * 2.4;
+    e.add(mesh([dye(ruffle(down([[0.02, 0.014, 0.034], [-0.03, 0.018, 0.05, 0, k * 0.012], [-0.085, 0.015, 0.056, 0.006, k * 0.004], [-0.135, 0.018, 0.052, 0, k * 0.013], [-0.175, 0.013, 0.036, 0.005, k * 0.005], [-0.2, 0.004, 0.01, 0.004, k * 0.008]], HEX), 0.003), tip), ...[-0.026, 0.002, 0.028].map((z, i) => dye(tuft(k * 0.009, -0.15 - (i % 2) * 0.012, z, 0.062, 0.017, Math.PI / 2, 0, z * -4), () => 1))])); e.position.set(k * 0.106, 0.072, -0.004); head.add(e); return e; });
+  const tongue = new THREE.Group(); tongue.add(mesh([xf(box(0.04, 0.009, 0.062, '#ee7fa0', 0.03), 0, 0, 0.026), xf(cyl(0.02, 0.02, 0.009, 7, '#ee7fa0', 0.03), 0, 0, 0.057), xf(box(0.004, 0.011, 0.055, '#cf5f84', 0), 0, 0.001, 0.026)])); tongue.position.set(0, -0.073, 0.158); tongue.rotation.x = 0.8; head.add(tongue);
+  const col = new THREE.Group(); col.add(mesh([xf(cyl(0.103, 0.108, 0.026, 10, '#7a4526'), 0, 0, 0)]), mesh([xf(cyl(0.02, 0.02, 0.006, 8, '#d9dde0'), 0.006, -0.032, 0.108, 0, Math.PI / 2 - 0.2)], MAT_SHINY)); hips.add(col); col.position.set(0, 0.168, 0.3); col.rotation.x = 0.42;
+  group.scale.setScalar(1.22);
+
+  // A two-beat trot: opposite corners move together, joints fold on the way forward, ears and tail follow a little late
   let t = rr(0, 9), sit = 0, ph = 0, roll = 0; const C = { group, head, root, sit: 0, joy: 0, belly: 0, look: 0, update(dt, sp = 0) {
-    t += dt; ph += dt * (sp > 0.05 ? 9 + sp * 2.5 : 0); sit = lerp(sit, C.sit, Math.min(1, dt * 7)); roll = lerp(roll, C.belly, Math.min(1, dt * 7)); const A = Math.min(1, sp) * (1 - sit), s = Math.sin(ph) * 0.62 * A, j = C.joy;
-    FL.rotation.x = s + roll * (-0.9 + Math.sin(t * 9) * 0.25); BR.rotation.x = s - sit * 1.25 + roll * (0.5 + Math.sin(t * 13) * 0.45); FR.rotation.x = -s + roll * (-0.9 - Math.sin(t * 9) * 0.25); BL.rotation.x = -s - sit * 1.25 + roll * (0.5 - Math.sin(t * 13) * 0.45); BL.position.y = BR.position.y = 0.27 - sit * 0.17; BL.position.z = BR.position.z = -0.17 + sit * 0.03; BL.position.x = 0.09 + sit * 0.045; BR.position.x = -BL.position.x;
-    const hop = Math.abs(Math.sin(ph)) * 0.035 * A + Math.abs(Math.sin(t * 11)) * 0.018 * j * (1 - roll); hips.rotation.x = -0.5 * sit; hips.position.y = 0.3 - 0.13 * sit; root.position.set(0, hop + roll * 0.5, 0); root.rotation.z = roll * 2.75 + Math.sin(t * 8) * 0.13 * roll; tail.rotation.z = Math.sin(t * (13 + j * 13)) * (0.5 + j * 0.45); tail.rotation.x = 0.25 + sit * 0.5;
-    head.position.set(0, 0.52 + sit * 0.05, 0.31 - sit * 0.03); head.rotation.set(-0.05 - sit * 0.24 + Math.sin(t * 2.2) * 0.03, C.look + Math.sin(t * 0.8) * 0.14 * (1 - j), Math.sin(t * (j ? 5 : 1.3)) * (0.09 + j * 0.13)); col.position.set(0, 0.405 + sit * 0.05, 0.255 - sit * 0.02); col.rotation.x = 0.55 - sit * 0.3; tongue.rotation.x = 0.95 + Math.sin(t * 9) * 0.13;
+    t += dt; ph += dt * (sp > 0.05 ? 7.5 + sp * 2.6 : 0); sit = lerp(sit, C.sit, Math.min(1, dt * 7)); roll = lerp(roll, C.belly, Math.min(1, dt * 7)); const A = Math.min(1, sp) * (1 - sit) * (1 - roll), j = C.joy;
+    const tilt = -0.56 * sit, bob = Math.abs(Math.sin(ph)) * 0.02 * A, c = Math.cos(tilt), n = Math.sin(tilt); hips.rotation.x = tilt + Math.sin(ph * 2) * 0.018 * A; hips.position.y = 0.36 - 0.205 * sit;
+    // Front legs hang from the chest wherever the sit has moved it
+    const sy = hips.position.y - 0.072 * c - 0.265 * n, sz = -0.17 - 0.072 * n + 0.265 * c;
+    const step = (L, a, back) => { const w = Math.sin(a), f = Math.max(0, Math.cos(a)); L.up.rotation.x = -w * 0.5 * A; L.low.rotation.x = (back ? 1 : -1) * f * (back ? 0.75 : -0.8) * A; };
+    step(FL, ph, false); step(BR, ph, true); step(FR, ph + Math.PI, false); step(BL, ph + Math.PI, true);
+    for (const L of [FL, FR]) { L.up.position.set(L.x, sy, sz); L.up.rotation.x += -0.07 * sit; }
+    for (const L of [BL, BR]) { const s = Math.sign(L.x); L.up.position.set(L.x + s * 0.03 * sit, 0.288 - 0.1 * sit, -0.17 + 0.02 * sit); L.up.rotation.x += -1.25 * sit; L.up.rotation.y = s * 0.35 * sit; L.low.rotation.x += 1.12 * sit; }
+    if (roll > 0.01) { const k = Math.sin(t * 9) * 0.22, q = Math.sin(t * 14) * 0.4; FL.up.rotation.x += roll * (-0.7 + k); FR.up.rotation.x += roll * (-0.7 - k); FL.low.rotation.x += roll * 1.3; FR.low.rotation.x += roll * 1.3; BL.up.rotation.x += roll * (0.5 + q); BR.up.rotation.x += roll * (0.4 - q * 0.3); BL.low.rotation.x += roll * 0.7; BR.low.rotation.x += roll * 0.7; }
+    const hop = bob + Math.abs(Math.sin(t * 11)) * 0.014 * j * (1 - roll); root.position.set(0, hop + roll * 0.44, 0); root.rotation.z = roll * 2.8 + Math.sin(t * 8) * 0.1 * roll;
+    tail.rotation.z = Math.sin(t * (9 + j * 12)) * (0.28 + j * 0.42); tail.rotation.x = -0.25 + sit * 0.35;
+    // Head rides on top of the neck
+    const ny = 0.272, nz = 0.35; head.position.set(0, hips.position.y + ny * c - nz * n + bob * 0.4, -0.17 + ny * n + nz * c + 0.03 * sit); head.rotation.set(0.04 - sit * 0.16 + Math.sin(t * 2.2) * 0.025 + Math.sin(ph * 2 + 0.6) * 0.035 * A, C.look + Math.sin(t * 0.8) * 0.14 * (1 - j), Math.sin(t * (j ? 4 : 1.3)) * (0.07 + j * 0.1));
+    ears.forEach((e, i) => { const k = i ? -1 : 1; e.rotation.z = k * (0.07 + Math.abs(Math.sin(ph - 0.5)) * 0.14 * A) - head.rotation.z * 0.5; e.rotation.x = Math.sin(ph * 2 - 0.8) * 0.12 * A - head.rotation.x; });
+    tongue.rotation.x = 0.8 + Math.sin(t * 9) * 0.1; tongue.scale.z = 1 + Math.sin(t * 9) * 0.06;
   } };
   C.update(0.01); return C;
 }
@@ -59,7 +116,7 @@ export function createCopper(npcs) {
       dog.sit = chat && l < 0.15 && !dog.belly ? 1 : 0; dog.joy = pet ? 1 : chat ? 0.35 : 0; dog.update(dt, chat && sp < 0.1 ? 0 : sp); W.ready = !!(g.control && chat && !g.air && !g.ride && pl.y < 0.6 && Math.hypot(k.x - pl.x, k.z - pl.z) < 2.3);
       // He never gets squashed. He's Copper. You just bump off.
       if (g.control && pl.y < 1) for (const [x, z, r] of [[k.x, k.z, 0.62], [h.x, h.z, 0.72]]) { const ex = pl.x - x, ez = pl.z - z, d = Math.hypot(ex, ez) || 1; if (d < r) { pl.x += ex / d * (r - d); pl.z += ez / d * (r - d); } }
-      S.wait -= dt; if (g.control && near < 6.5 && S.wait < 0) { S.wait = 11; bubble(mom.group, HELLO[S.i++ % HELLO.length], { who: 'Brenda', y: 1.95, t: 4.6 }); if (S.i === 1) sfx.bark(); }
+      S.wait -= dt; if (g.control && near < 6.5 && S.wait < 0) { S.wait = 11; bubble(mom.group, HELLO[S.i++ % HELLO.length], { who: 'Brenda', y: 1.95, t: 4.6, wait: true }); if (S.i === 1) sfx.bark(h); }
       // Leash: a sagging line of short segments, hand to collar
       const vis = near < 60; lead.visible = vis; if (vis) { mom.group.updateWorldMatrix(true, true); mom.bone('foreR').localToWorld(A.set(0, -0.25, 0.02)); dog.group.updateWorldMatrix(true, true); dog.root.localToWorld(Z.set(0, 0.45, 0.22)); const sag = clamp(1.9 - A.distanceTo(Z), 0.05, 0.9) * 0.42, pt = (v, u) => v.lerpVectors(A, Z, u).setY(Math.max(0.03, lerp(A.y, Z.y, u) - Math.sin(u * Math.PI) * sag)); for (let i = 0; i < N; i++) { pt(P0, i / N); pt(P1, (i + 1) / N); D.subVectors(P1, P0); const n = D.length(); Q.setFromUnitVectors(UP, D.divideScalar(n || 1)); M.compose(P0.add(P1).multiplyScalar(0.5), Q, one.set(1, n * 1.06, 1)); lead.setMatrixAt(i, M); } lead.instanceMatrix.needsUpdate = true; }
       for (const q of hearts) { if (q.t > 1.5) { q.m.visible = false; continue; } q.t += dt; const u = q.t / 1.5; q.m.position.set(q.x + Math.sin(q.t * 5 + q.z) * 0.07, 0.65 + u * 1.05, q.z); q.m.scale.setScalar(Math.sin(Math.min(1, u * 1.15) * Math.PI) * 1.5 + 0.01); q.m.rotation.y = g.camera ? Math.atan2(g.camera.position.x - q.x, g.camera.position.z - q.z) : 0; }

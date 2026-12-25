@@ -2,7 +2,7 @@
 // trusses, the long mahogany bar over black tile, red slat-back stools, walls of black-and-white photos, and the fireplace dining room through the passage.
 import * as THREE from 'three';
 import { box, cyl, cone, ico, blob, loft, xf, mesh, paint, textPlane, rr, pick, clamp, MAT, MAT_SHINY, MAT_GLOW, OCT, RECT } from './geo.js';
-import { makePerson, fancy, randomLocal } from './people.js';
+import { makePerson, fancy, randomLocal, seatY } from './people.js';
 
 const CREAM = '#eadfc6', WOOD = '#2e1e17', MAHOG = '#7a2f1f', RED = ['#8a2f22', '#7d2a1e', '#963828'], TRIM = '#f4efe4', BLK = '#17181a', CEIL = '#8b8a87', LINEN = '#fffdf8';
 const DOOR = [-6.3, -4.7], X0 = -8, X1 = 8, XD = -16.2, Z0 = -7, Z1 = 5.6, ZD = 3.6; // passage; bar room; dining room
@@ -46,7 +46,7 @@ export function makeLuckys() {
   const sign = textPlane('LUCKY’S', 0.5, { color: '#fffaf0', glow: '#ffdf9a', font: 'Futura, "Avenir Next Condensed", sans-serif', weight: 700, pad: 40 }); sign.position.set(0.42, 2.48, -6.62); scene.add(sign);
 
   // Red slat-back stools with round black seats
-  const stool = (x, z, ry) => { const q = [xf(cyl(0.21, 0.2, 0.07, 9, BLK), 0, 0.75, 0), xf(cyl(0.22, 0.22, 0.04, 9, RED[0]), 0, 0.7, 0)]; for (const a of [1, -1]) for (const b of [1, -1]) q.push(xf(box(0.04, 0.72, 0.04, pick(RED)), a * 0.18, 0.35, b * 0.17, 0, b * 0.06, -a * 0.06)); for (const y of [0.22, 0.42]) q.push(xf(box(0.36, 0.03, 0.03, RED[1]), 0, y, 0.19), xf(box(0.03, 0.03, 0.36, RED[1]), 0.2, y, 0), xf(box(0.03, 0.03, 0.36, RED[1]), -0.2, y, 0)); for (const a of [1, -1]) q.push(xf(box(0.04, 0.5, 0.04, RED[0]), a * 0.18, 0.95, -0.26, 0, -0.14)); for (const [y, h] of [[1.17, 0.14], [1, 0.06], [0.89, 0.05]]) q.push(xf(box(0.4, h, 0.035, pick(RED)), 0, y, -0.28 - (y - 0.8) * 0.12)); q.forEach((g) => S.push(xf(g, x, 0, z, ry))); circles.push([x, z, 0.3]); };
+  const swivel = new THREE.Group(), stool = (x, z, ry) => { const q = [xf(cyl(0.21, 0.2, 0.07, 9, BLK), 0, 0.75, 0), xf(cyl(0.22, 0.22, 0.04, 9, RED[0]), 0, 0.7, 0)]; for (const a of [1, -1]) for (const b of [1, -1]) q.push(xf(box(0.04, 0.72, 0.04, pick(RED)), a * 0.18, 0.35, b * 0.17, 0, b * 0.06, -a * 0.06)); for (const y of [0.22, 0.42]) q.push(xf(box(0.36, 0.03, 0.03, RED[1]), 0, y, 0.19), xf(box(0.03, 0.03, 0.36, RED[1]), 0.2, y, 0), xf(box(0.03, 0.03, 0.36, RED[1]), -0.2, y, 0)); for (const a of [1, -1]) q.push(xf(box(0.04, 0.5, 0.04, RED[0]), a * 0.18, 0.95, -0.26, 0, -0.14)); for (const [y, h] of [[1.17, 0.14], [1, 0.06], [0.89, 0.05]]) q.push(xf(box(0.4, h, 0.035, pick(RED)), 0, y, -0.28 - (y - 0.8) * 0.12)); if (x === 0) { swivel.add(mesh([...q.slice(0, 2), ...q.slice(-5)], MAT_SHINY)); swivel.position.set(x, 0, z); swivel.rotation.y = ry; scene.add(swivel); q.splice(0, 2); q.splice(-5); } q.forEach((g) => S.push(xf(g, x, 0, z, ry))); circles.push([x, z, 0.3]); };
   const stools = []; for (let x = -4.8; x < 7; x += 1.2) stools.push(+x.toFixed(1)); stools.forEach((x) => stool(x, -2.9, Math.PI));
 
   // ----- White-linen tables, red bentwood chairs -----
@@ -84,14 +84,14 @@ export function makeLuckys() {
 
   // ----- People -----
   const crowd = [], put = (p, x, z, r, pose, y = 0) => { p.pos.set(x, y, z); p.group.rotation.y = r; if (pose) p.pose(pose, 1); scene.add(p.group); crowd.push(p); return p; }, guest = () => (Math.random() < 0.45 ? fancy() : randomLocal());
-  stools.forEach((x, i) => { if (x !== 0 && i !== 2 && i !== 7) put(guest(), x, -2.9, Math.PI, 'sit', 0.3); }); seats.forEach(([x, z, r], i) => { if ([0, 1, 3, 4, 5, 9, 11, 13, 16, 18].includes(i)) put(guest(), x, z, r, 'sit', 0.05); });
+  stools.forEach((x, i) => { if (x !== 0 && i !== 2 && i !== 7) { const p = guest(); put(p, x, -2.9, Math.PI, 'stool', seatY(p, 0.785)); } }); seats.forEach(([x, z, r], i) => { if ([0, 1, 3, 4, 5, 9, 11, 13, 16, 18].includes(i)) put(guest(), x, z, r, 'sit', 0.05); });
   const staff = (o) => makePerson({ topColor: '#ffffff', under: '#ffffff', bottomColor: '#17171a', shoeColor: '#111', ...o });
   put(staff({ skin: '#e0a57c', hair: 'swoop', hairColor: '#6d6a66', tie: '#17171a', glasses: null }), 3.4, -5.3, 0.2, 'hold'); put(staff({ fem: true, skin: '#e8b48c', hair: 'bun', hairColor: '#241a17', vest: '#17171a', smile: true }), 7.45, 1.6, -Math.PI / 2, null); put(staff({ skin: '#a8714a', hair: 'fade', hairColor: '#17120f', apron: '#f4f1ea', tie: '#17171a', smile: true }), -9.2, -2.9, -0.7, 'hold'); circles.push([-9.2, -2.9, 0.4], [7.45, 1.6, 0.4]);
   const tender = staff({ skin: '#c98a5e', hair: 'swoop', hairColor: '#241a17', vest: '#17171a', tie: '#17171a', smile: true }); tender.pos.set(-3.2, 0, -5.2); scene.add(tender.group);
 
   let t = 0; const gap = (z, m) => z > DOOR[0] + m && z < DOOR[1] - m;
   const C = {
-    scene, crowd, tender, seat: { x: 0, z: -2.9, y: 0.3 }, start: { x: 4.7, z: -0.6, yaw: -Math.PI / 2 },
+    scene, crowd, tender, swivel, sound: 'bar', floor: 'wood', seat: { x: 0, z: -2.9, top: 0.785 }, start: { x: 4.7, z: -0.6, yaw: -Math.PI / 2 },
     collide(p, r) {
       for (const [x, z, q] of circles) { const dx = p.x - x, dz = p.z - z, m = q + r, d = Math.hypot(dx, dz) || 1e-3; if (d < m) { p.x = x + dx / d * m; p.z = z + dz / d * m; } }
       if (Math.abs(p.x - X0) < 0.12 + r) { if (gap(p.z, 0)) p.z = clamp(p.z, DOOR[0] + r, DOOR[1] - r); else p.x = X0 + (p.x > X0 ? 1 : -1) * (0.12 + r); }

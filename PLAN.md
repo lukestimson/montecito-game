@@ -11,7 +11,8 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Vault | Accurate, 1284 Coast Village Circle shown | You |
 | First run | Fewer tasks, polished. All others kept for iteration 2, in detail below | You |
 | Style | Angular, faceted 3D. Big heads and eyes, tapered limbs, exaggerated signs and cars | Your reference image |
-| Intro | Animated in-engine, 10–12 s, one template re-skinned for each of the three origins | You |
+| Intro | Animated in-engine, about 13 s, cut to the beat of a score written for each origin. Starts with a tap, because browsers block sound until then | You |
+| Sound | Quiet and comical. Every character has their own recorded voice; the device's built-in voices are gone | You |
 | Character | Random on every reload: Kenya / Korea / India, man or woman, with a typical name. No pick screen | You |
 | Getting hit | Vehicles and strollers flatten you completely, like paper, then you pop back up | You |
 | Dogs | Walking into one flattens the dog. You kneel and say sorry | You |
@@ -25,7 +26,8 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 
 ## Tech
 
-- Three.js + Vite. No model or audio files: everything is generated in code, so it loads fast on phones. The one image is the campaign photo in the Vault (95 KB).
+- Three.js + Vite. No 3D model files: the world is generated in code, so it loads fast on phones. The one image is the campaign photo in the Vault (95 KB).
+- Sound is small mp3 files made by our own scripts. A player only downloads their own traveler's intro, and each spoken line when it's needed.
 - Road, building footprints and shop positions come from OpenStreetMap, in real metres (`src/data/street.json`).
 - Static world merged into a few meshes; each character is one skinned mesh (one draw call).
 
@@ -53,15 +55,20 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/img/campaign.jpg` | Campaign photo for the easel, cropped to 608 × 760 |
 | `src/data/baja.json` | Traced outlines of the logos, box print and throw pattern |
 | `src/interiors.js` | Drinks, sandwich |
-| `src/voices.js` | Character voices, using the voices built into the player's device |
+| `src/voices.js` | Plays each character's recorded line (`public/voices`) from where they stand |
+| `src/linekey.js` | Names a line's recording from who says it and what they say |
+| `src/soundscape.js` | Passing cars, surf, birds, bar music, room murmur, footsteps by surface |
+| `src/audio.js` | Sound engine: volume groups, distance and left/right, loops, the intro's music clock |
+| `tools/sound/` | Scripts that compose the three intro scores and every effect (`public/snd`) |
+| `tools/voices/` | Cast descriptions and the recorder |
 | `src/homesick.js` | Comments comparing Montecito with home |
 | `src/intro.js` | Travel montage and Uber arrival |
 | `src/tasks.js` | Task sequence |
-| `src/ui.js`, `src/input.js`, `src/audio.js` | HUD, controls, synthesized sound |
+| `src/ui.js`, `src/input.js` | HUD, controls |
 
 ## Iteration 1 (this build)
 
-1. Montage (phone scan, feet boarding, window time lapse, route title, passport stamp) → blacked-out BMW X5 M Uber drop-off → camera swings in → "Saturday, 5pm – Montecito" fades.
+1. Tap to begin, then the montage on the beat (home, phone scan, feet boarding, window time lapse, route title, passport stamp) → blacked-out BMW X5 M Uber drop-off → camera swings in → "Saturday, 5pm – Montecito" fades.
 2. **Enter Lucky's** through the valet line-up: green Jaguar, G wagon, red Ferrari and friends.
 3. **Order a drink**: auto-sit at the bar, smiling bartender, margarita / martini / piña colada, shaker, cut to leaving.
 4. **Help the kid**: pick up his dropped ice cream, pat him on the head, he smiles and runs off.
@@ -76,6 +83,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 13. Places to wander into: Homer (1129) and the 1284 entry patio with its tiled fountain.
 14. Occasional thoughts and comments about Montecito versus Nairobi, Seoul or Mumbai, including place-specific ones.
 15. Mute and first-person buttons, top right.
+16. Sound: one score per traveler (Nairobi: benga guitar and nyatiti lyre. Seoul: gayageum, janggu drum and a modern beat. Mumbai: sitar, bansuri and tabla), scene effects, recorded voices for every line, footsteps by surface, passing traffic, the road crew, bar jazz and murmur, Vault guitar.
 
 ## Iteration 2 (every remaining task, in walking order from Lucky's)
 
@@ -98,6 +106,16 @@ Task positions follow the real street, east to west. Each run picks a random set
 
 **Polish list:** real clips as optional intro shots, Montecito Fire truck cameo, night falling as you walk west, final photo-card ending with your hat and stats.
 
+## Changing what someone says
+
+Every spoken line has its own recording, so a new or edited line stays silent (bubble only) until it's recorded:
+
+1. Edit the line in `src/`. New characters also need a description in `tools/voices/cast.json`.
+2. `node tools/voices/lines.mjs` collects the lines.
+3. `python tools/voices/record.py <work folder>` records only what's missing. It needs a Mac with Apple silicon and Qwen3-TTS (about 7 GB, once).
+
 ## Credits
+
+Voices made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) from written descriptions of each character. No real person's voice is copied.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.

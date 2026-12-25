@@ -92,11 +92,26 @@ export function makeMarket() {
   put({ fem: true, skin: '#e8b48c', hair: 'long', hairColor: '#e6c77f', topColor: '#cbbf9f', bottom: 'wide', bottomColor: '#f4f1ea', glasses: '#26211f', shoeColor: '#c9a86c' }, 3.55, -2.6, Math.PI / 2, 'think'); put({ skin: '#dca47a', hair: 'swoop', hairColor: '#c9c4bc', topColor: '#a9c3d6', vest: '#2f3e55', bottomColor: '#e9e1cf', shoeColor: '#7a4526', w: 1.05 }, -0.95, -4, -Math.PI / 2, 'phone');
   put({ fem: true, hair: 'pony', hairColor: '#8a5a34', topColor: '#e8789a', sleeves: 'none', bottomColor: '#2b2d3a' }, -1.4, 9.4, Math.PI, 'sit', 0.02);
 
-  const C = { scene, crowd, clerk, hero, props, spot: { x: 0.35, z: 1.5 },
+  const C = { scene, sound: 'market', crowd, clerk, hero, props, spot: { x: 0.35, z: 1.5 },
     collide(p, r) { for (const [x0, z0, x1, z1] of hits) { const nx = clamp(p.x, x0, x1), nz = clamp(p.z, z0, z1), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-4) { p.x = nx + dx / d * r; p.z = nz + dz / d * r; } else { const e = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], i = e.indexOf(Math.min(...e)); if (i === 0) p.x = x0 - r; else if (i === 1) p.x = x1 + r; else if (i === 2) p.z = z0 - r; else p.z = z1 + r; } } p.x = clamp(p.x, X0 + 1, X1 - 0.8); p.z = clamp(p.z, Z0 + 1.1, Z1 - 0.3); },
     blocked: (x, z) => x < X0 + 0.3 || x > X1 - 0.3 || z < Z0 + 0.3 || z > 9.6, update(dt) { for (const p of crowd) p.update(dt, 0); } };
   return C;
 }
 
-// The paper bag you carry out
-export function makeTote() { const g = new THREE.Group(); g.add(mesh([xf(box(0.26, 0.3, 0.13, '#f4efe2', 0.03), 0, -0.24, 0), xf(box(0.02, 0.12, 0.01, WALNUT), 0.07, -0.05, 0), xf(box(0.02, 0.12, 0.01, WALNUT), -0.07, -0.05, 0), ...[0, 1, 2, 3].map((i) => xf(cone(0.05, 0.12, 4, '#f7c8d0'), -0.09 + i * 0.06, -0.07, 0, i, 0.2))])); for (const s of [1, -1]) { const t = textPlane('HONOR\nMARKET', 0.13, { color: '#2b2a28', font: FUT, weight: 700, pad: 6 }); t.position.set(0, -0.24, s * 0.067); t.rotation.y = s > 0 ? 0 : Math.PI; g.add(t); } return g; }
+// The paper bag you carry out: open at the top, folded sides, twisted paper handles. The origin is where the hand grips.
+// put(item) stands something inside with its top showing; open(k) unfolds it from flat; grip(k) brings the handles together.
+export function makeTote() {
+  const g = new THREE.Group(), body = new THREE.Group(), W = 0.36, H = 0.36, D = 0.23, DROP = 0.17, KRAFT = '#f3ecdc', IN = '#d9ceb6'; g.add(body); body.position.y = -DROP - H;
+  const v = [], quad = (a, b, c, d, col) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); v.push(paint(q, col, 0.025)); }, w = W / 2, d = D / 2, T = 0.004, F = 0.012; // F: the mouth opens slightly wider than the base
+  const wall = (pts, col, inCol) => { for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]]; quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[2], H, b[3]], [a[2], H, a[3]], col); const n = (x, z) => [x * (1 - T / w), z * (1 - T / d)], A = n(a[0], a[1]), B = n(b[0], b[1]), C = n(b[2], b[3]), E = n(a[2], a[3]); quad([B[0], 0.004, B[1]], [A[0], 0.004, A[1]], [E[0], H, E[1]], [C[0], H, C[1]], inCol); quad([a[2], H, a[3]], [b[2], H, b[3]], [C[0], H, C[1]], [E[0], H, E[1]], '#fffaf0'); } };
+  // Front, side with its inward crease, back, other side
+  wall([[-w, d, -w - F, d + F], [w, d, w + F, d + F], [w - 0.004, 0, w - 0.03, 0], [w, -d, w + F, -d - F], [-w, -d, -w - F, -d - F], [-w + 0.004, 0, -w + 0.03, 0], [-w, d, -w - F, d + F]], KRAFT, IN); quad([-w, 0.002, -d], [-w, 0.002, d], [w, 0.002, d], [w, 0.002, -d], IN); quad([-w, 0, d], [-w, 0, -d], [w, 0, -d], [w, 0, d], KRAFT);
+  for (const s of [1, -1]) v.push(xf(box(W * 0.62, 0.035, 0.003, '#e4d9c2', 0.02), 0, H - 0.03, s * (d + F - 0.001), 0, s * 0.03)); body.add(mesh(v));
+  for (const s of [1, -1]) { const t = textPlane('HONOR\nMARKET', 0.15, { color: '#2b2a28', font: FUT, weight: 700, pad: 6 }); t.position.set(0, H * 0.46, s * (d + 0.0095)); t.rotation.set(s > 0 ? 0.033 : -0.033, s > 0 ? 0 : Math.PI, 0); body.add(t); }
+  const loop = () => { const h = [], n = 7, p = (i) => { const a = Math.PI * i / n; return [-Math.cos(a) * 0.075, Math.sin(a) ** 0.7 * DROP]; }; for (let i = 0; i < n; i++) { const a = p(i), b = p(i + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]); h.push(xf(cyl(0.0065, 0.0065, l + 0.006, 5, '#b98a5a', 0.08), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0, 0, 0, Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2)); } return mesh(h); };
+  const hands = [1, -1].map((s) => { const l = loop(); l.position.set(0, H - 0.005, s * (d + F)); body.add(l); return [s, l]; });
+  g.grip = (k) => { for (const [s, l] of hands) l.rotation.x = -s * k * Math.atan2(d + F, DROP); }; g.open = (k) => { body.scale.set(1, 1, 0.06 + 0.94 * k); }; g.H = DROP + H; g.floor = -DROP - H;
+  // Stand it on the bag's base, turned to fit, and lift it on a bed of folded tissue until its top clears the rim
+  g.fit = (o, rot, s) => { o.rotation.set(...rot); o.scale.setScalar(s); o.position.set(0, 0, 0); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); return { x: -c.x, z: -c.z, y: Math.max(0.012, H + 0.105 - (b.max.y - b.min.y)) - b.min.y }; };
+  g.put = (o, at) => { body.add(o); o.position.set(at.x, at.y, at.z); }; g.body = body; g.grip(0); return g;
+}

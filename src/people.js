@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { box, blob, loft, xf, paint, merge, mesh, cyl, cone, ico, MAT, HEX, OCT, RECT, lerp, clamp, pick, rr } from './geo.js';
 
-const B = { root: 0, hips: 1, spine: 2, head: 3, armL: 4, foreL: 5, armR: 6, foreR: 7, legL: 8, shinL: 9, legR: 10, shinR: 11, eyes: 12 };
+const B = { root: 0, hips: 1, spine: 2, head: 3, armL: 4, foreL: 5, armR: 6, foreR: 7, legL: 8, shinL: 9, legR: 10, shinR: 11, eyes: 12 }, CLOTH = 99; // CLOTH: hangs from the hips but follows the thighs, so it folds over the lap when sitting
 const FACE = [[-0.66, 1], [0.66, 1], [1, 0.45], [0.96, -0.4], [0.5, -1], [-0.5, -1], [-0.96, -0.4], [-1, 0.45]];
 const disc = (r, n, c) => paint(new THREE.CircleGeometry(r, n), c, 0);
 
@@ -59,7 +59,7 @@ export function makePerson(o = {}) {
   if (o.vest) add(B.spine, loft([{ y: 0.88, x: hi * 1.09, z: 0.12 * w }, { y: 1.02, x: wa * 1.13, z: 0.108 * w }, { y: 1.18, x: ch * 1.07, z: 0.128 * w }, { y: 1.315, x: sh * 0.92, z: 0.095 }], o.vest));
   if (o.vest && o.top !== 'plain') add(B.spine, xf(box(0.05, 0.36, 0.01, top), 0, 1.12, 0.132 * w));
   if (o.scarf) { add(B.spine, loft([{ y: 1.3, x: 0.13, z: 0.115 }, { y: 1.4, x: 0.095, z: 0.09 }], o.scarf, OCT, 0.16)); add(B.spine, xf(box(0.09, 0.34, 0.03, o.scarf, 0.18), 0.06, 1.16, 0.135 * w, 0, 0.02, 0.05)); }
-  if (o.shuka) { const q = shuka(o.shuka, { sh, ch, wa, hi, w }); add(B.spine, q.top); add(B.hips, q.skirt); for (const g of q.trim) add(B.spine, g); for (const [y, c] of [[0.868, '#f4f1ea'], [0.884, '#c2342f'], [0.9, '#2f7a43'], [0.916, '#17171a']]) add(B.foreR, loft([{ y, x: 0.047, z: 0.05, ox: -(sh + 0.028) }, { y: y + 0.015, x: 0.047, z: 0.05, ox: -(sh + 0.028) }], c, HEX, 0.03)); }
+  if (o.shuka) { const q = shuka(o.shuka, { sh, ch, wa, hi, w }); add(B.spine, q.top); add(CLOTH, q.skirt); for (const g of q.trim) add(B.spine, g); for (const [y, c] of [[0.868, '#f4f1ea'], [0.884, '#c2342f'], [0.9, '#2f7a43'], [0.916, '#17171a']]) add(B.foreR, loft([{ y, x: 0.047, z: 0.05, ox: -(sh + 0.028) }, { y: y + 0.015, x: 0.047, z: 0.05, ox: -(sh + 0.028) }], c, HEX, 0.03)); }
   if (o.sash) add(B.spine, xf(box(0.11, 0.56, 0.262 * w, o.sash, 0.1), 0.01, 1.12, 0, 0, 0, 0.52));
   if (o.apron) add(B.spine, xf(box(0.26 * w, 0.5, 0.02, o.apron), 0, 0.95, 0.125 * w + belly));
   if (o.mm) { const z = 0.12 * w + belly * 0.9; for (const [x, c] of [[-0.055, 'M'], [0.055, 'M']]) for (const [dx, r] of [[-0.03, 0], [-0.012, 0.5], [0.012, -0.5], [0.03, 0]]) add(B.spine, xf(box(0.013, 0.085, 0.01, '#fff', 0), x + dx, 1.17, z, 0, 0, r)); }
@@ -87,10 +87,10 @@ export function makePerson(o = {}) {
     add(sb, loft([{ y: 0.025, x: 0.052, z: 0.13, ox: lx, oz: 0.05 }, { y: 0.07, x: 0.05, z: 0.122, ox: lx, oz: 0.045 }, { y: 0.115, x: 0.036, z: 0.062, ox: lx, oz: 0.0 }], shoe, HEX));
     add(sb, loft([{ y: 0, x: 0.055, z: 0.136, ox: lx, oz: 0.05 }, { y: 0.028, x: 0.055, z: 0.136, ox: lx, oz: 0.05 }], o.sole || '#26211f', HEX, 0));
   }
-  if (o.bottom === 'skirt') add(B.hips, loft([{ y: 0.58, x: hi * 1.35, z: 0.17 }, { y: 0.92, x: hi * 1.04, z: 0.115 * w }], bot, OCT, 0.08));
-  if (o.bottom === 'dress') add(B.hips, loft([{ y: 0.42, x: hi * 1.45, z: 0.19 }, { y: 0.92, x: hi * 1.04, z: 0.115 * w }], bot, OCT, 0.08));
-  if (o.kurta) add(B.hips, loft([{ y: 0.52, x: hi * 1.2, z: 0.135 }, { y: 0.92, x: hi * 1.05, z: 0.115 * w }], top, OCT, 0.05));
-  if (o.coat) add(B.hips, loft([{ y: 0.42, x: hi * 1.3, z: 0.15 }, { y: 0.92, x: hi * 1.12, z: 0.125 * w }], top, OCT, 0.05));
+  if (o.bottom === 'skirt') add(CLOTH, loft([{ y: 0.58, x: hi * 1.35, z: 0.17 }, { y: 0.92, x: hi * 1.04, z: 0.115 * w }], bot, OCT, 0.08));
+  if (o.bottom === 'dress') add(CLOTH, loft([{ y: 0.42, x: hi * 1.45, z: 0.19 }, { y: 0.92, x: hi * 1.04, z: 0.115 * w }], bot, OCT, 0.08));
+  if (o.kurta) add(CLOTH, loft([{ y: 0.52, x: hi * 1.2, z: 0.135 }, { y: 0.92, x: hi * 1.05, z: 0.115 * w }], top, OCT, 0.05));
+  if (o.coat) add(CLOTH, loft([{ y: 0.42, x: hi * 1.3, z: 0.15 }, { y: 0.92, x: hi * 1.12, z: 0.125 * w }], top, OCT, 0.05));
 
   // Head: big, angular, flat face plane
   add(B.head, loft([{ y: 1.395, x: 0.07, z: 0.078, oz: 0.046 }, { y: 1.455, x: fem ? 0.118 : 0.128, z: 0.13, oz: 0.008 }, { y: 1.56, x: 0.152, z: 0.142 }, { y: 1.67, x: 0.15, z: 0.142 }, { y: 1.77, x: 0.105, z: 0.105, oz: -0.01 }], skin, FACE, 0.045));
@@ -145,7 +145,7 @@ export function makePerson(o = {}) {
   // Assemble one skinned mesh
   const g = merge(parts.map((p) => p[1].clone()));
   const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); let k = 0;
-  for (const [b, q] of parts) for (let i = 0; i < q.attributes.position.count; i++, k++) { si[k * 4] = b; sw[k * 4] = 1; }
+  for (const [b, q] of parts) for (let i = 0; i < q.attributes.position.count; i++, k++) { if (b !== CLOTH) { si[k * 4] = b; sw[k * 4] = 1; continue; } const v = clamp((0.87 - q.attributes.position.getY(i)) / 0.16, 0, 1); si[k * 4] = B.hips; sw[k * 4] = 1 - v; si[k * 4 + 1] = q.attributes.position.getX(i) > 0 ? B.legL : B.legR; sw[k * 4 + 1] = v; }
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   const pos = [[0, 0, 0], [0, 0.86, 0], [0, 0.9, 0], [0, 1.4, 0], [sh + 0.02, 1.3, 0], [sh + 0.028, 1.065, 0], [-sh - 0.02, 1.3, 0], [-sh - 0.028, 1.065, 0], [hi * 0.54, 0.84, 0], [hi * 0.54, 0.465, 0], [-hi * 0.54, 0.84, 0], [-hi * 0.54, 0.465, 0], [0, 1.575, 0]];
   const par = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 3];
@@ -161,6 +161,7 @@ export function makePerson(o = {}) {
 const REST = { spine: [0, 0, 0], head: [0, 0, 0], armL: [0, 0, 0.1], armR: [0, 0, -0.1], foreL: [-0.18, 0, 0], foreR: [-0.18, 0, 0], legL: [0, 0, 0], legR: [0, 0, 0], shinL: [0, 0, 0], shinR: [0, 0, 0] };
 export const POSES = {
   sit: { legL: [-1.5, 0, 0.12], legR: [-1.5, 0, -0.12], shinL: [1.45, 0, 0], shinR: [1.45, 0, 0], armL: [-0.55, 0, 0.12], armR: [-0.55, 0, -0.12], foreL: [-1, 0, 0], foreR: [-1, 0, 0], y: -0.38 },
+  stool: { legL: [-1.38, 0, 0.1], legR: [-1.38, 0, -0.1], shinL: [1.26, 0, 0], shinR: [1.26, 0, 0], armL: [-0.86, 0, 0.06], armR: [-0.86, 0, -0.06], foreL: [-0.74, 0, -0.12], foreR: [-0.74, 0, 0.12], y: -0.38 },
   lounge: { spine: [0.16, 0, 0], head: [-0.06, 0, 0], legL: [-1.36, 0, 0.34], legR: [-1.36, 0, -0.34], shinL: [1.3, 0, -0.1], shinR: [1.3, 0, 0.1], armL: [-0.52, 0, 0.3], armR: [-0.52, 0, -0.3], foreL: [-0.85, 0, -0.35], foreR: [-0.85, 0, 0.35], y: -0.4 },
   loungewave: { spine: [0.02, 0, 0], legL: [-1.36, 0, 0.34], legR: [-1.36, 0, -0.34], shinL: [1.3, 0, -0.1], shinR: [1.3, 0, 0.1], armL: [-0.52, 0, 0.3], armR: [0, 0, -2.3], foreL: [-0.85, 0, -0.35], foreR: [0, 0, 0.3], y: -0.4 },
   loungegive: { spine: [0.1, 0, 0], legL: [-1.36, 0, 0.34], legR: [-1.36, 0, -0.34], shinL: [1.3, 0, -0.1], shinR: [1.3, 0, 0.1], armL: [-0.52, 0, 0.3], armR: [-1.05, 0, 0.1], foreL: [-0.85, 0, -0.35], foreR: [-0.35, 0, 0.1], y: -0.4 },
@@ -187,6 +188,9 @@ export const POSES = {
   think: { armR: [-0.7, 0, 0.35], foreR: [-2.1, 0, 0], head: [-0.12, 0.2, 0.08] },
 };
 
+const PALM = new THREE.Vector3(0, -0.29, 0.012), [_t, _u, _p, _e, _v, _f] = Array.from({ length: 6 }, () => new THREE.Vector3()), [_qa, _qi, _qf] = Array.from({ length: 3 }, () => new THREE.Quaternion());
+// How high to lift someone so their thighs rest on a seat whose top is at y
+export const seatY = (p, y) => y - 0.388 * (p.o.h || 1);
 export class Person {
   constructor(group, flat, m, bones, o) { Object.assign(this, { group, flat, mesh: m, bones, o }); this.ph = Math.random() * 6; this.blink = Math.random() * 4; this.poseName = null; this.speed = 0; this.t = Math.random() * 9; this.amp = 0; this.hipY = bones[1].position.y; }
   get pos() { return this.group.position; }
@@ -194,6 +198,7 @@ export class Person {
   pose(name, snap) { this.poseName = name; if (snap) for (let i = 0; i < 40; i++) this.update(0.05, 0); return this; }
   update(dt, speed = 0) {
     this.t += dt; this.speed = speed; this.ph += dt * (2.2 + speed * 1.75) * (speed > 0.05 ? 1 : 0);
+    if (this.onStep) { const n = Math.floor((this.ph - 1.75) / Math.PI); if (n !== this.foot) { if (this.foot !== undefined && speed > 0.4) this.onStep(speed); this.foot = n; } } // a foot lands each half cycle
     this.amp = lerp(this.amp, speed > 0.05 ? clamp(0.35 + speed * 0.11, 0, 1) : 0, Math.min(1, dt * 10));
     const A = this.amp, s = Math.sin(this.ph), c = Math.cos(this.ph), P = this.poseName ? POSES[this.poseName] : null, run = clamp((speed - 3) / 3, 0, 1);
     const w = {
@@ -201,16 +206,28 @@ export class Person {
       armL: [s * 0.75 * A, 0, 0.1], armR: [-s * 0.75 * A, 0, -0.1], foreL: [-0.18 - A * (0.25 + run * 1), 0, 0], foreR: [-0.18 - A * (0.25 + run * 1), 0, 0],
       legL: [-s * 0.72 * A, 0, 0], legR: [s * 0.72 * A, 0, 0], shinL: [Math.max(0, c) * 1.05 * A + 0.04, 0, 0], shinR: [Math.max(0, -c) * 1.05 * A + 0.04, 0, 0],
     };
+    if (this.carry && !P) { w.armR = [-s * 0.3 * A, 0, -0.2]; w.foreR = [-0.06, 0, 0.1]; } // bag in hand: arm hangs, barely swings
     const k = Math.min(1, dt * 14);
     for (const n in REST) { const b = this.bone(n), t = (P && P[n]) || w[n]; b.rotation.x = lerp(b.rotation.x, t[0], k); b.rotation.y = lerp(b.rotation.y, t[1], k); b.rotation.z = lerp(b.rotation.z, t[2], k); }
     const h = this.bone('hips'); h.position.y = lerp(h.position.y, this.hipY + (P && P.y ? P.y : -Math.abs(s) * 0.035 * A + Math.sin(this.t * 2) * 0.004), k);
     if (['wave', 'sitwave', 'loungewave'].includes(this.poseName)) this.bone('foreR').rotation.z = 0.3 + Math.sin(this.t * 11) * 0.45;
     if (this.poseName === 'petdog') { this.bone('armR').rotation.x = -1.02 + Math.sin(this.t * 10) * 0.13; this.bone('armR').rotation.z = 0.16 + Math.sin(this.t * 5) * 0.12; }
     if (this.poseName === 'pat') this.bone('armR').rotation.x = -1.42 + Math.sin(this.t * 9) * 0.14;
-    if (this.poseName === 'shake') { const q = Math.sin(this.t * 26) * 0.28; this.bone('foreL').rotation.x = -1.2 + q; this.bone('foreR').rotation.x = -1.2 + q; }
+    if (this.poseName === 'shake' && !this.reach) { const q = Math.sin(this.t * 26) * 0.28; this.bone('foreL').rotation.x = -1.2 + q; this.bone('foreR').rotation.x = -1.2 + q; }
     if (this.poseName === 'rage') { const q = Math.sin(this.t * 15) * 0.4; this.bone('foreL').rotation.x = -0.7 + q; this.bone('foreR').rotation.x = -0.7 - q; this.bone('head').rotation.y = Math.sin(this.t * 9) * 0.14; }
+    if (this.reach) for (const q of ['L', 'R']) if (this.reach[q]) this.grab(q, this.reach[q]);
     this.blink -= dt; if (this.blink < 0) this.blink = 1.5 + Math.random() * 3.5; this.bone('eyes').scale.y = this.blink < 0.12 ? 0.12 : 1;
+    this.after?.(dt);
   }
+  // Put a palm on a point in the world: shoulder, elbow and wrist worked out as a two-bone reach, elbow dropping down and out
+  grab(q, target, w = 1) {
+    const arm = this.bone('arm' + q), fore = this.bone('fore' + q), sp = this.bone('spine'), side = q === 'L' ? 1 : -1; sp.updateWorldMatrix(true, false);
+    const S = arm.position, T = sp.worldToLocal(_t.copy(target)), up = fore.position, a = up.length(), b = PALM.length(), u = _u.copy(T).sub(S), d = clamp(u.length(), 0.08, a + b - 0.004); u.normalize();
+    const c = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), pole = _p.set(side * 0.55, -0.8, -0.35); pole.addScaledVector(u, -pole.dot(u)).normalize();
+    const e = _e.copy(u).multiplyScalar(c).addScaledVector(pole, Math.sqrt(1 - c * c)), qa = _qa.setFromUnitVectors(_v.copy(up).normalize(), e), f = _f.copy(u).multiplyScalar(d).addScaledVector(e, -a).normalize().applyQuaternion(_qi.copy(qa).invert());
+    arm.quaternion.slerp(qa, w); fore.quaternion.slerp(_qf.setFromUnitVectors(_v.copy(PALM).normalize(), f), w);
+  }
+  palm(q, out = new THREE.Vector3()) { return this.bone('fore' + q).localToWorld(out.copy(PALM)); }
   setCap(c) { this.cap?.removeFromParent(); const m = c.isObject3D ? c : new THREE.Mesh(c, MAT); m.castShadow = true; m.position.y = 0.29; this.bone('head').add(m); this.cap = m; return m; }
 }
 

@@ -98,7 +98,7 @@ export function createRoadwork(g) {
   const goal = (yaw, r, y, dur) => ({ from: { ...tip }, to: { yaw, r, y }, dur, t: 0 });
   function nextDig() { const c = order[S.n] || { d: rr(-HV + 1.5, HV - 1.5), u: rr(-HU + 1.5, HU - 1.5), dirt: true }; S.cell = c; const p = polar(c.d, c.u); S.steps = [goal(p.yaw, p.r, 4.5, 0.75), goal(p.yaw, p.r, c.dirt ? -DEEP + 1.5 : 1.35, 0.32), goal(p.yaw, p.r * 0.94, 7.2, 0.6), goal(truckP.yaw, truckP.r, 0, 0.75), goal(truckP.yaw, truckP.r, 0, 0.3)]; S.si = 0; S.dig = true; }
   function arrive(i) {
-    const c = S.cell, near = S.dist < 60; if (i === 1) { poof(c.d, c.dirt ? -1.6 : 0.3, c.u, 8, c.dirt ? 0.7 : 1); if (near) sfx.crunch(); if (!c.dirt) { DIG.uniforms.uDug.value[c.n] = 1; soil.setMatrixAt(c.n, M.makeScale(0, 0, 0)); soil.instanceMatrix.needsUpdate = true; S.carry = slabs[c.n]; S.carry.visible = true; S.n++; if (S.n === 9) spurt.visible = true; } }
+    const c = S.cell, near = S.dist < 60; if (i === 1) { poof(c.d, c.dirt ? -1.6 : 0.3, c.u, 8, c.dirt ? 0.7 : 1); if (near) sfx.crunch(W(c.d, c.u)); if (!c.dirt) { DIG.uniforms.uDug.value[c.n] = 1; soil.setMatrixAt(c.n, M.makeScale(0, 0, 0)); soil.instanceMatrix.needsUpdate = true; S.carry = slabs[c.n]; S.carry.visible = true; S.n++; if (S.n === 9) spurt.visible = true; } }
     if (i === 4 && S.carry) { S.carry.position.set(DU.d + rr(-0.12, 0.12), 1.95 + (S.stack = (S.stack ?? -1) + 1) * 0.44, DU.u - 0.9 + rr(-0.2, 0.2)); S.carry.rotation.set(0, Math.PI / 2 + rr(-0.14, 0.14), 0); S.carry = null; dump.userData.dip = 1; poof(DU.d, 2.4 + S.stack * 0.44, DU.u - 0.9, 3, 0.6); if (near) sfx.thud(); }
   }
   function digging(dt) {
@@ -130,7 +130,7 @@ export function createRoadwork(g) {
     if (!S.on) { site.visible = false; if (g.control && g.outside && !g.world && !g.shotFn && !g.flat && !g.sorry && !g.air && Math.abs(ps - DIG.s) < TRIG && Math.abs(l.d) < 26) pullUp(); return; }
     site.visible = g.outside && !g.world && (S.busy || S.dist < 170); if (!site.visible) return;
     const on = Math.sin(S.t * 9) > 0; blink[0].visible = on; blink[1].visible = !on; beacon.visible = beacon2.visible = Math.sin(S.t * 14) > -0.3; msgs[0].visible = S.t % 5 < 2.5; msgs[1].visible = !msgs[0].visible;
-    if (S.dropT >= 0) { S.dropT += dt; drops.forEach((o, i) => { const t = S.dropT - i * 0.13, h = t < 0 ? 14 : t < 0.32 ? 14 * (1 - (t / 0.32) ** 2) : Math.abs(Math.sin((t - 0.32) * 11)) * Math.exp(-(t - 0.32) * 6) * 0.7; o.position.y = h; if (t >= 0.32 && !o.userData.hit) { o.userData.hit = 1; sfx.thud(); poof(o.position.x, 0.2, o.position.z, 2, 0.7); } }); if (S.dropT > 3) { S.dropT = -1; drops.forEach((o) => { o.position.y = 0; }); } }
+    if (S.dropT >= 0) { S.dropT += dt; drops.forEach((o, i) => { const t = S.dropT - i * 0.13, h = t < 0 ? 14 : t < 0.32 ? 14 * (1 - (t / 0.32) ** 2) : Math.abs(Math.sin((t - 0.32) * 11)) * Math.exp(-(t - 0.32) * 6) * 0.7; o.position.y = h; if (t >= 0.32 && !o.userData.hit) { o.userData.hit = 1; sfx.thud(W(o.position.x, o.position.z)); poof(o.position.x, 0.2, o.position.z, 2, 0.7); } }); if (S.dropT > 3) { S.dropT = -1; drops.forEach((o) => { o.position.y = 0; }); } }
     if (S.go) digging(dt); else { tip.y = 8 + Math.sin(S.t * 3) * 0.15 * S.roll; } ex.reach(tip.yaw, tip.r, tip.y);
     const dip = dump.userData.dip = Math.max(0, (dump.userData.dip || 0) - dt * 3); dump.position.y = -Math.sin(dip * Math.PI) * 0.12; if (spurt.visible) spurt.scale.set(1, 0.85 + Math.sin(S.t * 17) * 0.18, 1);
     puffs.forEach((q, i) => { q.t += dt; const k = clamp(q.t / 1.1, 0, 1), s = q.t > 1.1 || q.t < 0 ? 0 : Math.sin(k * Math.PI) * q.s; q.x += q.vx * dt; q.z += q.vz * dt; dust.setMatrixAt(i, M.compose(V.set(q.x, q.y + k * 1.4, q.z), Q, SV.setScalar(s))); }); dust.instanceMatrix.needsUpdate = true;
@@ -139,8 +139,8 @@ export function createRoadwork(g) {
       const v = Math.sin(S.t * 90) * 0.035; jackh.position.y = v; P.jack.pos.y = v * 0.7; P.jack.bone('head').rotation.z = v * 2.5; P.lean1.bone('head').rotation.x = 0.12; P.ray.bone('head').rotation.y = Math.sin(S.t * 0.9) * 0.5;
     }
     if (S.busy || !g.control) return;
-    S.drillT -= dt; if (S.drillT < 0 && S.dist < 34) { S.drillT = rr(1.6, 3); sfx.drill(0.9); } S.honkT -= dt; if (S.honkT < 0 && S.dist < 50) { S.honkT = rr(6, 11); sfx.honk(); }
-    S.talkT -= dt; if (S.talkT < 0 && Math.hypot(l.u - EAST, l.d) < 24) { const [k, t] = LINES[S.line++ % LINES.length]; S.talkT = Math.max(3.7, spokenTime(t) + 0.5); say(k, t); }
+    S.drillT -= dt; if (S.drillT < 0 && S.dist < 34) { S.drillT = rr(4, 8); sfx.drill(W(P.jack.home.d, P.jack.home.u)); } S.honkT -= dt; if (S.honkT < 0 && S.dist < 50) { S.honkT = rr(9, 17); sfx.honk(W(rr(-3, 3), EAST + 9)); }
+    S.talkT -= dt; if (S.talkT < 0 && Math.hypot(l.u - EAST, l.d) < 24) { const [k, t] = LINES[S.line++ % LINES.length]; S.talkT = Math.max(3.7, spokenTime(t, NAMES[k]) + 0.5); say(k, t); }
     if (p.y < -1.4 && !S.fell) { S.fell = true; ui.alert('YOU FELL IN THE FREEWAY'); say('ray', 'Hey! You’re standing in the fast lane!'); S.talkT = 4; } else if (p.y > -0.1) S.fell = false;
   }
   return { update, state: S, W, spot: (d, u) => { const v = W(d, u); return { x: v.x, z: v.z }; }, east: EAST };

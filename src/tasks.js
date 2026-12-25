@@ -8,7 +8,7 @@ import { makeLuckys } from './luckysbar.js';
 import { makeDrink, makeSandwich } from './interiors.js';
 import { makeVault } from './vault.js';
 import { SHOP } from './config.js';
-import { makePerson } from './people.js';
+import { makePerson, seatY } from './people.js';
 import { makeCar } from './cars.js';
 import { makeMarket, makeTote, dogStatue, fancyBook, miniPorsche } from './market.js';
 import { makeKid, makeCone } from './kid.js';
@@ -35,7 +35,7 @@ async function skip(g) {
   while (g.roadwork.state.busy) await pause(120);
   const inside = !!g.world || (!g.control && !g.flat && !g.sorry && !g.petting); if (inside) await base.fade(true, 260);
   g.shotFn = g.reachR = null; g.timers = []; base.cancelChoice(); base.say('', '', 1); base.bars(false); g.setObjective(null); hush(); clearBubbles(); for (const f of g.temp.splice(0)) f();
-  const pl = g.player; if (!g.flat && !g.sorry && !g.petting) pl.pose(null); pl.group.visible = true; pl.group.scale.setScalar(1); g.street.vaultDoor.rotation.y = 0; g.street.honor.door.rotation.y = g.street.honor.ry; for (const e of [...g.npcs.list]) if (e.cameo === 'gene') g.npcs.remove(e);
+  const pl = g.player; if (!g.flat && !g.sorry && !g.petting) pl.pose(null); pl.reach = null; pl.group.visible = true; pl.group.scale.setScalar(1); g.street.vaultDoor.rotation.y = 0; g.street.honor.door.rotation.y = g.street.honor.ry; for (const e of [...g.npcs.list]) if (e.cameo === 'gene') g.npcs.remove(e);
   if (inside) s.out?.(g); if (!g.flat && !g.sorry && !g.petting) g.control = !s.stay; g.snap = true; await x; if (inside && !s.stay) base.fade(false); busy = false; s.done();
 }
 // Play one step until it finishes or gets skipped
@@ -44,33 +44,39 @@ const play = (g, s) => new Promise((done) => { step = { ...s, done }; const G = 
 // ---------- Uber drop-off, then the camera swings in behind you ----------
 export async function dropOff(g) {
   const { street, player, camera } = g, st = street.places.uberStop, start = street.places.playerStart;
-  const uber = makeCar('x5m', '#131417'); g.scene.add(uber.group);
+  const uber = makeCar('x5m', '#131417'), motor = { g: uber.group, v: 11 }; g.scene.add(uber.group); g.motors.push(motor); let braked = false;
   // Uber decals: windshield corner and both rear side windows
   const decal = (h, x, y, z, rx, ry) => { const q = g.textPlane('Uber', h, { color: '#fff', bg: '#000', border: '#fff', font: 'Barlow Condensed, sans-serif', pad: 34 }); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); uber.group.add(q); };
   decal(0.36, -0.42, 1.4, 0.95, -0.977, 0); decal(0.34, 0.42, 1.52, -2.2, -0.35, Math.PI); for (const s of [1, -1]) decal(0.36, s * 0.965, 1.4, -1.05, 0, s * Math.PI / 2);
   const door = mesh([xf(box(0.06, 0.68, 0.98, '#131417'), 0, 0, -0.48), xf(box(0.04, 0.44, 0.8, '#0c0f12'), 0, 0.55, -0.44)], MAT_SHINY); door.position.set(-1.03, 0.82, 0.1); uber.group.add(door);
   uber.group.rotation.y = Math.PI / 2; player.group.visible = false; const x0 = st.x - 46; ui.bars(true); ui.fade(false, 100);
   const rd = (x) => { const s = street.near(x); return street.road.at(s, laneD(s, 2.4)); }; let sp = 0;
-  await g.shot(2.5, (k, t, dt) => { const e = 1 - (1 - k) ** 2.2, x = lerp(x0, st.x, e), q = rd(x); uber.roll((x - uber.group.position.x) || 0); uber.group.position.set(x, 0, q.z); uber.group.rotation.y = Math.atan2(-q.tx, -q.tz); uber.inner.rotation.x = k > 0.8 ? Math.sin((k - 0.8) * 15) * 0.02 : 0; camera.fov = 46; camera.position.set(st.x + 7.5 - k * 1.5, 0.75 + k * 0.7, st.z + 3 + k * 2.6); camera.lookAt(uber.group.position.x + 1, 1 + k * 0.3, uber.group.position.z); camera.rotation.z += Math.sin(t * 2) * 0.004; });
-  sfx.door(); const ux = uber.group.position.x, uz = uber.group.position.z; player.pos.set(ux - 0.6, 0, uz + 1.1); player.group.rotation.y = 0;
+  await g.shot(2.5, (k, t, dt) => { const e = 1 - (1 - k) ** 2.2, x = lerp(x0, st.x, e), q = rd(x); const go = x - uber.group.position.x; uber.roll(go || 0); motor.v = lerp(motor.v, Math.min(12, Math.abs(go) / (dt || 0.016)), 0.2); if (!braked && k > 0.62) { braked = true; sfx.brake(uber.group.position); } uber.group.position.set(x, 0, q.z); uber.group.rotation.y = Math.atan2(-q.tx, -q.tz); uber.inner.rotation.x = k > 0.8 ? Math.sin((k - 0.8) * 15) * 0.02 : 0; camera.fov = 46; camera.position.set(st.x + 7.5 - k * 1.5, 0.75 + k * 0.7, st.z + 3 + k * 2.6); camera.lookAt(uber.group.position.x + 1, 1 + k * 0.3, uber.group.position.z); camera.rotation.z += Math.sin(t * 2) * 0.004; });
+  motor.v = 0.5; sfx.cardoor(); const ux = uber.group.position.x, uz = uber.group.position.z; player.pos.set(ux - 0.6, 0, uz + 1.1); player.group.rotation.y = 0;
   await g.shot(0.55, (k) => { door.rotation.y = -smooth(k) * 1.15; camera.position.set(st.x + 5.6, 1.5, st.z + 6); camera.lookAt(ux - 0.4, 1, uz + 0.6); });
-  player.group.visible = true; sfx.pop();
+  player.group.visible = true;
   await g.shot(1.15, (k, t, dt) => { const s = smooth(k); player.pos.set(lerp(ux - 0.5, start.x, s), 0, lerp(uz + 1.0, start.z, s)); player.group.scale.setScalar(lerp(0.72, 1, Math.min(1, k * 2.5))); player.group.rotation.y = lerp(0, -0.5, s); player.update(dt, 1.8); camera.position.set(lerp(st.x + 5.6, st.x + 4.6, s), 1.55, lerp(st.z + 6, st.z + 7, s)); camera.lookAt(player.pos.x, 1.15, player.pos.z); });
-  player.group.scale.setScalar(1); player.pose('wave'); door.rotation.y = 0; sfx.snap();
+  player.group.scale.setScalar(1); player.pose('wave'); door.rotation.y = 0; sfx.cardoor();
   // Swing from the vlog shot into the over-the-shoulder game camera
   const a = camera.position.clone(), f0 = camera.fov, la = V3(player.pos.x, 1.15, player.pos.z); const yaw = Math.atan2(street.places.luckysDoor.x - player.pos.x, street.places.luckysDoor.z - player.pos.z); g.camYaw = yaw; g.camPitch = 0.2;
-  let gone = false; const leave = (dt) => { uber.group.position.x += dt * 9; const q = rd(uber.group.position.x); uber.group.position.z = q.z; uber.roll(dt * 9); };
+  let gone = false; const leave = (dt) => { motor.v = lerp(motor.v, 9, dt * 2); uber.group.position.x += dt * 9; const q = rd(uber.group.position.x); uber.group.position.z = q.z; uber.roll(dt * 9); };
   await g.shot(1.7, (k, t, dt) => { const s = smooth(k); if (k > 0.3) player.pose(null); player.group.rotation.y = lerp(-0.5, yaw, s); player.update(dt, 0); leave(dt * k); const T = g.camTarget(); const ang = s * Math.PI * 0.55, p = a.clone().lerp(T.pos, s); p.y += Math.sin(s * Math.PI) * 1.5; p.x += Math.sin(s * Math.PI) * 2.2; camera.position.copy(p); camera.fov = lerp(f0, g.fov, s); camera.lookAt(la.clone().lerp(T.look, s)); });
-  ui.bars(false); g.everyFrame.add((dt) => { if (gone) return; leave(dt); if (uber.group.position.x > 70) { gone = true; g.scene.remove(uber.group); } });
+  ui.bars(false); g.everyFrame.add((dt) => { if (gone) return; leave(dt); if (uber.group.position.x > 70) { gone = true; g.motors.splice(g.motors.indexOf(motor), 1); g.scene.remove(uber.group); } });
 }
 
 // ---------- Sit at a bar, get served ----------
+const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, AT_BAR = -4.72;
 async function barScene(g, room, o) {
-  const { player } = g, cam = g.camera, seat = room.seat, tn = room.tender;
-  g.control = false; g.setObjective(null); const p0 = player.pos.clone(), c0 = cam.position.clone(), q0 = cam.quaternion.clone(), r0 = player.group.rotation.y; player.pose('sit');
-  const aim = (pos, look) => { cam.position.copy(pos); cam.lookAt(look); }; const m = new THREE.Object3D(); const A = V3(1.15, 1.95, -1.35), L = V3(-0.25, 1.32, -5);
-  const head = Math.PI; await g.shot(0.9, (k) => { const s = smooth(k); player.pos.set(lerp(p0.x, seat.x, s), lerp(p0.y, seat.y, s), lerp(p0.z, seat.z, s)); let d = head - r0; d = Math.atan2(Math.sin(d), Math.cos(d)); player.group.rotation.y = r0 + d * s; aim(A, L); const q = cam.quaternion.clone(); cam.position.lerpVectors(c0, A, s); cam.quaternion.slerpQuaternions(q0, q, s); });
-  room.walk = 1.6; tn.group.rotation.y = Math.PI / 2; await g.shot(1.35, (k) => { tn.pos.x = lerp(-3.2, -0.1, smooth(k)); if (k > 0.85) tn.group.rotation.y = lerp(Math.PI / 2, 0, (k - 0.85) / 0.15); aim(A, L); }); room.walk = 0; tn.group.rotation.y = 0; tn.pose('wave'); setTimeout(() => { if (tn.poseName === 'wave') tn.pose(null); }, 1300);
+  const { player } = g, cam = g.camera, seat = room.seat, tn = room.tender, st = room.swivel, sy = seatY(player, seat.top);
+  g.control = false; g.setObjective(null); const p0 = player.pos.clone(), c0 = cam.position.clone(), q0 = cam.quaternion.clone(), r0 = player.group.rotation.y, side = p0.x < 0 ? -1 : 1, out = side * Math.PI / 2; player.pose(null);
+  const aim = (pos, look) => { cam.position.copy(pos); cam.lookAt(look); }, glide = (from, qf, pos, look, k) => { aim(pos, look); const q = cam.quaternion.clone(); cam.position.lerpVectors(from, pos, k); cam.quaternion.slerpQuaternions(qf, q, k); }, A = V3(1.15, 1.95, -1.35), L = V3(-0.25, 1.32, -5), B = V3(side * 0.8, 1.72, -0.3), BL = V3(side * 0.1, 0.98, -2.95);
+  // Round the side of the stool while it swivels out to meet you, back up to it, hop on, swivel in to the bar
+  const W = V3(side * 0.66, 0, seat.z + 0.5), M = V3(side * 0.47, 0, seat.z), at = V3(), was = V3(), len = p0.distanceTo(W) + 0.55; let cam1 = 0; const watch = (dt) => { cam1 = Math.min(1, cam1 + dt / 1.1); glide(c0, q0, B, BL, smooth(cam1)); };
+  await g.shot(clamp(len / 1.9, 0.6, 1.3), (k, t, dt) => { const s = smooth(k); was.copy(player.pos); at.lerpVectors(p0, W, s).lerp(V3(M.x + side * 0.08, 0, M.z), s * s); player.pos.copy(at); const dx = at.x - was.x, dz = at.z - was.z; if (k < 0.75 && Math.hypot(dx, dz) > 1e-4) player.group.rotation.y = turn(player.group.rotation.y, Math.atan2(dx, dz), 0.25); else player.group.rotation.y = turn(player.group.rotation.y, out, 0.2); st.rotation.y = lerp(Math.PI, side > 0 ? out : Math.PI * 1.5, smooth(k * 1.3 - 0.3)); player.update(dt, 1.7 * (1 - k * k)); watch(dt); });
+  await g.shot(0.22, (k, t, dt) => { player.pos.x = lerp(M.x + side * 0.08, M.x, k); player.group.rotation.y = turn(player.group.rotation.y, out, 0.35); player.update(dt, 0.5); watch(dt); });
+  player.pose('stool'); sfx.jump(); await g.shot(0.5, (k, t, dt) => { const s = smooth(k); player.group.rotation.y = out; player.pos.set(lerp(M.x, seat.x, smooth(k * 1.15 - 0.1)), sy * Math.min(1, s * 1.25) + Math.sin(k * Math.PI) * 0.07, seat.z); watch(dt); }); player.pos.set(seat.x, sy, seat.z); sfx.land();
+  const c1 = cam.position.clone(), q1 = cam.quaternion.clone(); await g.shot(0.85, (k) => { const s = smooth(k); player.group.rotation.y = out + side * s * Math.PI / 2; st.rotation.y = player.group.rotation.y; glide(c1, q1, A, L, s); });
+  const w0 = tn.pos.clone(), w1 = V3(-0.1, 0, AT_BAR), way = Math.atan2(w1.x - w0.x, w1.z - w0.z); room.walk = 1.6; await g.shot(1.35, (k) => { tn.pos.lerpVectors(w0, w1, smooth(k)); tn.group.rotation.y = k > 0.8 ? lerp(way, 0, smooth((k - 0.8) / 0.2)) : turn(tn.group.rotation.y, way, 0.3); aim(A, L); }); room.walk = 0; tn.group.rotation.y = 0; tn.pose('wave'); setTimeout(() => { if (tn.poseName === 'wave') tn.pose(null); }, 1300);
   ui.say(o.tenderName, o.greet, 60000); const i = await g.hold(ui.choose(o.options), () => aim(A, L)); sfx.clink(); return i;
 }
 
@@ -81,13 +87,22 @@ async function enterLuckys(g) {
 
 async function drink(g) {
   if (!g.world) await intoLuckys(g); const room = g.world; g.control = true; await newTask('Order a drink'); g.setObjective({ x: 0, z: -2.2 }); await g.reach(0.95);
-  const pick = await barScene(g, room, { tenderName: 'Bartender', greet: `Welcome to Lucky’s, ${g.first}. What are we drinking?`, options: DRINKS });
+  const pick = await barScene(g, room, { tenderName: 'Bartender', greet: 'Welcome to Lucky’s. What are we drinking?', options: DRINKS });
   const tn = room.tender, cam = g.camera; ui.say('Bartender', ['Salt? Honey, of course salt.', 'Shaken. I don’t care what James Bond’s doing.', 'Vacation in a glass. Coming right up.'][pick], 2300);
-  const tin = mesh([xf(cyl(0.05, 0.065, 0.2, 8, '#d9dde0'), 0, 0, 0), xf(cyl(0.035, 0.05, 0.1, 8, '#b9c0c4'), 0, 0.14, 0)], MAT_SHINY); room.scene.add(tin); tn.pose('shake'); sfx.shake();
-  await g.shot(2, (k, t) => { tin.position.set(tn.pos.x, 1.24 + Math.sin(t * 26) * 0.07, tn.pos.z + 0.46); tin.rotation.set(0.6 + Math.sin(t * 26) * 0.3, 0, 0.5); cam.position.set(0.45, 1.62, -3.1 - k * 0.25); cam.lookAt(-0.1, 1.38, -5.2); cam.rotation.z += Math.sin(t * 26) * 0.006; });
-  room.scene.remove(tin); tn.pose('hold'); const dr = makeDrink(pick); dr.scale.setScalar(1.25); room.scene.add(dr); g.player.group.visible = false; sfx.clink();
-  await g.shot(1.3, (k) => { const s = 1 - (1 - k) ** 3; dr.position.set(lerp(-0.5, 0, s), 1.125, lerp(-4.15, -3.62, s)); dr.rotation.y = s * 5; cam.position.set(0.42, 1.52, -2.72); cam.lookAt(0, 1.24, -3.75); }); tn.pose(null); ui.say('Bartender', 'That’ll be $38. The view of the parking lot is free.', 2300);
-  g.player.group.visible = true; g.player.pose('drink'); await g.shot(1.7, (k) => { const s = smooth(clamp(k * 2.4, 0, 1)); dr.position.set(lerp(0, -0.02, s), lerp(1.125, 1.62, s), lerp(-3.62, -3.24, s)); dr.rotation.x = s * 0.5; cam.position.set(1.3, 1.85, -4.5); cam.lookAt(0, 1.68, -3); }); sfx.bite();
+  // Two hands on the tin the whole way: up off the bar, shaken end to end over the shoulder, back down
+  const tin = mesh([xf(cyl(0.062, 0.046, 0.19, 10, '#d9dde0'), 0, -0.055, 0), xf(cyl(0.034, 0.064, 0.06, 10, '#c3cace'), 0, 0.07, 0), xf(cyl(0.03, 0.036, 0.05, 10, '#e9edef'), 0, 0.125, 0)], MAT_SHINY), UP = V3(0, 1, 0), axis = V3(), HOLD = V3(-0.66, 0.6, 0.42).normalize(), rest = V3(tn.pos.x + 0.02, 1.28, AT_BAR + 0.4), high = V3(tn.pos.x - 0.03, 1.42, AT_BAR + 0.33); room.scene.add(tin); tin.position.copy(rest);
+  tn.reach = { L: V3(), R: V3() }; tn.pose('shake'); let on = false; const w = 25;
+  await g.shot(2.7, (k, t) => { const s = smooth((t - 0.15) / 0.4) * (1 - smooth((t - 2.3) / 0.4)), q = Math.sin(t * w) * smooth((t - 0.45) / 0.15) * (1 - smooth((t - 2.15) / 0.15)); if (!on && t > 0.5) { on = true; sfx.shake(); }
+    axis.copy(UP).lerp(HOLD, s).normalize(); tin.quaternion.setFromUnitVectors(UP, axis); tin.position.lerpVectors(rest, high, s).addScaledVector(axis, q * 0.06); tin.position.z += q * 0.045; tin.position.y += Math.abs(q) * 0.012; tn.reach.R.copy(tin.position).addScaledVector(axis, 0.135); tn.reach.L.copy(tin.position).addScaledVector(axis, -0.125);
+    if (s < 0.6) { const f = 1 - s / 0.6; tn.reach.R.lerp(V3(tin.position.x - 0.075, tin.position.y + 0.03, tin.position.z), f); tn.reach.L.lerp(V3(tin.position.x + 0.075, tin.position.y - 0.02, tin.position.z), f); }
+    cam.position.set(0.5, 1.6, -2.85 - k * 0.25); cam.lookAt(-0.1, 1.34, AT_BAR); cam.rotation.z += q * 0.006; });
+  room.scene.remove(tin); tn.pose(null); const dr = makeDrink(pick), top = room.seat.top + 0.345; dr.scale.setScalar(1.25); room.scene.add(dr); g.player.group.visible = false; sfx.setdown(); sfx.pour();
+  // One push and it slides the rest of the way itself
+  tn.reach = { R: V3() }; await g.shot(1.3, (k) => { const s = 1 - (1 - k) ** 3; dr.position.set(lerp(-0.28, 0.06, s), top, lerp(-4.28, -3.52, s)); dr.rotation.y = s * 5; if (tn.reach) { tn.reach.R.set(dr.position.x - 0.02, top + 0.12, Math.min(dr.position.z - 0.08, -4.2)); if (k > 0.3) tn.reach = null; } cam.position.set(0.42, 1.52, -2.72); cam.lookAt(0, 1.24, -3.75); }); ui.say('Bartender', 'That’ll be $38. The view of the parking lot is free.', 2300);
+  // Hand to the stem, up to the lips, tip, and back down. Still sitting.
+  const pl = g.player, d0 = dr.position.clone(), lip = V3(0, ...[[0.18, 0.088], [0.215, 0.098], [0.25, 0.062]][pick]).multiplyScalar(1.25), mouth = V3(), v = V3(); pl.group.visible = true; pl.pose('stool'); pl.reach = { R: V3() }; dr.rotation.y = 0; let sip = false;
+  await g.shot(2.5, (k, t) => { const s = smooth((t - 0.35) / 0.65) * (1 - smooth((t - 2) / 0.5) * 0.45), tip = smooth((t - 0.95) / 0.35) * (1 - smooth((t - 1.75) / 0.3)); pl.bone('head').localToWorld(mouth.set(0, 0.078, 0.158)); dr.rotation.x = 0.12 * s + tip * 0.5; v.copy(lip).applyEuler(dr.rotation); dr.position.lerpVectors(d0, mouth.sub(v), s); if (!sip && t > 1.1) { sip = true; sfx.sip(); }
+    pl.reach.R.copy(v.set(0.05, 0.1, 0.02).applyEuler(dr.rotation)).add(dr.position); if (t < 0.35) pl.reach.R.lerp(V3(0.24, top + 0.06, -3.36), 1 - smooth(t / 0.35)); cam.position.set(1.2, 1.72, -4.35); cam.lookAt(0, 1.45, -3.1); }); pl.reach = null;
   await ui.fade(true); g.player.pose(null); g.exit(g.street.places.luckysOut.x, 21, Math.PI); ui.bars(true); setTimeout(() => ui.fade(false), 60);
   await g.shot(2.9, (k, t, dt) => { g.player.pos.z = lerp(21, 14.2, k); g.player.pos.x = -8.2 + Math.sin(t * 2.6) * 0.18; g.player.group.rotation.y = Math.PI + Math.cos(t * 2.6) * 0.2; g.player.update(dt, 2.2); cam.position.set(-8.5, 1.05 + k * 0.5, 11.6 - k * 2.4); cam.lookAt(-8.2, 1.4 + (1 - k) * (1 - k) * 2.6, 21); });
   ui.bars(false); await finish(); g.player.group.rotation.y = -Math.PI / 2 - 0.3; g.camYaw = -Math.PI / 2; g.control = true;
@@ -104,7 +119,7 @@ async function honorBar(g) {
   step = walk(V3(-5.4, 0, -1.5), V3(-0.1, 0, -1.9)); await g.shot(2, (k, t, dt) => { step(k, dt); cam.fov = g.fov + 4; cam.position.set(0.5 - k * 0.3, 1.95, 4.1 - k * 1.3); cam.lookAt(0.2, 1.75, -6); }); pl.pos.set(0.3, 0, -1.7); ui.bars(false);
   const i = await barScene(g, room, { tenderName: 'Bartender', greet: 'Evening. Let me guess.', options: [{ label: 'The chicken sandwich' }, { label: 'Chicken sandwich, but casually' }, { label: 'Whatever Oprah’s having' }] });
   ui.say('Bartender', ['Thought so.', 'Very casual. Nobody noticed.', 'She’s having the chicken sandwich.'][i], 2200); room.walk = 1.6; await g.shot(0.9, (k) => { room.tender.group.rotation.y = Math.PI / 2; room.tender.pos.x = lerp(-0.1, 2, k); cam.position.set(1.15, 1.95, -1.35); cam.lookAt(-0.25, 1.32, -5); }); room.walk = 0;
-  const s = makeSandwich(); s.scale.setScalar(1.7); room.scene.add(s); g.player.group.visible = false; sfx.clink(); await g.shot(1.5, (k) => { const q = 1 - (1 - k) ** 3; s.position.set(lerp(1.6, 0, q), 1.125, -3.72); s.rotation.y = -0.6 + q * 0.9; cam.position.set(0.1, 1.78, -2.75); cam.lookAt(0, 1.2, -3.78); });
+  const s = makeSandwich(); s.scale.setScalar(1.7); room.scene.add(s); g.player.group.visible = false; sfx.setdown(); await g.shot(1.5, (k) => { const q = 1 - (1 - k) ** 3; s.position.set(lerp(1.6, 0, q), 1.125, -3.72); s.rotation.y = -0.6 + q * 0.9; cam.position.set(0.1, 1.78, -2.75); cam.lookAt(0, 1.2, -3.78); });
   for (let b = 0; b < 3; b++) { sfx.bite(); s.userData.slices[2 - b].visible = false; const z0 = 0.05; await g.shot(0.5, (k) => { const p = Math.sin(k * Math.PI); cam.position.set(0.1, 1.78 - p * z0, -2.75 - p * 0.12); cam.lookAt(0, 1.2, -3.78); }); }
   g.player.group.visible = true; ui.say(g.name, 'Worth the 9,000 miles.', 1900); await g.shot(1.6, () => { cam.position.set(1.2, 1.85, -4.6); cam.lookAt(0, 1.7, -3); });
   await ui.fade(true); pl.pose(null); const d = H.W(0, H.a + 0.9), o = P.honorOut; g.exit(d[0], d[1], H.ry); ui.bars(true); H.door.rotation.y = H.ry - 1.4; setTimeout(() => ui.fade(false), 80); const c = H.W(1.6, 14.2);
@@ -135,7 +150,8 @@ async function vault(g) {
   await g.shot(0.6, (k) => { cam.position.lerpVectors(c0, eye, smooth(k)); cam.quaternion.slerpQuaternions(q0, q1, smooth(k)); }); sfx.door(); await g.shot(1, (k) => { street.vaultDoor.rotation.y = -smooth(k) * 1.45; cam.position.set(eye.x - k * 0.9, 1.5, eye.z); cam.lookAt(at); if (k > 0.75) ui.fade(true, 200); });
   // Inside: a pop-up shop. Pick up a cap, look it over, wear it home. The card links to the real one
   const room = makeVault(), tall = cam.aspect < 1, { girl } = room, say = (text, t) => bubble(girl.group, text, { who: 'Baja girl', y: 1.62, t }), look = V3(0, 0, 0); let T = 0, worn = -1; g.world = room; cam.fov = tall ? 72 : 57; g.temp.push(() => ui.shop(null));
-  const pan = (dt) => { T += dt; const s = Math.sin(T * 0.42 - 0.5); cam.position.set(0.12 + s * (tall ? 0.3 : 0.42), 1.52 + Math.sin(T * 0.9) * 0.015, 3.14 - Math.min(0.12, T * 0.03)); cam.lookAt(look.set(0.14 + s * (tall ? 0.62 : 0.3), tall ? 0.98 : 1.03, -0.4)); }, stroll = (s) => g.shot(s, (k, t, dt) => pan(dt));
+  // One slow look across the room, then the camera rests, so the weave and fringe don't shimmer. A narrow phone keeps panning to fit all three caps in
+  const pan = (dt) => { T += dt; const s = tall ? Math.sin(T * 0.36 - 0.5) : -0.5 + 0.62 * smooth(clamp(T / 6, 0, 1)); cam.position.set(0.12 + s * (tall ? 0.3 : 0.42), 1.52, 3.14 - 0.12 * smooth(clamp(T / 6, 0, 1))); cam.lookAt(look.set(0.14 + s * (tall ? 0.62 : 0.3), tall ? 0.98 : 1.03, -0.4)); }, stroll = (s) => g.shot(s, (k, t, dt) => pan(dt));
   // On a phone held sideways her bubble would cover the cap, so while the card is up she only says it out loud
   const chat = (text, t) => (innerHeight < 480 ? speak('Baja girl', text) : say(text, t));
   pan(0); girl.pose('loungewave'); await ui.fade(false, 500); say('You found the Vault. Nobody finds the Vault.', 3.2); await stroll(3.4); girl.pose('loungegive'); say(`Three caps, ${SHOP.off}% off for friends and family. You look like family.`, 60);
@@ -156,7 +172,7 @@ async function vault(g) {
     const p1 = cam.position.clone(), q1 = cam.quaternion.clone(); await g.shot(0.4, (k, t, dt) => { pan(dt); cam.position.lerpVectors(p1, cam.position.clone(), smooth(k)); cam.quaternion.slerpQuaternions(q1, cam.quaternion.clone(), smooth(k)); });
   }
   if (worn < 0) { girl.pose('loungegive'); say('Just looking. Sure. That’s what the last guy said.', 2.4); await stroll(2.2); }
-  g.temp.length = 0; await ui.fade(true); clearBubbles(); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 0.8, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (worn >= 0) g.setView(true); await ui.fade(false); await finish(); g.control = true;
+  g.temp.length = 0; await ui.fade(true); clearBubbles(); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 1.9, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (worn >= 0) g.setView(true); await ui.fade(false); await finish(); g.control = true;
   if (worn >= 0) { ui.hint(g.input.touch ? 'Tap the eye to switch views' : 'Press V to switch views', 5000); g.after(5, () => g.setView(false)); }
 }
 
@@ -183,8 +199,14 @@ async function iceCream(g) {
 }
 
 // ---------- Honor Market ----------
+// The bag hangs straight down from the hand, long side along the way you walk, swinging a little; it rests on the ground if you kneel
+function carryBag(g, tote) {
+  const pl = g.player, arm = pl.bone('foreR'), q = new THREE.Quaternion(), w = new THREE.Quaternion(), e = new THREE.Euler(), h = V3(), lift = V3(); let sw = 0;
+  g.carry?.removeFromParent(); g.carry = tote; pl.carry = true; tote.grip(1); arm.add(tote);
+  pl.after = (dt) => { if (g.carry !== tote || g.flat) return; const a = pl.amp; sw = lerp(sw, Math.sin(pl.ph) * 0.13 * a - a * 0.05, Math.min(1, dt * 9)); arm.updateWorldMatrix(true, false); arm.getWorldQuaternion(q).invert(); w.setFromEuler(e.set(0, pl.group.rotation.y - Math.PI / 2, sw, 'YXZ')); tote.quaternion.copy(q).multiply(w); tote.position.set(0, -0.3, 0.012); const k = pl.o.h || 1; arm.localToWorld(h.copy(tote.position)); const low = pl.pos.y + 0.006 - (h.y + tote.floor * k); if (low > 0) tote.position.add(lift.set(0, low / k, 0).applyQuaternion(q)); };
+}
 const GOODS = [{ label: 'Porcelain poodle', price: '$340', make: () => dogStatue('poodle'), line: 'Great choice. He’s from Portugal. He doesn’t like children.' }, { label: '“Beige: A Life”', price: '$195', make: () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), line: 'Stunning. Nobody has ever opened one.' }, { label: 'Mini Porsche', price: '$1,250', make: () => miniPorsche('#d3241d'), line: 'Smart. It’s the only one you can park on this street.' }];
-const intoMarket = async (g) => { await ui.fade(true); const room = makeMarket(); room.place = 'market'; g.enter(room, 0.2, 6.1, Math.PI); sfx.door(); await ui.fade(false); return room; };
+const intoMarket = async (g) => { await ui.fade(true); const room = makeMarket(); room.place = 'market'; g.enter(room, 0.2, 6.1, Math.PI); sfx.shopbell(); await ui.fade(false); return room; };
 async function market(g) {
   const { street, player: pl, camera: cam } = g, P = street.places, d = Math.hypot(pl.pos.x - P.honorOut.x, pl.pos.z - P.honorOut.z); if (!g.metGene && d < 9) { // Gene needs an open curb to pull up to, so only outside the Honor Bar
     g.metGene = true; await gene(g); }
@@ -195,8 +217,14 @@ async function market(g) {
   room.clerk.pose('wave'); ui.say('Margaux', 'Hiii. Everything on this table is a necessity.', 60000); const i = await g.hold(ui.choose(GOODS.map((o) => ({ label: `${o.label} ${o.price}` }))), aim), it = GOODS[i]; room.clerk.pose('hold');
   // It floats up for inspection, gets rung up, and goes in the bag
   const obj = room.hero[i], from = obj.position.clone(), up = V3(0.62, 1.52, 1.5), ry = obj.rotation.y; sfx.pop(); ui.say('Margaux', it.line, 3400); await g.shot(3.2, (k, t) => { const s = smooth(k * 3); obj.position.lerpVectors(from, up, s); obj.rotation.set(i === 1 ? 1.05 * s : 0, ry + t * (i === 1 ? 0 : 2.1), 0); if (i === 1) obj.rotation.set(1.1 * s, lerp(ry, -Math.PI / 2, s), 0, 'YXZ'); aim(); });
-  sfx.coin(); ui.say('Margaux', `That’s ${it.price}. The bag is another twelve.`, 2700); const tote = makeTote(); tote.position.set(0.5, 1.45, 2.0); room.scene.add(tote); const s0 = obj.scale.x; await g.shot(2.6, (k) => { const s = smooth(k * 1.6); obj.position.lerpVectors(up, V3(0.5, 1.25, 2.0), s); obj.position.y += Math.sin(s * Math.PI) * 0.3; obj.scale.setScalar(s0 * (1 - 0.6 * s)); if (s > 0.98) obj.visible = false; tote.rotation.y = -1.2 + Math.sin(k * 5) * 0.12; aim(); });
-  sfx.snap(); g.carry?.removeFromParent(); g.carry = tote; pl.bone('foreR').add(tote); tote.position.set(0, -0.2, 0.02); tote.rotation.set(0, 0, 0); ui.say(g.name, 'It’s an investment.', 1800); await g.shot(2, (k, t, dt) => { pl.group.rotation.y = lerp(1.9, -0.5, smooth(k * 2.6)); pl.update(dt, 0); cam.position.set(-0.75, 1.65, 4.6); cam.lookAt(0.45, 1.25, 2.75); });
+  sfx.coin(); ui.say('Margaux', `That’s ${it.price}. The bag is another twelve.`, 2700);
+  // A flat bag drops onto the empty spot and pops open, then the thing you bought is lowered in, right way round, with its top showing
+  const tote = makeTote(), stand = V3(1.42, 1 + tote.H, from.z), s0 = obj.scale.x, e0 = obj.rotation.clone(), q0b = obj.quaternion.clone(), [rot, size] = [[[0, 0.35, 0], 0.64], [[Math.PI / 2, 0, 0], 0.95], [[Math.PI / 2, Math.PI, 0], 0.72]][i], keep = [obj.position.clone(), s0], at = tote.fit(obj, rot, size); obj.position.copy(keep[0]); obj.rotation.copy(e0); obj.scale.setScalar(s0);
+  tote.rotation.y = -Math.PI / 2; tote.open(0); room.scene.add(tote); const face = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), -Math.PI / 2), q1b = face.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot))), home = V3(stand.x - at.z, 1 + at.y, stand.z + at.x); let pop = false;
+  await g.shot(0.7, (k) => { tote.position.set(stand.x, stand.y + (1 - Math.min(1, k * 2.4)) ** 2 * 0.5, stand.z); const o = clamp((k - 0.4) / 0.45, 0, 1); if (o > 0 && !pop) { pop = true; sfx.paper(); } tote.open(1 - (1 - o) ** 3 + Math.sin(o * Math.PI) * 0.12); aim(); }); tote.open(1);
+  await g.shot(1.5, (k) => { const a = smooth(k / 0.5), b = smooth((k - 0.5) / 0.4), over = home.y + 0.42; obj.position.set(lerp(up.x, home.x, a), lerp(up.y, over, a) + (home.y - over) * b, lerp(up.z, home.z, a)); obj.quaternion.slerpQuaternions(q0b, q1b, a); obj.scale.setScalar(lerp(s0, size, a)); if (b > 0.1 && pop) { pop = false; sfx.rustle(); } tote.body.scale.y = 1 - Math.sin(clamp((k - 0.86) / 0.14, 0, 1) * Math.PI) * 0.035; aim(); });
+  tote.body.scale.y = 1; obj.quaternion.setFromEuler(new THREE.Euler(...rot)); tote.put(obj, at); await g.shot(0.55, (k) => { tote.grip(smooth(k)); aim(); });
+  sfx.snap(); carryBag(g, tote); ui.say(g.name, 'It’s an investment.', 1800); await g.shot(2.2, (k, t, dt) => { pl.group.rotation.y = lerp(1.9, -0.75, smooth(k * 2.4)); pl.update(dt, 0); cam.position.set(-0.95, 1.5, 4.75); cam.lookAt(0.4, 1.02, 2.75); });
   await ui.fade(true); ui.bars(false); g.exit(P.marketOut.x, P.marketOut.z, P.marketOut.yaw); sfx.door(); await ui.fade(false); await finish(); g.control = true;
 }
 

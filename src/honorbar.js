@@ -1,7 +1,7 @@
 // Inside the Honor Bar, from photos: glossy wood horseshoe bar, orange joists, slatted blinds, copper kitchen.
 import * as THREE from 'three';
 import { box, cyl, cone, ico, blob, loft, xf, mesh, paint, textPlane, rr, pick, clamp, MAT, MAT_SHINY, MAT_GLOW, OCT, RECT } from './geo.js';
-import { makePerson, fancy, randomLocal } from './people.js';
+import { makePerson, fancy, randomLocal, seatY } from './people.js';
 
 export function makeHonor() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#14110f'); scene.fog = new THREE.Fog('#1a1512', 14, 32);
@@ -44,7 +44,7 @@ export function makeHonor() {
   for (const [x, z, h, r, c] of [[-2.5, -4, 0.24, 0.055, '#cdd3d6'], [-2.34, -4.05, 0.24, 0.055, '#cdd3d6'], [-2.2, -3.96, 0.2, 0.05, '#cdd3d6'], [2.15, -4.02, 0.14, 0.055, '#e8f0ef'], [2.32, -4, 0.14, 0.055, '#e8f0ef'], [2.6, -3.95, 0.22, 0.035, '#c8322c'], [2.72, -4, 0.18, 0.035, '#f4f1ea'], [2.86, -3.96, 0.28, 0.035, '#2a1c14'], [-3.1, -3.85, 0.3, 0.08, '#e9efe9']]) S.push(xf(cyl(r, r * 0.85, h, 7, c), x, 1.125 + h / 2, z)); S.push(xf(ico(0.065, 0, '#ef8a2c'), -3.1, 1.2, -3.85)); L.push(xf(box(0.34, 0.26, 0.03, '#26303a'), -1.75, 1.28, -4.1, Math.PI, 0.4));
   for (let i = 0; i < 7; i++) S.push(xf(ico(0.06, 0, pick(['#f2c33d', '#ef8a2c', '#8fbf45'])), -2.6 + (i % 4) * 0.09, 1.02 + Math.floor(i / 4) * 0.09, -6.7));
   // Stools: black leather buckets on thin iron legs
-  const stool = (x, z, ry) => { const b = [xf(box(0.44, 0.09, 0.42, leather), 0, 0.72, 0), loft([{ y: 0.74, x: 0.23, z: 0.04, oz: -0.2 }, { y: 0.95, x: 0.25, z: 0.035, oz: -0.25 }, { y: 1.12, x: 0.19, z: 0.03, oz: -0.27 }], leather, RECT, 0.1)]; for (const a of [1, -1]) { b.push(xf(box(0.05, 0.2, 0.34, leather), a * 0.23, 0.83, -0.06)); for (const c of [1, -1]) b.push(xf(box(0.025, 0.7, 0.025, '#111'), a * 0.18, 0.35, c * 0.17)); b.push(xf(box(0.025, 0.025, 0.36, '#111'), a * 0.18, 0.24, 0)); } b.forEach((q) => L.push(xf(q, x, 0, z, ry))); colliders.push([x, z, 0.32]); };
+  const swivel = new THREE.Group(), stool = (x, z, ry) => { const b = [xf(box(0.44, 0.09, 0.42, leather), 0, 0.72, 0), loft([{ y: 0.74, x: 0.23, z: 0.04, oz: -0.2 }, { y: 0.95, x: 0.25, z: 0.035, oz: -0.25 }, { y: 1.12, x: 0.19, z: 0.03, oz: -0.27 }], leather, RECT, 0.1)]; for (const a of [1, -1]) { b.push(xf(box(0.05, 0.2, 0.34, leather), a * 0.23, 0.83, -0.06)); for (const c of [1, -1]) b.push(xf(box(0.025, 0.7, 0.025, '#111'), a * 0.18, 0.35, c * 0.17)); b.push(xf(box(0.025, 0.025, 0.36, '#111'), a * 0.18, 0.24, 0)); } if (x === 0) { const top = [b[0], b[1], b[2], b[6]], legs = b.filter((q) => !top.includes(q)); swivel.add(mesh(top)); swivel.position.set(x, 0, z); swivel.rotation.y = ry; scene.add(swivel); legs.forEach((q) => L.push(xf(q, x, 0, z, ry))); } else b.forEach((q) => L.push(xf(q, x, 0, z, ry))); colliders.push([x, z, 0.32]); };
   const stools = [[-2.4, -2.85, Math.PI], [-1.2, -2.85, Math.PI], [0, -2.85, Math.PI], [1.2, -2.85, Math.PI], [2.4, -2.85, Math.PI], [-4.75, -3.55, 2.3], [-5.25, -5.1, Math.PI / 2], [-5.25, -6.3, Math.PI / 2], [-5.25, -7.5, Math.PI / 2], [4.7, -3.45, -2.6]]; stools.forEach((q) => stool(...q));
 
   // Host stand and towels by the door; copper kitchen on the right
@@ -59,9 +59,9 @@ export function makeHonor() {
 
   // People
   const crowd = [], put = (p, x, z, r, pose, y = 0) => { p.pos.set(x, y, z); p.group.rotation.y = r; if (pose) p.pose(pose, 1); scene.add(p.group); crowd.push(p); }, guest = () => (Math.random() < 0.35 ? fancy() : randomLocal());
-  seats.forEach(([x, z, r], i) => { if (i % 5 !== 3) put(guest(), x, z, r, 'sit', 0.04); }); stools.forEach(([x, z, r], i) => { if (i !== 2 && i !== 6 && i !== 4) put(guest(), x, z, r, 'sit', 0.3); }); put(guest(), 5.6, -1.6, -2.2, 'hold'); put(guest(), 6.4, -2.1, -1.4, 'cross'); colliders.push([5.6, -1.6, 0.4], [6.4, -2.1, 0.4]);
+  seats.forEach(([x, z, r], i) => { if (i % 5 !== 3) put(guest(), x, z, r, 'sit', 0.04); }); stools.forEach(([x, z, r], i) => { if (i !== 2 && i !== 6 && i !== 4) { const p = guest(); put(p, x, z, r, 'stool', seatY(p, 0.765)); } }); put(guest(), 5.6, -1.6, -2.2, 'hold'); put(guest(), 6.4, -2.1, -1.4, 'cross'); colliders.push([5.6, -1.6, 0.4], [6.4, -2.1, 0.4]);
   put(makePerson({ fem: true, skin: '#e8b48c', hair: 'braid', hairColor: '#241a17', topColor: '#ffffff', vest: '#17171a', bottomColor: '#17171a', shoeColor: '#111' }), 3.1, -5.9, 0.3, 'hold'); for (const [x, s] of [[5.7, '#e8b48c'], [7.5, '#a8714a']]) put(makePerson({ skin: s, hair: 'fade', hairColor: '#241a17', topColor: '#ffffff', apron: '#27324a', bottomColor: '#17171a', smile: true, hat: ['#1d1e20', '#1d1e20'] }), x, -10.3, 0, 'push');
   const tender = makePerson({ skin: '#b9805a', hair: 'swoop', hairColor: '#241a17', topColor: '#ffffff', tie: '#17171a', under: '#ffffff', apron: '#26282b', bottomColor: '#17171a', shoeColor: '#111', smile: true, beard: '#241a17' }); tender.pos.set(-3.2, 0, -5.2); scene.add(tender.group);
-  const C = { scene, crowd, tender, seat: { x: 0, z: -2.9, y: 0.3 }, collide(p, r) { for (const [x, z, q] of colliders) { const dx = p.x - x, dz = p.z - z, m = q + r, d = Math.hypot(dx, dz) || 1e-3; if (d < m) { p.x = x + dx / d * m; p.z = z + dz / d * m; } } p.x = clamp(p.x, -8.5, 8.5); p.z = clamp(p.z, -11, 5.5); }, blocked: (x, z) => Math.abs(x) > 8.6 || z > 5.7 || z < -11.1, update(dt) { for (const p of crowd) p.update(dt, 0); tender.update(dt, C.walk || 0); } };
+  const C = { scene, crowd, tender, swivel, sound: 'bar', floor: 'stone', seat: { x: 0, z: -2.85, top: 0.765 }, collide(p, r) { for (const [x, z, q] of colliders) { const dx = p.x - x, dz = p.z - z, m = q + r, d = Math.hypot(dx, dz) || 1e-3; if (d < m) { p.x = x + dx / d * m; p.z = z + dz / d * m; } } p.x = clamp(p.x, -8.5, 8.5); p.z = clamp(p.z, -11, 5.5); }, blocked: (x, z) => Math.abs(x) > 8.6 || z > 5.7 || z < -11.1, update(dt) { for (const p of crowd) p.update(dt, 0); tender.update(dt, C.walk || 0); } };
   return C;
 }
