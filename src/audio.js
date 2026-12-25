@@ -77,7 +77,7 @@ export async function score(file) {
 let home = 'korea'; export const setHome = (c) => { home = c.toLowerCase(); };
 const W = { near: 7, far: 42 }, one = (n, o) => (p) => fx(n, p ? { ...o, ...W, p } : o);
 const SFX = {
-  ready, step(kind = 'stone', v = 1) { fx('step_' + kind, { v: 0.34 * v, rate: 0.94 + Math.random() * 0.12 }); },
+  ready, step(kind = 'stone', v = 1) { fx('step_' + kind, { v: 0.14 * v, rate: 0.94 + Math.random() * 0.12 }); },
   jump: one('jump', { v: 0.3 }), land: one('land', { v: 0.5 }), squeak: one('squeak', { v: 0.3 }), splat: one('splat', { v: 0.95 }), peel: one('peel', { v: 0.45 }), pop: one('pop', { v: 0.5 }), whoosh: one('whoosh', { v: 0.4 }), snap: one('snap', { v: 0.45 }), alarm: one('alarm', { v: 0.26 }), nope: one('nope', { v: 0.3 }),
   honk: one('horn', { v: 0.4 }), bark: one('bark', { v: 0.42 }), purr: one('purr', { v: 0.2 }), brake: one('brake', { v: 0.24 }), cardoor: one('cardoor', { v: 0.8 }), door: one('door', { v: 0.6 }), shopbell: one('shopbell', { v: 0.3 }), trolley(p) { for (const at of [0, 260]) setTimeout(() => fx('shopbell', { v: 0.5, rate: 0.62, ...W, p }), at); },
   shake: one('ice', { v: 0.62 }), pour: one('pour', { v: 0.4 }), clink: one('clink', { v: 0.4 }), setdown: one('setdown', { v: 0.6 }), sip: one('sip', { v: 0.34 }), bite: one('bite', { v: 0.6 }), coin: one('register', { v: 0.42 }), paper: one('paper', { v: 0.5 }), rustle: one('bagpop', { v: 0.6 }), pen: one('pen', { v: 0.3 }),
