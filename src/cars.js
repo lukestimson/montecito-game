@@ -1,61 +1,20 @@
 // Low-poly cars with exaggerated stance. Forward is +z after assembly.
 import * as THREE from 'three';
-import { box, cyl, xf, profile, mesh, merge, loft, HEX, MAT, MAT_SHINY, MAT_GLOW, ico } from './geo.js';
+import { box, cyl, xf, mesh, merge, loft, HEX, MAT, MAT_SHINY, MAT_GLOW, ico } from './geo.js';
 import { EXOTICS } from './exotics.js';
+import { GARAGE } from './garage.js';
 
-const GL = '#24323b', CH = '#d9dde0';
 const wheel = (r, w, rim) => merge([xf(cyl(r, r, w, 10, '#1b1c1f', 0.08), 0, 0, 0, 0, Math.PI / 2), xf(cyl(r * 0.62, r * 0.62, w + 0.02, 5, rim, 0.1), 0, 0, 0, 0, Math.PI / 2), xf(cyl(r * 0.2, r * 0.2, w + 0.06, 6, '#2a2c30', 0), 0, 0, 0, 0, Math.PI / 2)]);
-// tuck(y0,k): narrow everything above y0 by k
-const tuck = (y0, k) => (x, y) => (y > y0 ? k : 1);
 
-const SPEC = {
-  gwagon: { hw: 1.02, r: 0.5, wx: [1.45, -1.45], rim: '#1d1e21',
-    body: (c) => [profile([[-2.3, 0.5], [2.3, 0.5], [2.32, 1.24], [0.95, 1.32], [-2.3, 1.32]], 1.02, c), profile([[-2.26, 1.3], [0.86, 1.3], [0.62, 2.08], [-2.22, 2.08]], 0.96, GL, tuck(1.6, 0.93)), xf(box(2.95, 0.12, 1.84, c), -0.82, 2.13, 0),
-      ...[-2.18, -1.1, 0, 0.66].flatMap((x) => [0.95, -0.95].map((z) => xf(box(0.12, 0.8, 0.1, c), x, 1.7, z * 0.97))),
-      xf(box(0.08, 0.5, 1.2, '#1b1c1f'), 2.33, 0.92, 0), ...[-0.24, 0, 0.24].map((y) => xf(box(0.06, 0.05, 1.15, CH), 2.37, 0.92 + y * 0.7, 0)), xf(cyl(0.18, 0.18, 0.06, 3, CH), 2.4, 0.92, 0, 0, 0, Math.PI / 2),
-      xf(box(0.3, 0.3, 2.1, '#26282b'), 2.35, 0.5, 0), xf(box(0.25, 0.26, 2.1, '#26282b'), -2.35, 0.52, 0), xf(cyl(0.44, 0.44, 0.24, 10, '#1b1c1f'), -2.44, 1.2, 0, 0, 0, Math.PI / 2), xf(cyl(0.34, 0.34, 0.27, 8, c), -2.46, 1.2, 0, 0, 0, Math.PI / 2),
-      ...[1.45, -1.45].flatMap((x) => [1, -1].map((z) => xf(box(1.3, 0.14, 0.16, '#26282b'), x, 1.02, z * 1.06)))],
-    lights: [[2.34, 1, 0.78, 0.17], [-2.34, 0.78, 0.86, 0.1]] },
-  ferrari: { hw: 1.02, r: 0.4, wx: [1.45, -1.35], rim: '#e8c14a',
-    body: (c) => [profile([[-2.2, 0.26], [2.35, 0.22], [2.5, 0.34], [1.5, 0.68], [0.7, 0.8], [-1.9, 0.98], [-2.3, 0.86]], 1.04, c, (x, y) => (x > 2 ? 0.8 : y > 0.75 ? 0.9 : 1)), profile([[-1.5, 0.94], [0.85, 0.78], [-0.05, 1.18], [-0.85, 1.2]], 0.82, GL, tuck(1.05, 0.72)), xf(box(0.95, 0.05, 1.16, c), -0.44, 1.2, 0),
-      xf(box(0.42, 0.06, 2.2, c), -2.2, 1.42, 0, 0, 0, 0.12), ...[0.8, -0.8].map((z) => xf(box(0.16, 0.5, 0.08, '#1b1c1f'), -2.16, 1.16, z)), xf(box(0.4, 0.06, 2.1, '#1b1c1f'), 2.42, 0.2, 0), ...[1, -1].map((z) => xf(box(0.7, 0.24, 0.12, '#1b1c1f'), -0.7, 0.62, z * 1.02, z * 0.1)), ...[0.3, -0.3].map((z) => xf(cyl(0.1, 0.1, 0.2, 6, CH), -2.34, 0.44, z, 0, 0, Math.PI / 2)), xf(box(0.02, 0.14, 0.1, '#e8c14a'), 1.15, 0.72, 1.0)],
-    lights: [[2.1, 0.52, 0.74, 0.13], [-2.3, 0.78, 0.72, 0.12]] },
-  jaguar: { hw: 0.92, r: 0.4, wx: [1.5, -1.35], rim: '#e4e7e9', open: true,
-    body: (c) => [profile([[-2.3, 0.42], [-2.1, 0.3], [2.2, 0.3], [2.62, 0.5], [2.35, 0.72], [1.4, 0.88], [0.3, 0.92], [-1.1, 0.92], [-1.9, 0.86], [-2.35, 0.62]], 0.92, c, (x, y) => (x > 2.2 ? 0.55 : x < -2.1 ? 0.6 : y > 0.85 ? 0.88 : 1)), xf(box(1.35, 0.08, 1.35, '#5a3322'), -0.45, 0.93, 0), ...[0.36, -0.36].flatMap((z) => [xf(box(0.5, 0.2, 0.52, '#c98a55'), -0.45, 1, z), xf(box(0.16, 0.55, 0.52, '#c98a55'), -0.85, 1.18, z, 0, 0, 0.2)]),
-      xf(box(0.04, 0.42, 1.4, '#a9c4cf'), 0.36, 1.12, 0, 0, 0, 0.5), xf(box(0.05, 0.05, 1.46, CH), 0.26, 1.32, 0), xf(box(1.5, 0.12, 0.42, c), 1.25, 0.9, 0), xf(box(0.08, 0.16, 0.7, '#1b1c1f'), 2.56, 0.5, 0), xf(box(0.1, 0.05, 0.9, CH), 2.6, 0.5, 0), xf(box(0.08, 0.08, 1.6, CH), 2.5, 0.38, 0), xf(box(0.08, 0.08, 1.6, CH), -2.34, 0.44, 0), xf(cyl(0.19, 0.19, 0.04, 8, '#3a2418'), 0.05, 1.12, 0.36, 0, 0, 1.2)],
-    lights: [[2.2, 0.72, 0.6, 0.15], [-2.28, 0.6, 0.6, 0.08]] },
-  maserati: { hw: 0.98, r: 0.42, wx: [1.55, -1.45], rim: '#c9ced2',
-    body: (c) => [profile([[-2.4, 0.32], [2.3, 0.28], [2.55, 0.5], [2.4, 0.74], [0.9, 0.94], [-1.9, 1.04], [-2.45, 0.9]], 0.98, c, (x, y) => (x > 2.2 ? 0.82 : y > 0.9 ? 0.92 : 1)), profile([[-1.9, 1.02], [1, 0.92], [0.2, 1.38], [-1, 1.42]], 0.86, GL, tuck(1.25, 0.78)), xf(box(1.3, 0.05, 1.28, c), -0.42, 1.42, 0), xf(box(0.08, 0.3, 1.1, '#15161a'), 2.54, 0.52, 0), ...[-0.4, -0.2, 0, 0.2, 0.4].map((z) => xf(box(0.06, 0.28, 0.04, CH), 2.58, 0.52, z)), ...[1, -1].map((z) => xf(box(0.3, 0.08, 0.05, '#1b1c1f'), 1, 0.76, z * 0.98))],
-    lights: [[2.42, 0.68, 0.72, 0.12], [-2.42, 0.82, 0.7, 0.1]] },
-  rolls: { hw: 1.02, r: 0.48, wx: [1.75, -1.6], rim: '#e4e7e9',
-    body: (c, c2 = '#e9e1cf') => [profile([[-2.75, 0.4], [2.7, 0.4], [2.72, 1.12], [1, 1.2], [-2.2, 1.16], [-2.8, 0.95]], 1.02, c), profile([[2.68, 1.1], [1, 1.18], [1, 1.24], [2.6, 1.18]], 0.96, c2), profile([[-1.9, 1.15], [1.05, 1.18], [0.55, 1.78], [-1.35, 1.8]], 0.92, GL, tuck(1.5, 0.88)), xf(box(2, 0.09, 1.62, c2), -0.4, 1.82, 0), xf(box(0.14, 0.7, 0.95, CH), 2.74, 0.88, 0), ...[-0.32, -0.16, 0, 0.16, 0.32].map((z) => xf(box(0.05, 0.6, 0.05, '#8c9195'), 2.83, 0.86, z)), xf(ico(0.07, 0, CH), 2.7, 1.32, 0)],
-    lights: [[2.72, 0.9, 0.76, 0.13], [-2.76, 0.8, 0.8, 0.09]] },
-  porsche: { hw: 0.95, r: 0.41, wx: [1.3, -1.25], rim: '#d9dde0',
-    body: (c) => [profile([[-2, 0.3], [2, 0.28], [2.2, 0.5], [1.75, 0.82], [0.8, 0.9], [-1.4, 0.94], [-2.15, 0.66]], 0.97, c, (x, y) => (x > 1.9 ? 0.8 : y > 0.85 ? 0.9 : 1)), profile([[-1.7, 0.86], [0.85, 0.88], [0.25, 1.32], [-0.5, 1.34]], 0.8, GL, tuck(1.2, 0.78)), xf(box(0.85, 0.05, 1.16, c), -0.15, 1.34, 0), xf(box(0.7, 0.07, 1.4, c), -1.9, 1.02, 0, 0, 0, 0.1)],
-    lights: [[1.92, 0.78, 0.66, 0.17], [-2.1, 0.66, 0.6, 0.07]] },
-  cybertruck: { hw: 1.08, r: 0.5, wx: [1.75, -1.75], rim: '#3a3d42', bar: true,
-    body: (c) => [profile([[-2.85, 0.55], [2.75, 0.5], [2.95, 0.98], [2.8, 1.1], [-2.85, 1.12]], 1.06, c, (x) => (x > 2.7 ? 0.9 : 1), 0.07), profile([[2.8, 1.08], [0.3, 2.02], [-0.95, 1.78], [-0.95, 1.08]], 1.02, c, (x, y) => (y > 1.5 ? 0.76 : 1), 0.07),
-      xf(box(1.95, 0.03, 1.42, '#1b2228'), 1.12, 1.735, 0, 0, 0, -0.36), ...[1, -1].map((z) => xf(profile([[1.45, 1.36], [0.3, 1.8], [-0.8, 1.62], [-0.8, 1.36]], 0.02, '#1b2228'), 0, 0, z * 0.93, 0, z * -0.36)),
-      ...[1, -1].map((z) => xf(profile([[-0.95, 1.1], [-0.95, 1.76], [-2.85, 1.4], [-2.85, 1.1]], 0.05, c, () => 1, 0.07), 0, 0, z * 0.98)), xf(box(0.1, 0.34, 1.9, c, 0.07), -2.82, 1.27, 0), xf(box(1.85, 0.05, 1.86, '#26282b'), -1.9, 1.14, 0),
-      ...[1.75, -1.75].flatMap((x) => [1, -1].map((z) => xf(box(1.42, 0.2, 0.14, '#2a2c30'), x, 1.04, z * 1.07)))],
-    lights: [] },
-  // Blacked-out BMW X5 M: kidney grilles, flared arches, quad exhausts
-  x5m: { hw: 1.02, r: 0.49, wx: [1.5, -1.45], rim: '#25272b',
-    body: (c) => [profile([[-2.42, 0.42], [2.3, 0.38], [2.48, 0.6], [2.42, 1.02], [1.25, 1.18], [-2.3, 1.22], [-2.48, 0.95]], 1.02, c, (x, y) => (x > 2.2 ? 0.88 : y > 1.1 ? 0.94 : 1)), profile([[-2.25, 1.2], [1.28, 1.16], [0.45, 1.72], [-1.55, 1.78], [-2.15, 1.55]], 0.94, '#1c252c', tuck(1.5, 0.85)), xf(box(2.05, 0.07, 1.52, c), -0.56, 1.78, 0, 0, 0, -0.03), xf(box(0.42, 0.06, 1.5, c), -1.82, 1.75, 0, 0, 0, 0.12),
-      ...[1, -1].flatMap((z) => [xf(box(2, 0.05, 0.06, '#0a0b0c'), -0.55, 1.85, z * 0.7), xf(box(0.07, 0.48, 0.52, '#4a4e55'), 2.44, 0.82, z * 0.28), xf(box(0.08, 0.4, 0.44, '#060708'), 2.46, 0.82, z * 0.28), ...[-0.13, 0, 0.13].map((q) => xf(box(0.09, 0.38, 0.03, '#33363b'), 2.47, 0.82, z * 0.28 + q)), xf(box(0.1, 0.24, 0.5, '#060708'), 2.38, 0.5, z * 0.66), xf(box(2.1, 0.12, 0.12, '#0a0b0c'), 0.02, 0.4, z * 1.02), xf(box(0.16, 0.16, 0.26, c), 0.72, 1.26, z * 1.1), xf(box(0.4, 0.1, 0.04, '#4a4e55'), 0.72, 0.86, z * 1.03), ...[0.46, 0.7].map((q) => xf(cyl(0.075, 0.075, 0.2, 7, '#5a5e66'), -2.46, 0.42, z * q, 0, 0, Math.PI / 2)), ...[1.5, -1.45].map((x) => xf(box(1.22, 0.12, 0.16, '#0a0b0c'), x, 1.02, z * 1.03))]),
-      ...[['#5fb2e8', -0.05], ['#28408f', 0], ['#e0322b', 0.05]].map(([q, z]) => xf(box(0.03, 0.11, 0.045, q, 0), 2.52, 0.94, z + 0.4))],
-    lights: [[2.43, 0.9, 0.7, 0.11], [-2.46, 1.02, 0.72, 0.07]] },
-  uber: { hw: 0.92, r: 0.36, wx: [1.4, -1.4], rim: '#8c9195',
-    body: (c) => [profile([[-2.3, 0.36], [2.25, 0.32], [2.4, 0.62], [1.25, 0.94], [-1.8, 1.04], [-2.35, 0.94]], 0.92, c, (x) => (x > 2.1 ? 0.84 : 1)), profile([[-2, 1.02], [1.3, 0.92], [0.4, 1.46], [-0.9, 1.5]], 0.84, GL, tuck(1.3, 0.84)), xf(box(1.35, 0.05, 1.36, c), -0.25, 1.5, 0), xf(box(0.06, 0.24, 1, '#1b1c1f'), 2.38, 0.5, 0)],
-    lights: [[2.2, 0.7, 0.68, 0.11], [-2.33, 0.84, 0.68, 0.1]] },
-};
-
-Object.assign(SPEC, EXOTICS);
+const SPEC = { ...EXOTICS, ...GARAGE };
+// Leave out the half of a wheel that faces the axle: nobody ever sees it
+const outer = (g, side) => { const P = g.attributes.position.array, keep = []; for (let t = 0; t < P.length; t += 9) if (Math.max(P[t + 2] * side, P[t + 5] * side, P[t + 8] * side) > 0) keep.push(t); for (const k of ['position', 'normal', 'color']) { const A = g.attributes[k].array, o = new Float32Array(keep.length * 9); keep.forEach((t, i) => o.set(A.subarray(t, t + 9), i * 9)); g.setAttribute(k, new THREE.BufferAttribute(o, 3)); } return g; };
+export const addCar = (name, spec) => { SPEC[name] = spec; };
 export function makeCar(type, color, o = {}) {
   const S = SPEC[type], k = o.s || 1; const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
   const parts = S.body(color, o.color2); const R = (q) => xf(q, 0, 0, 0, -Math.PI / 2);
   const spin = [];
-  const wheels = S.wx.map((x) => merge([1, -1].map((z) => xf(S.wheel ? S.wheel(S.r) : wheel(S.r, 0.32, S.rim), 0, 0, z * (S.hw - (S.wheel ? 0.1 : 0.08))))));
+  const wheels = S.wx.map((x) => merge([1, -1].map((z) => xf(S.wheel ? outer(S.wheel(S.r), z) : wheel(S.r, 0.32, S.rim), 0, 0, z * (S.hw - (S.wheel ? 0.1 : 0.08))))));
   if (o.parked) S.wx.forEach((x, i) => parts.push(xf(wheels[i], x, S.r, 0)));
   else S.wx.forEach((x, i) => { const w = new THREE.Group(); w.add(mesh(R(wheels[i]), MAT)); w.position.set(0, S.r, x); inner.add(w); spin.push(w); });
   inner.add(mesh(parts.map(R), MAT_SHINY));
@@ -63,7 +22,7 @@ export function makeCar(type, color, o = {}) {
   if (S.bar) L.push(R(xf(box(0.06, 0.05, 1.86, '#ffffff', 0), 2.9, 1.06, 0)), R(xf(box(0.06, 0.05, 1.96, '#ff3b2e', 0), -2.9, 1.38, 0)));
   if (S.glow) L.push(...S.glow().map(R)); inner.add(mesh(L, MAT_GLOW, false, false)); S.dress?.(inner);
   g.scale.setScalar(k);
-  return { group: g, inner, spin, r: S.r, type, open: S.open, half: 2.4 * k, hw: S.hw * k, roll(d) { for (const w of spin) w.rotation.x += d / (S.r * k); } };
+  return { group: g, inner, spin, r: S.r, type, open: S.open, half: (S.half || 2.4) * k, hw: S.hw * k, roll(d) { for (const w of spin) w.rotation.x += d / (S.r * k); } };
 }
 
 // Oversized Halloween lawn skeleton, standing in a truck bed and waving at everybody

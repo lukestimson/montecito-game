@@ -13,8 +13,8 @@ export function hull(rows, color, vary = 0.045) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); return paint(g, color, vary);
 }
 // Flat panel between corners given in space, a hair of thickness, both sides
-const panel = (pts, color, vary = 0.03) => { const P = []; for (let i = 1; i < pts.length - 1; i++) { P.push(...pts[0], ...pts[i], ...pts[i + 1], ...pts[0], ...pts[i + 1], ...pts[i]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); return paint(g, color, vary); };
-const both = (f) => [1, -1].flatMap(f), sidePanel = (pts, c) => both((s) => [panel(pts.map(([x, y, z]) => [x, y, z * s]), c)]);
+export const panel = (pts, color, vary = 0.03) => { const P = []; for (let i = 1; i < pts.length - 1; i++) { P.push(...pts[0], ...pts[i], ...pts[i + 1], ...pts[0], ...pts[i + 1], ...pts[i]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); return paint(g, color, vary); };
+export const both = (f) => [1, -1].flatMap(f), sidePanel = (pts, c) => both((s) => [panel(pts.map(([x, y, z]) => [x, y, z * s]), c)]);
 
 // Wheels: tyre, dished barrel, bright lip and proper spokes
 function rich(kind, r, w = 0.3) {
@@ -26,11 +26,11 @@ function rich(kind, r, w = 0.3) {
   } return merge(l);
 }
 // Dark wheel wells and the lip of bodywork round each one
-const arches = (wx, r, hw, c, up = 1.14) => wx.flatMap((x) => both((s) => [xf(cyl(r * up, r * up, 0.2, 16, '#0e0f11', 0), x, r, s * (hw - 0.085), 0, Math.PI / 2), ...Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) / 8 * Math.PI * 1.06 - 0.09; return xf(box(r * up * 0.46, 0.05, 0.2, c, 0.05), x + Math.cos(a) * r * up, r + Math.sin(a) * r * up, s * (hw - 0.075), 0, 0, a + Math.PI / 2); })]));
-const strut = (a, b, w, c) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = box(d.length(), w, w, c, 0.04); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.normalize())); return xf(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
+export const arches = (wx, r, hw, c, up = 1.14) => wx.flatMap((x) => both((s) => [xf(cyl(r * up, r * up, 0.2, 16, '#0e0f11', 0), x, r, s * (hw - 0.085), 0, Math.PI / 2), ...Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) / 8 * Math.PI * 1.06 - 0.09; return xf(box(r * up * 0.46, 0.05, 0.2, c, 0.05), x + Math.cos(a) * r * up, r + Math.sin(a) * r * up, s * (hw - 0.075), 0, 0, a + Math.PI / 2); })]));
+export const strut = (a, b, w, c) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = box(d.length(), w, w, c, 0.04); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.normalize())); return xf(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
 // Thin black lip that follows the nose; mirror pods on a stalk that reaches the door
-const lip = (x, w, y) => hull([[x, [w * 0.55, y], [w * 0.52, y + 0.03], [0, y + 0.03]], [x - 0.2, [w * 0.86, y], [w * 0.83, y + 0.03], [0, y + 0.03]], [x - 0.52, [w, y], [w * 0.98, y + 0.03], [0, y + 0.03]]], INK, 0.02);
-const mirrors = (x, y, z, c) => both((s) => [xf(box(0.16, 0.12, 0.22, c), x, y, s * (z + 0.13), s * 0.2), xf(box(0.015, 0.09, 0.17, '#9fb2bd'), x - 0.082, y, s * (z + 0.13), s * 0.2), xf(box(0.07, 0.035, 0.26, INK), x + 0.02, y - 0.065, s * (z - 0.02), 0, s * -0.45)]);
+export const lip = (x, w, y) => hull([[x, [w * 0.55, y], [w * 0.52, y + 0.03], [0, y + 0.03]], [x - 0.2, [w * 0.86, y], [w * 0.83, y + 0.03], [0, y + 0.03]], [x - 0.52, [w, y], [w * 0.98, y + 0.03], [0, y + 0.03]]], INK, 0.02);
+export const mirrors = (x, y, z, c) => both((s) => [xf(box(0.16, 0.12, 0.22, c), x, y, s * (z + 0.13), s * 0.2), xf(box(0.015, 0.09, 0.17, '#9fb2bd'), x - 0.082, y, s * (z + 0.13), s * 0.2), xf(box(0.07, 0.035, 0.26, INK), x + 0.02, y - 0.065, s * (z - 0.02), 0, s * -0.45)]);
 const sign = (inner, text, h, o, x, y, z, front, w) => { const t = textPlane(text, h, o); if (w) t.scale.x = Math.min(1, w / t.geometry.parameters.width); t.position.set(-z, y, x); if (!front) t.rotation.y = Math.PI; inner.add(t); return t; };
 
 export const EXOTICS = {

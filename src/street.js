@@ -4,7 +4,8 @@ import data from './data/street.json';
 import { CONFIG } from './config.js';
 import { buildLuckys, buildHonor, buildArroyos } from './landmarks.js';
 import { buildPlaza, GARAGE } from './plaza.js';
-import { buildSigns, MEDIAN } from './signs.js';
+import { buildSigns, MEDIAN, laneD } from './signs.js';
+import { buildRoundabout, EAST, FREEWAY, FREEWAY_CUT } from './roundabout.js';
 import { buildStorefronts, STORES, replaced } from './storefronts.js';
 import { srand, rnd, rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, merge, textPlane, clamp, MAT, MAT_GLOW, OCT, RECT, ico } from './geo.js';
 
@@ -56,26 +57,29 @@ export class Path {
 
 // ---------- Diggable road ----------
 // The road crew tears out a grid of slabs centered at s. The road and ground shader skips any slab marked in uDug.
-export const DIG = { s: 222, NU: 5, NV: 3, CU: 3, CV: 4.8, uniforms: { uC: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2(1, 0) }, uDug: { value: new Array(15).fill(0) } } };
+export const DIG = { s: 222, NU: 5, NV: 3, CU: 3, CV: 4.8, uniforms: { uCut: { value: FREEWAY.map((p) => new THREE.Vector2(p[0], p[1])) }, uC: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2(1, 0) }, uDug: { value: new Array(15).fill(0) } } };
 const ROAD_MAT = MAT.clone(); ROAD_MAT.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, DIG.uniforms); const { NU, NV, CU, CV } = DIG, f = (n) => n.toFixed(3), R = GARAGE;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRW; uniform vec2 uC; uniform vec2 uT; uniform float uDug[${NU * NV}];`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRW; uniform vec2 uC; uniform vec2 uT; uniform float uDug[${NU * NV}]; uniform vec2 uCut[${FREEWAY.length}];`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
     if (vRW.x > ${f(R.x0)} && vRW.x < ${f(R.x1)} && vRW.z > ${f(R.z0)} && vRW.z < ${f(R.z1)}) discard;
+    if (vRW.z + 0.62 * vRW.x > 40.0) { float w = 1e9; for (int i = 0; i < ${FREEWAY.length - 1}; i++) { vec2 a = uCut[i], v = uCut[i + 1] - a, q = vRW.xz - a; w = min(w, length(q - v * clamp(dot(q, v) / dot(v, v), 0.0, 1.0))); } if (w < ${f(FREEWAY_CUT)}) discard; } // the 101 runs below
     { vec2 q = vRW.xz - uC; ivec2 c = ivec2(floor(vec2((dot(q, uT) + ${f(NU * CU / 2)}) / ${f(CU)}, (dot(q, vec2(uT.y, -uT.x)) + ${f(NV * CV / 2)}) / ${f(CV)}))); if (c.x >= 0 && c.x < ${NU} && c.y >= 0 && c.y < ${NV} && uDug[c.x * ${NV} + c.y] > 0.5) discard; }`);
 };
 
 // ---------- Collision ----------
 const polys = [], circles = [];
+let mute = false; // on: things get placed as usual (same dice), but nothing is kept
 // Low ones (curbs, hedges) stop feet but not the camera.
 export function addPoly(pts, low = false) {
+  if (mute) return;
   const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
   polys.push({ pts, low, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) });
 }
 export const addRect = (x0, z0, x1, z1) => addPoly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
 // Umbrella canopies: the camera ducks under them instead of poking through
 export const shades = [];
-export const addCircle = (x, z, r) => { const c = { x, z, r }; circles.push(c); return c; };
+export const addCircle = (x, z, r) => { const c = { x, z, r }; if (!mute) circles.push(c); return c; };
 export const removeCircle = (c) => { const i = circles.indexOf(c); if (i >= 0) circles.splice(i, 1); };
 // What you're standing on at height y: a car roof if you jumped onto one, else the ground.
 export function carTop(x, z, y) { let t = 0; for (const c of circles) if (c.top && c.top > t && y >= c.top - 0.3 && Math.hypot(x - c.x, z - c.z) < c.r + 0.25) t = c.top; return t; }
@@ -105,6 +109,7 @@ export function collide(pos, r = 0.35) {
 const TILE = 90;
 const tiles = new Map();
 function put(g, x, glow = false) {
+  if (mute) return;
   const k = Math.floor(x / TILE) + (glow ? 'g' : 's');
   if (!tiles.has(k)) tiles.set(k, []);
   tiles.get(k).push(g);
@@ -235,16 +240,16 @@ export function createStreet(scene) {
   const ground = mesh(xf(paint(gnd, '#b7b183', 0.05), -480, 0, 0), ROAD_MAT, false, true); scene.add(ground);
 
   const flat = [];
-  flat.push(road.ribbon(9, 13.2, 0.0, C.walk, 0.045), road.ribbon(-13.2, -9, 0.0, C.walk, 0.045));
-  flat.push(road.ribbon(13.2, 21, -0.012, '#c9b998', 0.05), road.ribbon(-21, -13.2, -0.012, '#c9b998', 0.05));
-  flat.push(road.ribbon(8.75, 9.05, 0.035, '#efe5d2', 0.05), road.ribbon(-9.05, -8.75, 0.035, '#efe5d2', 0.05));
+  flat.push(road.ribbon(9, 13.2, 0.0, C.walk, 0.045, EAST), road.ribbon(-13.2, -9, 0.0, C.walk, 0.045, EAST));
+  flat.push(road.ribbon(13.2, 21, -0.012, '#c9b998', 0.05, EAST), road.ribbon(-21, -13.2, -0.012, '#c9b998', 0.05, EAST));
+  flat.push(road.ribbon(8.75, 9.05, 0.035, '#efe5d2', 0.05, EAST), road.ribbon(-9.05, -8.75, 0.035, '#efe5d2', 0.05, EAST));
   flat.push(circle.ribbon(5.2, 7.4, 0.01, C.walk, 0.045), circle.ribbon(-7.4, -5.2, 0.01, C.walk, 0.045));
-  flat.push(road.ribbon(-8.8, 8.8, 0.045, C.asphalt, 0.045));
+  flat.push(road.ribbon(-8.8, 8.8, 0.045, C.asphalt, 0.045, EAST));
   flat.push(circle.ribbon(-5.2, 5.2, 0.05, '#62646d', 0.045, 0, circle.length - 8));
-  flat.push(road.ribbon(3.95, 4.1, 0.07, '#f3efe4', 0), road.ribbon(-4.1, -3.95, 0.07, '#f3efe4', 0));
+  flat.push(road.ribbon(3.95, 4.1, 0.07, '#f3efe4', 0, EAST), road.ribbon(-4.1, -3.95, 0.07, '#f3efe4', 0, EAST));
   // Dashed center line, angled parking stripes, crosswalks
-  for (let s = 4; s < S; s += 7) { if (Math.abs(s - MEDIAN.s) < MEDIAN.half + 2) continue; const q = road.at(s); flat.push(xf(box(3, 0.02, 0.18, '#e9bf4a', 0), q.x, 0.07, q.z, Math.atan2(-q.tz, q.tx))); }
-  for (let s = 24; s < S - 20; s += 3.6) for (const d of [6.4, -6.4]) { const q = road.at(s, d); flat.push(xf(box(5.2, 0.02, 0.1, '#e9e5da', 0), q.x, 0.068, q.z, Math.atan2(-q.tz, q.tx) + (d > 0 ? -1 : 1) * 1.05)); }
+  for (let s = 4; s < S; s += 7) { if (s < EAST + 3 || Math.abs(s - MEDIAN.s) < MEDIAN.half + 2) continue; const q = road.at(s); flat.push(xf(box(3, 0.02, 0.18, '#e9bf4a', 0), q.x, 0.07, q.z, Math.atan2(-q.tz, q.tx))); }
+  for (let s = 49.2; s < S - 20; s += 3.6) for (const d of [6.4, -6.4]) { const q = road.at(s, d); flat.push(xf(box(5.2, 0.02, 0.1, '#e9e5da', 0), q.x, 0.068, q.z, Math.atan2(-q.tz, q.tx) + (d > 0 ? -1 : 1) * 1.05)); }
   for (const cx of [-52, 8, -160, -390, -560]) { const s = near(cx); for (let k = -7.5; k <= 7.5; k += 1.5) { const q = road.at(s, k); flat.push(xf(box(3.2, 0.02, 0.7, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
   { const s = circle.length - 16; for (let k = -4.2; k <= 4.2; k += 1.4) { const q = circle.at(s, k); flat.push(xf(box(3, 0.02, 0.65, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
   const fm = mesh(flat, ROAD_MAT, false, true); scene.add(fm);
@@ -258,11 +263,10 @@ export function createStreet(scene) {
     if (b.p.some((p) => Math.abs(road.project(p[0], p[1]).d) < 11.5 && road.project(p[0], p[1]).s > 2 && road.project(p[0], p[1]).s < S - 2)) { if (b.r < 11.5) continue; }
     const inn = b.a === '1295';
     const h = inn ? 10.2 : b.l ? 3 * +b.l + 1 : b.area > 900 ? pick([4.4, 7]) : b.area > 220 ? pick([4, 4.4, 6.8]) : rr(3.4, 4.2);
+    mute = inn || b.a === '1298'; // both rebuilt by hand in roundabout.js
     const es = building(b.p, { h, path: road, wall: inn ? '#fdfaf3' : undefined, hip: b.p.length <= 6 && b.area < 700 && rnd() < 0.65 ? rr(1.2, 2) : 0 });
+    if (mute) { mute = false; continue; }
     es.forEach((e) => allEdges.push(e));
-    if (inn) for (const e of es) if (e.facing > 0.7 && e.L > 8) for (let u = 3; u < e.L - 2; u += 4.4) { // arches of the Montecito Inn
-      panel(e, u, 1.3, 2.6, 2.6, 0.16, '#3c2f2a'); put(xf(cyl(1.3, 1.3, 0.16, 12, '#3c2f2a'), e.ax + e.ux * u + e.nx * 0.08, 2.6, e.az + e.uz * u + e.nz * 0.08, e.ry, Math.PI / 2), e.ax);
-    }
   }
 
   // ----- Lucky's and the Honor Bar, built from photos -----
@@ -276,7 +280,7 @@ export function createStreet(scene) {
   const stores = buildStorefronts(kit);
 
   // ----- Shop signs on their real walls -----
-  const hero = ["Lucky's", 'The Honor Bar', 'Honor Market', 'Los Arroyos', 'Caldwell Snyder', 'Belrose Estate Jewelers', ...STORES];
+  const hero = ["Lucky's", 'The Honor Bar', 'Honor Market', 'Los Arroyos', 'Caldwell Snyder', 'Belrose Estate Jewelers', 'Montecito Inn', 'Coast & Olive', 'Lion\'s Tale', 'Sushi by Scratch Restaurants', 'Cottage Urgent Care', ...STORES];
   const signs = [], usedAt = [];
   for (const [name, x, z, no] of data.shops) {
     if (hero.includes(name) || Math.abs(road.project(x, z).d) > 48) continue;
@@ -300,18 +304,23 @@ export function createStreet(scene) {
 
   // ----- Street furniture -----
   const clear = (x, z, r = 1.5) => !posts.some((p) => Math.hypot(p[0] - x, p[1] - z) < 4.5) && !(x > -72 && x < -18 && z < 0 && z > -20) && !data.buildings.some((b) => inside(b.p, x, z)) && !stores.foot.some((p) => inside(p, x, z)) && !(x > -30 && x < 12 && z > 5 && z < 20) && Math.hypot(x - honorDoor.x, z - honorDoor.z) > 5 && !(x > -106 && x < -56 && z > 20 && z < 76);
+  const freeway = new Path(FREEWAY, 8), apart = (x, z) => x > 44 || Math.abs(freeway.project(x, z).d) < 22; // the roundabout plants its own
   for (let s = 30, i = 0; s < S - 20; s += 17, i++) for (const d of [9.7, -9.7]) {
     const q = road.at(s + (d > 0 ? 0 : 8), d); if (!clear(q.x, q.z)) continue;
     const cp = circle.project(q.x, q.z); if (Math.abs(cp.d) < 7.5 && cp.s > 0 && cp.s < circle.length) continue;
-    const r = rnd(), ang = Math.atan2(-q.tz, q.tx) + (d > 0 ? 1 : -1) * Math.PI / 2;
+    const r = rnd(), ang = Math.atan2(-q.tz, q.tx) + (d > 0 ? 1 : -1) * Math.PI / 2; mute = apart(q.x, q.z);
     if (i % 3 === 0) lamp(q.x, q.z, d > 0 ? ang : ang); else if (r < 0.35) palm(q.x, q.z, rr(9, 14)); else if (r < 0.8) tree(q.x, q.z, rr(0.9, 1.3)); else { put(xf(cyl(0.16, 0.2, 0.7, 6, '#e0b23c'), q.x, 0.35, q.z), q.x); put(xf(ico(0.18, 0, '#e0b23c'), q.x, 0.75, q.z), q.x); addCircle(q.x, q.z, 0.22); }
+    mute = false;
   }
   for (let i = 0; i < 230; i++) {
     const s = rr(0, S), sd = pick([-1, 1]), q = road.at(s, sd * rr(24, 90));
     if (!clear(q.x, q.z)) continue; const cp = circle.project(q.x, q.z); if (Math.abs(cp.d) < 10) continue; if (Math.abs(road.project(q.x, q.z).d) < 20) continue;
-    rnd() < 0.2 ? palm(q.x, q.z, rr(8, 15)) : tree(q.x, q.z, rr(1.2, 2.4));
+    mute = apart(q.x, q.z); rnd() < 0.2 ? palm(q.x, q.z, rr(8, 15)) : tree(q.x, q.z, rr(1.2, 2.4)); mute = false;
   }
   for (let s = 0; s < circle.length - 20; s += 13) { const q = circle.at(s, pick([-9, 9])); if (clear(q.x, q.z) && Math.abs(road.project(q.x, q.z).d) > 16) tree(q.x, q.z, rr(1, 1.7)); }
+
+  // ----- The Olive Mill roundabout, the Montecito Inn and the 101 -----
+  const east = buildRoundabout({ ...kit, Path, laneD });
 
   for (const [k, l] of tiles) scene.add(mesh(l, k.endsWith('g') ? MAT_GLOW : MAT, !k.endsWith('g'), !k.endsWith('g')));
   tiles.clear();
@@ -337,10 +346,10 @@ export function createStreet(scene) {
   return {
     road, circle, near, signs, sky, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
     places: {
-      luckysDoor: V(-8.2, 21), luckysOut: V(-8.2, 13), uberStop: V(6, 2.4), playerStart: V(5.6, 5.2),
+      luckysDoor: V(-8.2, 21), luckysOut: V(-8.2, 13), playerStart: V(5.2, 10.6),
 honorDoor, honorSteps: honor.honorSteps, honorOut: honor.honorOut,
       ...plaza.places,
     },
-    honor, groundY: (x, z) => honor.groundY(x, z) + plaza.groundY(x, z),
+    honor, east, groundY: (x, z) => honor.groundY(x, z) + plaza.groundY(x, z),
   };
 }

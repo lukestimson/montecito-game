@@ -22,7 +22,7 @@ export function buildSigns(k) {
   const corner = (x, z, tx, tz, main, cross) => { spots.push([x, z]); put(xf(cyl(0.05, 0.06, 3.02, 7, '#8f9498'), x, 1.51, z), x); put(xf(box(0.07, 0.07, 0.07, '#8f9498'), x, 3.57, z), x); put(xf(ico(0.07, 0, '#8f9498'), x, 4.14, z), x); addCircle(x, z, 0.18); const a = Math.atan2(-tz, tx); blade(plate(...main), x, 3.29, z, a); blade(plate(...cross), x, 3.84, z, a + Math.PI / 2); };
   const at = (s, d) => road.at(s, d), put2 = (s, d, main, cross) => { const q = at(s, d); corner(q.x, q.z, q.tx, q.tz, main, cross); };
   const CV = (n) => ['COAST VILLAGE', 'RD', n], S = road.length, sx = (x) => near(x);
-  put2(5, 10.2, CV('1298'), ['OLIVE MILL', 'RD', '100']); put2(6, -10.2, CV('1295'), ['OLIVE MILL', 'RD', '100']);
+  corner(81.6, 11.2, 1, 0.08, CV('1295'), ['OLIVE MILL', 'RD', '100']); corner(79.4, -17.2, 1, -0.08, CV('1298'), ['OLIVE MILL', 'RD', '100']);
   put2(sx(-49.4), 10.3, CV('1260'), ['COAST VILLAGE', 'CIR', '1280']); put2(sx(-67.6), 9.9, CV('1255'), ['COAST VILLAGE', 'CIR', '1284']);
   put2(sx(-343.5), -10.2, CV('1187'), ['MIDDLE', 'RD', '100']); put2(sx(-355.5), 10.2, CV('1150'), ['MIDDLE', 'RD', '100']);
   put2(sx(-631), 10.2, CV('1070'), ['BUTTERFLY', 'LN', '100']); put2(sx(-644.5), 10.2, CV('1046'), ['COAST VILLAGE', 'CIR', '1100']);

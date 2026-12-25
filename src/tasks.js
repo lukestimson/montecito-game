@@ -9,12 +9,10 @@ import { makeDrink, makeSandwich, makeCocktail, LIPS } from './interiors.js';
 import { makeVault } from './vault.js';
 import { SHOP } from './config.js';
 import { makePerson, seatY } from './people.js';
-import { makeCar } from './cars.js';
 import { makeMarket, makeTote, dogStatue, fancyBook, miniPorsche } from './market.js';
 import { makeKid, makeCone } from './kid.js';
 import { hush, speak, spokenTime } from './voices.js';
 import { createDoors } from './doors.js';
-import { laneD } from './signs.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -40,29 +38,6 @@ async function skip(g) {
 }
 // Play one step until it finishes or gets skipped
 const play = (g, s) => new Promise((done) => { step = { ...s, done }; const r = run; s.run(own(g)).then(() => { if (r === run) done(); }); });
-
-// ---------- Uber drop-off, then the camera swings in behind you ----------
-export async function dropOff(g) {
-  const { street, player, camera } = g, st = street.places.uberStop, start = street.places.playerStart;
-  const uber = makeCar('x5m', '#131417'), motor = { g: uber.group, v: 11 }; g.scene.add(uber.group); g.motors.push(motor); let braked = false;
-  // Uber decals: windshield corner and both rear side windows
-  const decal = (h, x, y, z, rx, ry) => { const q = g.textPlane('Uber', h, { color: '#fff', bg: '#000', border: '#fff', font: 'Barlow Condensed, sans-serif', pad: 34 }); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); uber.group.add(q); };
-  decal(0.36, -0.42, 1.4, 0.95, -0.977, 0); decal(0.34, 0.42, 1.52, -2.2, -0.35, Math.PI); for (const s of [1, -1]) decal(0.36, s * 0.965, 1.4, -1.05, 0, s * Math.PI / 2);
-  const door = mesh([xf(box(0.06, 0.68, 0.98, '#131417'), 0, 0, -0.48), xf(box(0.04, 0.44, 0.8, '#0c0f12'), 0, 0.55, -0.44)], MAT_SHINY); door.position.set(-1.03, 0.82, 0.1); uber.group.add(door);
-  uber.group.rotation.y = Math.PI / 2; player.group.visible = false; const x0 = st.x - 46; ui.bars(true); ui.fade(false, 100);
-  const rd = (x) => { const s = street.near(x); return street.road.at(s, laneD(s, 2.4)); }; let sp = 0;
-  await g.shot(2.5, (k, t, dt) => { const e = 1 - (1 - k) ** 2.2, x = lerp(x0, st.x, e), q = rd(x); const go = x - uber.group.position.x; uber.roll(go || 0); motor.v = lerp(motor.v, Math.min(12, Math.abs(go) / (dt || 0.016)), 0.2); if (!braked && k > 0.62) { braked = true; sfx.brake(uber.group.position); } uber.group.position.set(x, 0, q.z); uber.group.rotation.y = Math.atan2(-q.tx, -q.tz); uber.inner.rotation.x = k > 0.8 ? Math.sin((k - 0.8) * 15) * 0.02 : 0; camera.fov = 46; camera.position.set(st.x + 7.5 - k * 1.5, 0.75 + k * 0.7, st.z + 3 + k * 2.6); camera.lookAt(uber.group.position.x + 1, 1 + k * 0.3, uber.group.position.z); camera.rotation.z += Math.sin(t * 2) * 0.004; });
-  motor.v = 0.5; sfx.cardoor(); const ux = uber.group.position.x, uz = uber.group.position.z; player.pos.set(ux - 0.6, 0, uz + 1.1); player.group.rotation.y = 0;
-  await g.shot(0.55, (k) => { door.rotation.y = -smooth(k) * 1.15; camera.position.set(st.x + 5.6, 1.5, st.z + 6); camera.lookAt(ux - 0.4, 1, uz + 0.6); });
-  player.group.visible = true;
-  await g.shot(1.15, (k, t, dt) => { const s = smooth(k); player.pos.set(lerp(ux - 0.5, start.x, s), 0, lerp(uz + 1.0, start.z, s)); player.group.scale.setScalar(lerp(0.72, 1, Math.min(1, k * 2.5))); player.group.rotation.y = lerp(0, -0.5, s); player.update(dt, 1.8); camera.position.set(lerp(st.x + 5.6, st.x + 4.6, s), 1.55, lerp(st.z + 6, st.z + 7, s)); camera.lookAt(player.pos.x, 1.15, player.pos.z); });
-  player.group.scale.setScalar(1); player.pose('wave'); door.rotation.y = 0; sfx.cardoor();
-  // Swing from the vlog shot into the over-the-shoulder game camera
-  const a = camera.position.clone(), f0 = camera.fov, la = V3(player.pos.x, 1.15, player.pos.z); const yaw = Math.atan2(street.places.luckysDoor.x - player.pos.x, street.places.luckysDoor.z - player.pos.z); g.camYaw = yaw; g.camPitch = 0.2;
-  let gone = false; const leave = (dt) => { motor.v = lerp(motor.v, 9, dt * 2); uber.group.position.x += dt * 9; const q = rd(uber.group.position.x); uber.group.position.z = q.z; uber.roll(dt * 9); };
-  await g.shot(1.7, (k, t, dt) => { const s = smooth(k); if (k > 0.3) player.pose(null); player.group.rotation.y = lerp(-0.5, yaw, s); player.update(dt, 0); leave(dt * k); const T = g.camTarget(); const ang = s * Math.PI * 0.55, p = a.clone().lerp(T.pos, s); p.y += Math.sin(s * Math.PI) * 1.5; p.x += Math.sin(s * Math.PI) * 2.2; camera.position.copy(p); camera.fov = lerp(f0, g.fov, s); camera.lookAt(la.clone().lerp(T.look, s)); });
-  ui.bars(false); g.everyFrame.add((dt) => { if (gone) return; leave(dt); if (uber.group.position.x > 70) { gone = true; g.motors.splice(g.motors.indexOf(motor), 1); g.scene.remove(uber.group); } });
-}
 
 // ---------- Sit at a bar, get served ----------
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, AT_BAR = -4.72;

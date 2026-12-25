@@ -17,7 +17,7 @@ export function dogStatue(kind = 'poodle', c = '#f7f4ee') {
   return mesh(l, MAT_SHINY);
 }
 export function fancyBook(title, c, ink = '#f7efe0') { const g = new THREE.Group(); g.add(mesh([xf(box(0.27, 0.045, 0.36, c, 0.03), 0, 0.023, 0), xf(box(0.25, 0.034, 0.35, '#f7f1e2'), 0.014, 0.022, 0.004)])); const t = textPlane(title, 0.2, { color: ink, font: 'Didot, Georgia, serif', weight: 500, pad: 10 }); t.scale.setScalar(Math.min(1, 0.22 / t.userData.w)); t.rotation.set(-Math.PI / 2, 0, 0); t.position.y = 0.0475; g.add(t); return g; }
-export function miniPorsche(c = '#e8c14a') { const g = new THREE.Group(), m = makeCar('porsche', c, { parked: true, s: 0.082 }); m.group.position.y = 0.035; g.add(mesh([xf(box(0.24, 0.035, 0.44, WALNUT), 0, 0.018, 0), xf(box(0.09, 0.012, 0.01, BRASS), 0, 0.02, 0.222)]), m.group); return g; }
+export function miniPorsche(c = '#e8c14a') { const g = new THREE.Group(), m = makeCar('targa', c, { parked: true, s: 0.082 }); m.group.position.y = 0.035; g.add(mesh([xf(box(0.24, 0.035, 0.44, WALNUT), 0, 0.018, 0), xf(box(0.09, 0.012, 0.01, BRASS), 0, 0.02, 0.222)]), m.group); return g; }
 const horse = () => { const c = '#a5562c', l = [xf(box(0.1, 0.12, 0.28, c), 0, 0.24, 0), xf(box(0.07, 0.17, 0.08, c), 0, 0.34, 0.15, 0, 0.5), xf(box(0.06, 0.07, 0.15, c), 0, 0.42, 0.22, 0, 0.35), xf(box(0.02, 0.16, 0.05, '#3a2218'), 0, 0.37, 0.1, 0, 0.5), xf(box(0.02, 0.16, 0.03, '#3a2218'), 0, 0.2, -0.16, 0, 0.2)]; for (const x of [-0.035, 0.035]) for (const z of [0.1, -0.1]) l.push(xf(box(0.032, 0.18, 0.035, c), x, 0.09, z)); return mesh(l); };
 
 export function makeMarket() {

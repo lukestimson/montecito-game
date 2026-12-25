@@ -8,7 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..'
 C, RING = (102.4, -5.0), 18.9
 # (points, half width at each end)
 LANES = [
-    ([[36, -0.8], [44, -1.2], [52, -1.7], [60, -2.3]], 8.8, 6.6),  # Coast Village Road narrows as it gets here
+    ([[34, -0.7], [40, -1.0], [47.5, -1.4]], 8.8, 8.8),
+    ([[47.5, -1.4], [54, -1.9], [61, -2.4]], 8.8, 6.6),  # Coast Village Road narrows as it gets here
     ([[50.9, -4.8], [69.3, -6.6], [76.2, -7.9], [80.5, -11.0], [85.3, -14.5]], 3.0, 2.9),
     ([[50, 1.2], [56.2, 1.4], [65.2, 0.6], [69.4, 0.6], [75, 1.3], [81, 3.4], [86.5, 7]], 3.0, 2.9),
     ([[84.8, -120], [84.8, -58.6], [85.4, -50.6], [87.4, -45.5]], 4.9, 4.9),  # Olive Mill, north
@@ -31,7 +32,7 @@ ISLANDS = {
 }
 FREEWAY = [[-215, 196], [-170, 192], [-120, 181], [-65, 164], [-10, 138], [45, 108.5], [98.6, 73.8], [147.2, 43], [216, -1], [267, -30], [330, -61]]
 CUT = 18.4  # how far either side of the freeway's middle the ground is dug away
-CLIP = ([46.2, -1.3], [1.0, -0.075])  # the game's own Coast Village Road takes over west of here
+CLIP = ([46.23, -1.31], [1.0, -0.06])  # the game's own Coast Village Road takes over west of here
 
 H = 0.4; X0, X1, Z0, Z1 = 30, 335, -124, 236
 xs, zs = np.arange(X0, X1 + H, H), np.arange(Z0, Z1 + H, H); GX, GZ = np.meshgrid(xs, zs)
@@ -101,7 +102,7 @@ edge = np.maximum(road, clip)
 data = {
     'c': C, 'ring': RING, 'freeway': FREEWAY, 'cut': CUT, 'islands': ISLANDS, 'clip': CLIP,
     'road': contours(edge), 'curb': contours(np.maximum(np.maximum(road - 0.3, clip), cut)), 'walk': contours(np.maximum(np.maximum(np.maximum(road - 4.3, clip), cut), GX - 172)),
-    'lanes': {'off': LANES[13][0], 'on': LANES[12][0]},
+    'lanes': {'off': LANES[-1][0], 'on': LANES[-2][0]},
 }
 json.dump(data, open(OUT, 'w'), separators=(',', ':'))
 print({k: (len(v['out']), sum(map(len, v['out'])), len(v['holes']), sum(map(len, v['holes']))) for k, v in data.items() if isinstance(v, dict) and 'out' in v}, os.path.getsize(OUT))
