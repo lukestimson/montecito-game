@@ -4,6 +4,7 @@ import data from './data/street.json';
 import { CONFIG } from './config.js';
 import { buildLuckys, buildHonor, buildArroyos } from './landmarks.js';
 import { buildPlaza, GARAGE } from './plaza.js';
+import { buildLocal, isLocal, LOCAL_SHOPS, SUNK } from './local.js';
 import { buildSigns, MEDIAN, laneD } from './signs.js';
 import { buildRoundabout, EAST, FREEWAY, FREEWAY_CUT } from './roundabout.js';
 import { buildStorefronts, STORES, replaced } from './storefronts.js';
@@ -59,10 +60,11 @@ export class Path {
 // The road crew tears out a grid of slabs centered at s. The road and ground shader skips any slab marked in uDug.
 export const DIG = { s: 222, NU: 5, NV: 3, CU: 3, CV: 4.8, uniforms: { uCut: { value: FREEWAY.map((p) => new THREE.Vector2(p[0], p[1])) }, uC: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2(1, 0) }, uDug: { value: new Array(15).fill(0) } } };
 const ROAD_MAT = MAT.clone(); ROAD_MAT.onBeforeCompile = (sh) => {
-  Object.assign(sh.uniforms, DIG.uniforms); const { NU, NV, CU, CV } = DIG, f = (n) => n.toFixed(3), R = GARAGE;
+  Object.assign(sh.uniforms, DIG.uniforms); const { NU, NV, CU, CV } = DIG, f = (n) => n.toFixed(3), R = GARAGE, L = SUNK;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRW; uniform vec2 uC; uniform vec2 uT; uniform float uDug[${NU * NV}]; uniform vec2 uCut[${FREEWAY.length}];`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
     if (vRW.x > ${f(R.x0)} && vRW.x < ${f(R.x1)} && vRW.z > ${f(R.z0)} && vRW.z < ${f(R.z1)}) discard;
+    { vec2 q = vRW.xz - vec2(${f(L.a[0])}, ${f(L.a[1])}); float u = dot(q, vec2(${f(L.U[0])}, ${f(L.U[1])})), n = dot(q, vec2(${f(L.N[0])}, ${f(L.N[1])})); if (u > ${f(L.u0)} && u < ${f(L.u1)} && n > ${f(L.n0)} && n < ${f(L.n1)}) discard; } // Local's patio
     if (vRW.z + 0.62 * vRW.x > 40.0) { float w = 1e9; for (int i = 0; i < ${FREEWAY.length - 1}; i++) { vec2 a = uCut[i], v = uCut[i + 1] - a, q = vRW.xz - a; w = min(w, length(q - v * clamp(dot(q, v) / dot(v, v), 0.0, 1.0))); } if (w < ${f(FREEWAY_CUT)}) discard; } // the 101 runs below
     { vec2 q = vRW.xz - uC; ivec2 c = ivec2(floor(vec2((dot(q, uT) + ${f(NU * CU / 2)}) / ${f(CU)}, (dot(q, vec2(uT.y, -uT.x)) + ${f(NV * CV / 2)}) / ${f(CV)}))); if (c.x >= 0 && c.x < ${NU} && c.y >= 0 && c.y < ${NV} && uDug[c.x * ${NV} + c.y] > 0.5) discard; }`);
 };
@@ -263,7 +265,7 @@ export function createStreet(scene) {
     if (b.p.some((p) => Math.abs(road.project(p[0], p[1]).d) < 11.5 && road.project(p[0], p[1]).s > 2 && road.project(p[0], p[1]).s < S - 2)) { if (b.r < 11.5) continue; }
     const inn = b.a === '1295';
     const h = inn ? 10.2 : b.l ? 3 * +b.l + 1 : b.area > 900 ? pick([4.4, 7]) : b.area > 220 ? pick([4, 4.4, 6.8]) : rr(3.4, 4.2);
-    mute = inn || b.a === '1298'; // both rebuilt by hand in roundabout.js
+    mute = inn || b.a === '1298' || isLocal(b); // rebuilt by hand in roundabout.js and local.js
     const es = building(b.p, { h, path: road, wall: inn ? '#fdfaf3' : undefined, hip: b.p.length <= 6 && b.area < 700 && rnd() < 0.65 ? rr(1.2, 2) : 0 });
     if (mute) { mute = false; continue; }
     es.forEach((e) => allEdges.push(e));
@@ -277,13 +279,14 @@ export function createStreet(scene) {
   const plaza = buildPlaza({ ...kit, lamp }, honor);
 
   // ----- Tre Lune, Homer, Montesano Market & Deli, Portico Gallery -----
-  const stores = buildStorefronts(kit);
+  const stores = buildStorefronts(kit), local = buildLocal(kit);
 
   // ----- Shop signs on their real walls -----
   const hero = ["Lucky's", 'The Honor Bar', 'Honor Market', 'Los Arroyos', 'Caldwell Snyder', 'Belrose Estate Jewelers', 'Montecito Inn', 'Coast & Olive', 'Lion\'s Tale', 'Sushi by Scratch Restaurants', 'Cottage Urgent Care', ...STORES];
   const signs = [], usedAt = [];
   for (const [name, x, z, no] of data.shops) {
     if (hero.includes(name) || Math.abs(road.project(x, z).d) > 48) continue;
+    if (LOCAL_SHOPS.includes(name)) { rnd(); rnd(); rnd(); continue; } // drawn in local.js; the dice roll on as if they were here
     let best = null, bd = 24;
     for (const e of allEdges) {
       if (!(e.facing > 0.6) || e.dist > 40 || e.L < 2.5) continue;
@@ -315,7 +318,7 @@ export function createStreet(scene) {
   for (let i = 0; i < 230; i++) {
     const s = rr(0, S), sd = pick([-1, 1]), q = road.at(s, sd * rr(24, 90));
     if (!clear(q.x, q.z)) continue; const cp = circle.project(q.x, q.z); if (Math.abs(cp.d) < 10) continue; if (Math.abs(road.project(q.x, q.z).d) < 20) continue;
-    mute = apart(q.x, q.z); rnd() < 0.2 ? palm(q.x, q.z, rr(8, 15)) : tree(q.x, q.z, rr(1.2, 2.4)); mute = false;
+    mute = apart(q.x, q.z) || local.over(q.x, q.z); rnd() < 0.2 ? palm(q.x, q.z, rr(8, 15)) : tree(q.x, q.z, rr(1.2, 2.4)); mute = false;
   }
   for (let s = 0; s < circle.length - 20; s += 13) { const q = circle.at(s, pick([-9, 9])); if (clear(q.x, q.z) && Math.abs(road.project(q.x, q.z).d) > 16) tree(q.x, q.z, rr(1, 1.7)); }
 
@@ -344,12 +347,12 @@ export function createStreet(scene) {
   scene.add(mesh(clouds, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: '#5a3a44' }), false, false));
 
   return {
-    road, circle, near, signs, sky, arroyos, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
+    road, circle, near, signs, sky, arroyos, local, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
     places: {
       luckysDoor: V(-8.2, 21), luckysOut: V(-8.2, 13), playerStart: V(5.2, 10.6),
 honorDoor, honorSteps: honor.honorSteps, honorOut: honor.honorOut, ...arroyos.places,
       ...plaza.places,
     },
-    honor, east, groundY: (x, z) => honor.groundY(x, z) + plaza.groundY(x, z),
+    honor, east, groundY: (x, z) => honor.groundY(x, z) + plaza.groundY(x, z) + local.groundY(x, z),
   };
 }

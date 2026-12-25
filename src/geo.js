@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 let seed = 7;
 export function srand(s) { seed = s >>> 0; }
+export const dice = () => seed; // so a late addition can roll its own dice and hand these back untouched
 export function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
 export const rr = (a, b) => a + (b - a) * rnd();
 export const pick = (a) => a[Math.floor(rnd() * a.length)];

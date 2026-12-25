@@ -22,6 +22,11 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Riding | Land on a moving car or stroller and you ride it instead of getting flattened | You |
 | Skip | Every task has a skip button (X key) that crosses it off and moves on | You |
 | Jump | Space, or the orange button on phones. High enough to clear strollers and land on car roofs | You |
+| Regulars | One at a time, and everyone gets a turn before anyone repeats | You |
+| People | Nobody walks through anybody. Walk into someone and they stop, look at you and step around | You |
+| Dinner | A coin toss each trip between the Honor Bar and Los Arroyos. The other one stays open to walk in and order | You |
+| Honor Market | Doors always open, before and after the task | You |
+| TV | Screen-mirrored phones get a smaller interface that keeps clear of faces | You |
 | Vault pop-up | The Vault is a pop-up shop modeled on the real stand, selling the three real caps at real prices | You |
 | Shop link | Small product card with the real link and 20% off. The code goes in `SHOP.code` in `src/config.js`; until then the card says "Code coming soon" and links to the full-price page | You |
 | Hosting | Public GitHub repo `montecito-game`, played from a GitHub Pages link | You |
@@ -42,6 +47,9 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/honorbar.js` | Honor Bar interior |
 | `src/luckysbar.js` | Lucky's Montecito interior: bar room and fireplace dining room, from photos of this location |
 | `src/market.js` | Honor Market interior |
+| `src/arroyosbar.js` | Los Arroyos interior, Diego and the tacos |
+| `src/local.js` | Local at 1187: the brown plaza, sunken patio, stairs, host stand, from Street View and the restaurant's photos |
+| `src/roundabout.js` | Olive Mill roundabout, freeway bridges, Montecito Inn |
 | `src/plaza.js` | Alley, motor court, garage, Baja Vault door, 1284 entry patio and fountain |
 | `src/storefronts.js` | Tre Lune, Homer, Montesano Market & Deli, Portico Gallery and neighbors, from Street View and photos |
 | `src/signs.js` | Corner street signs and the wooden Coast Village Road median sign |
@@ -75,18 +83,18 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 
 ## Iteration 1 (this build)
 
-1. Tap to begin, then the montage on the beat (home, handing your paper ticket to the gate agent, the jet bridge, a day passing in four beats from the window seat, the Earth with its Moon and Sun, passport stamp) → blacked-out BMW X5 M Uber drop-off → camera swings in → "Saturday, 5pm – Montecito" fades.
+1. Tap to begin, then the montage on the beat (home, handing your paper ticket to the gate agent, the jet bridge, a day passing in four beats from the window seat, the Earth with its Moon and Sun, passport stamp) → yellow taxi around the Olive Mill roundabout and up the road → first person as you step out → the bars fade and you're playing.
 2. **Enter Lucky's** through the valet line-up: green Jaguar, G wagon, red Ferrari and friends.
 3. **Order a drink**: auto-sit at the bar, smiling bartender, margarita / martini / piña colada, shaker, cut to leaving.
 4. **Help the kid**: pick up his dropped ice cream, pat him on the head, he smiles and runs off.
-5. **Honor Bar**: up the corner steps, through the octagon tower, sit at the bar, order the chicken sandwich.
+5. **Dinner**, one of two. Honor Bar: Luke is behind the bar until Andrew walks in. Los Arroyos: order Diego's Tacos on the patio side; extra spicy makes you breathe fire.
 6. **Honor Market**: buy a porcelain poodle, a beige book or a mini Porsche.
 7. **Baja Vault**: down the alley, across the motor court, side gate, door. Inside is the Baja Montecito pop-up: fringed umbrella, round table with the Surf & Saddle throw, white table, the real campaign photo on an easel, a wall of stacked boxes, two Moroccan straw globe lights that throw woven shadows, and the denim girl selling caps. Pick up the Wool Montecito, Dual Tone Surfing Cowboy or Jeff Shelton cap, look it over, take it or put it back. The one you take is worn for the rest of the game.
 8. **See what's blocking the road**: a crew is digging it up for a new freeway while locals complain. Then free roam.
 9. Off-task: pulsing deep-orange edges, glow at the objective, arrow in the same color. Completed tasks get a pen stroke.
 10. Obstacles: dog-walking mom, stroller families, G wagons and Maseratis that drift onto the sidewalk, silver Cybertrucks with a Halloween skeleton in the bed. Each gets a pop-up warning.
-11. Cameos: Tanto and Pavo cruising the south sidewalk, Brenda walking Copper, Gene Montesano's roll-up with jeans, Terry Pillow, Rob Lowe + security, Ellen and Portia.
-12. Los Arroyos exterior: white parapet, black awning, walled patio, tiled wing with Compass and Belrose. Exterior only for now.
+11. Regulars: Tanto and Pavo, Brenda and Copper, Wayne and Sharol in ski gear, Andreas and Roscoe, T-bone, Tino, Janet and Brad, Julie with cookies, Vadim, Ryan and Angela, Nicolie, Nicholas and Blake, a dog in a Montecito cap, the celebrity-homes trolley. Also Gene Montesano's roll-up with jeans, Terry Pillow, Rob Lowe + security, Ellen and Portia, seagulls.
+12. Local, exterior only: walk past the host stand and down the stairs to the patio. The dining room is behind glass.
 13. Places to wander into: Homer (1129) and the 1284 entry patio with its tiled fountain.
 14. Occasional thoughts and comments about Montecito versus Nairobi, Seoul or Mumbai, including place-specific ones.
 15. Mute, first-person and start-over buttons, top right.

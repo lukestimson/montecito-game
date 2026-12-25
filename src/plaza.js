@@ -130,7 +130,7 @@ export function buildPlaza(k, honor) {
     groundY: (x, z) => (z > G.z0 && z < G.z1 && x < G.x1 && x > G.x0 ? G.floor * clamp((G.x1 - x) / run, 0, 1) : 0),
     ceil: (x, z) => (x > G.x0 && x < G.mouth && z > G.z0 && z < Z1 ? (z > PASS.z0 ? 2.38 : G.ceil) : 0),
     // How far into the side passage someone is (0 outside, 1 inside), the box the camera has to stay in while they are, and the lane that clears the bins
-    tunnel: (x, z) => { const k = z > PASS.z0 - 0.3 && z < PASS.z1 + 0.4 ? clamp((-73 - x) / 2.2, 0, 1) : 0; return k ? { k: k * k * (3 - 2 * k), x0: PASS.x0 + 0.45, z0: PASS.z0 + 0.62, z1: PASS.z1 - 0.42, y: 1.8, lane: x > -79 ? 71.38 : 71.65 } : null; },
+    tunnel: (x, z) => { const k = x > PASS.x0 - 1.5 && z > PASS.z0 - 0.3 && z < PASS.z1 + 0.4 ? clamp((-73 - x) / 2.2, 0, 1) : 0; return k ? { k: k * k * (3 - 2 * k), x0: PASS.x0 + 0.45, z0: PASS.z0 + 0.62, z1: PASS.z1 - 0.42, y: 1.8, lane: x > -79 ? 71.38 : 71.65 } : null; },
     tight: (x, z) => x > PASS.x0 - 0.5 && x < PASS.x1 + 0.1 && z > PASS.z0 - 0.1 && z < PASS.z1 + 0.2,
   };
 }
