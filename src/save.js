@@ -6,7 +6,7 @@ export function savedTrip() { if (testing) return {}; try { const o = JSON.parse
 
 export function createTrip(g, old) {
   const s = { v: 1, step: null, p: null, via: null, ...old, country: g.T.country, fem: g.fem }; let live = false, t = 0;
-  const write = () => { if (!live || testing || !s.step) return; Object.assign(s, { hat: g.hat, bag: g.bag, jeans: g.jeans, gene: g.metGene, said: g.homesick.count(), met: g.npcs.seen }); put(s); };
+  const write = () => { if (!live || testing || !s.step) return; Object.assign(s, { hat: g.hat, bag: g.bag, jeans: g.jeans, gene: g.metGene, dinner: g.dinner, said: g.homesick.count(), met: g.npcs.seen }); put(s); };
   const spot = () => { const p = g.player.pos; if (g.outside && !g.world) { s.p = [p.x, p.z, g.camYaw].map((n) => Math.round(n * 100) / 100); s.via = g.objective ? g.via.length : null; } };
   addEventListener('pagehide', write); document.addEventListener('visibilitychange', () => { if (document.hidden) write(); });
   return {

@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { ui as base, bubble, clearBubbles, wait as pause, DRINKS, COCKTAILS } from './ui.js';
 import { sfx } from './audio.js';
-import { lerp, smooth, mesh, xf, box, cyl, MAT_SHINY, clamp } from './geo.js';
+import { lerp, smooth, mesh, xf, box, cyl, cone, MAT_SHINY, MAT_GLOW, clamp } from './geo.js';
 import { makeHonor } from './honorbar.js';
+import { makeArroyosBar, makeTacos } from './arroyosbar.js';
 import { makeLuckys } from './luckysbar.js';
 import { makeDrink, makeSandwich, makeCocktail, LIPS } from './interiors.js';
 import { makeVault } from './vault.js';
@@ -33,7 +34,7 @@ async function skip(g) {
   while (g.roadwork.state.busy) await pause(120);
   const inside = !!g.world || (!g.control && !g.flat && !g.sorry && !g.petting); if (inside) await base.fade(true, 260);
   g.shotFn = g.reachR = null; g.timers = []; base.cancelChoice(); base.say('', '', 1); base.bars(false); g.setObjective(null); hush(); clearBubbles(); for (const f of g.temp.splice(0)) f();
-  const pl = g.player; if (!g.flat && !g.sorry && !g.petting) pl.pose(null); pl.reach = null; pl.group.visible = true; pl.group.scale.setScalar(1); g.street.vaultDoor.rotation.y = 0; g.street.honor.door.rotation.y = g.street.honor.ry; for (const e of [...g.npcs.list]) if (e.cameo === 'gene') g.npcs.remove(e);
+  const pl = g.player; if (!g.flat && !g.sorry && !g.petting) pl.pose(null); pl.reach = null; pl.group.visible = true; pl.group.scale.setScalar(1); g.street.vaultDoor.rotation.y = 0; g.street.honor.door.rotation.y = g.street.honor.ry; g.street.arroyos.door.rotation.y = g.street.arroyos.ry; for (const e of [...g.npcs.list]) if (e.cameo === 'gene') g.npcs.remove(e);
   const v = g.doors?.drop(); if (v) g.exit(v.out.x, v.out.z, v.out.yaw); else if (inside) s.out?.(g); if (!g.flat && !g.sorry && !g.petting) g.control = !s.stay; g.snap = true; await x; if (inside && !s.stay) base.fade(false); busy = false; s.done();
 }
 // Play one step until it finishes or gets skipped
@@ -91,6 +92,10 @@ async function drink(g) {
   ui.bars(false); await finish(g); g.player.group.rotation.y = -Math.PI / 2 - 0.3; g.camYaw = -Math.PI / 2; g.control = true;
 }
 
+// Dinner is at one of two places, drawn once per trip. The other one is open too: walk in and order whenever you like
+async function dinner(g) {
+  await (g.dinner === 'arroyos' ? arroyos : honorBar)(g); g.after(5, () => g.outside && !g.world && g.control && ui.hint(`Still hungry? ${g.dinner === 'arroyos' ? 'The Honor Bar' : 'Los Arroyos'} is open too. Walk right in`, 6000));
+}
 async function honorBar(g) {
   const { street } = g, P = street.places; await newTask('Get a chicken sandwich at the Honor Bar'); g.setObjective(P.honorDoor, [{ ...P.honorSteps, r: 2 }]); g.npcs.enabled = true; g.npcs.hazT = 2.5; g.npcs.hazGap = 6;
   g.after(6, () => g.outside && g.npcs.cameo('rob', street.road, g.ps() + 32, 11.2, -1));
@@ -125,12 +130,49 @@ async function honorVisit(g) {
   pl.pos.set(o.x, 0, o.z); g.camYaw = 1.85; pl.group.rotation.y = 1.85; g.snap = true; ui.bars(false);
 }
 
-// Scripted roll-up outside the Honor Bar
+async function arroyos(g) {
+  const { street } = g, P = street.places; await newTask('Order Diego’s Tacos at Los Arroyos'); g.setObjective(P.arroyosDoor, P.arroyosVia); g.npcs.enabled = true; g.npcs.hazT = 2.5; g.npcs.hazGap = 6;
+  g.after(6, () => g.outside && g.npcs.cameo('rob', street.road, g.ps() + 32, g.pd() >= 0 ? 11.2 : -11.2, -1)); await g.reach(1.15); await arroyosVisit(g); await finish(g); g.control = true;
+}
+// Across the patio, a stool at the bar, Diego, Diego's Tacos, and back out into the evening
+async function arroyosVisit(g) {
+  const { street, player: pl, camera: cam } = g, R = street.arroyos, P = street.places, at = (x, z, y = 0) => { const q = R.W(x, z); return V3(q[0], y, q[1]); }, tall = cam.aspect < 1; g.control = false; g.setObjective(null); g.npcs.clearHazards(); ui.bars(true);
+  { const p0 = pl.pos.clone(), d = at(-6.45, 2.1), c0 = cam.position.clone(), q0 = cam.quaternion.clone(), eye = at(-10.2, tall ? 4.5 : 4.9, 1.75), look = at(-6.6, 1.9, 1.35), l0 = V3(), via = at(-8.6, 2, 1.3), yaw = Math.atan2(d.x - p0.x, d.z - p0.z); let heard = false;
+    await g.shot(2.3, (k, t, dt) => { const s = clamp(k * 1.12, 0, 1); pl.pos.lerpVectors(p0, d, s); pl.group.rotation.y = turn(pl.group.rotation.y, s > 0.86 ? R.ry + Math.PI : yaw, per(dt, 0.14)); pl.update(dt, s < 1 ? 2 : 0); R.door.rotation.y = R.ry + smooth((k - 0.34) * 2.4) * 1.45; if (!heard && k > 0.36) { heard = true; sfx.door(); } cam.position.copy(eye); cam.lookAt(tall ? l0.lerpVectors(via, look, smooth(k * 1.2)) : look); const q = cam.quaternion.clone(), e = smooth(t / 0.9); cam.position.lerpVectors(c0, eye, e); cam.quaternion.slerpQuaternions(q0, q, e); if (k > 0.8) ui.fade(true, 260); }); }
+  await ui.fade(true, 150); R.door.rotation.y = R.ry; const room = makeArroyosBar(), tn = room.tender, walk = (a, b) => { pl.group.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); return (k, dt) => { pl.pos.lerpVectors(a, b, k); pl.update(dt, 2); }; }; g.enter(room, -2.6, 4.9, Math.PI); setTimeout(() => ui.fade(false), 80);
+  let step = walk(V3(-2.65, 0, 5.1), V3(-1.5, 0, 1.6)); await g.shot(2, (k, t, dt) => { step(k, dt); cam.fov = 58; cam.position.set(1.9 - k * 0.5, 1.72, -1.7 + k * 0.2); cam.lookAt(-1.9, 1.35, 4.4); });
+  step = walk(V3(-1.3, 0, 1.2), V3(-0.35, 0, -1.7)); await g.shot(1.9, (k, t, dt) => { step(k, dt); cam.fov = g.fov + 2; cam.position.set(0.7 - k * 0.25, 1.95, 4.3 - k * 1.4); cam.lookAt(0.05, 1.62, -6); }); ui.bars(false);
+  const i = await barScene(g, room, { tenderName: 'Diego', greet: 'Hola, welcome to Los Arroyos. You look hungry.', options: [{ label: 'Diego’s Tacos' }, { label: 'Diego’s Tacos, extra spicy' }, { label: 'Whatever Diego’s having' }] }), hot = i === 1, line = ['Great choice. I’m Diego.', 'Okay. We’ll call your mother.', 'I’m Diego. I’m having tacos.'][i], T = spokenTime(line, 'Diego');
+  tn.pose(null); ui.say('Diego', line, (T + 0.2) * 1000); pl.group.visible = false; await g.shot(T + 0.1, (k) => { cam.fov = g.fov - 10 * smooth(k * 1.4); cam.position.set(0.5, 1.7, -2.5); cam.lookAt(-0.08, 1.52, -5); }); cam.fov = g.fov;
+  // Over to the pass. The kitchen has opinions about spicy
+  const px = room.px, a0 = tn.pos.clone(), a1 = V3(px - 0.35, 0, -5.8), top = room.seat.top + 0.345, plate = makeTacos(hot), rest = V3(px - 0.2, 1.21, -6.72), B = V3(0.55, 1.78, -2.7), BL = V3(1.75, 1.42, -6.7); plate.scale.setScalar(1.45); room.walk = 1.7; tn.reach = null;
+  await g.shot(1.15, (k, t, dt) => { const s = smooth(k); tn.pos.lerpVectors(a0, a1, s); tn.group.rotation.y = turn(tn.group.rotation.y, k < 0.75 ? Math.atan2(a1.x - a0.x, a1.z - a0.z) : Math.PI, per(dt, 0.2)); room.fire = lerp(0.25, 0.5, s); cam.position.copy(B); cam.lookAt(lerp(0.9, BL.x, s), BL.y, lerp(-5.4, BL.z, s)); }); room.walk = 0;
+  let boom = false; await g.shot(hot ? 1.9 : 1.5, (k, t, dt) => { const f = smooth((t - 0.25) / 0.18) * (1 - smooth((t - (hot ? 1.35 : 0.95)) / 0.35)); room.fire = 0.4 + f * (hot ? 2.1 : 1.05); if (!boom && t > 0.25) { boom = true; sfx.whoosh(); room.chef.pose(hot ? 'rage' : 'push'); } if (t > (hot ? 1.2 : 0.8) && !plate.parent) { room.scene.add(plate); plate.position.copy(rest); sfx.setdown(); } tn.group.rotation.y = turn(tn.group.rotation.y, Math.PI, per(dt, 0.2)); tn.pos.z = a1.z + f * (hot ? 0.3 : 0.08); cam.position.copy(B); cam.lookAt(BL); cam.rotation.z += Math.sin(t * 40) * 0.005 * f * (hot ? 1.6 : 0.6); }); room.chef.pose('push');
+  // Both hands under the plate, back to you, down on the stone and a push
+  tn.reach = { L: V3(), R: V3() }; const grip = () => { const y = tn.group.rotation.y, c = Math.cos(y), n = Math.sin(y); tn.reach.L.set(plate.position.x + c * 0.27, plate.position.y - 0.01, plate.position.z - n * 0.27); tn.reach.R.set(plate.position.x - c * 0.27, plate.position.y - 0.01, plate.position.z + n * 0.27); }, front = V3(), b1 = V3(-0.05, 0, AT_BAR); grip();
+  await g.shot(0.5, (k, t, dt) => { const s = smooth(k); front.set(tn.pos.x + Math.sin(tn.group.rotation.y) * 0.42, 1.24, tn.pos.z + Math.cos(tn.group.rotation.y) * 0.42); plate.position.lerpVectors(rest, front, s); grip(); room.fire = lerp(0.4, 0.25, k); cam.position.copy(B); cam.lookAt(BL); }); room.walk = 1.6; const b0 = tn.pos.clone();
+  await g.shot(1.25, (k, t, dt) => { const s = smooth(k); tn.pos.lerpVectors(b0, b1, s); tn.group.rotation.y = turn(tn.group.rotation.y, k < 0.55 ? Math.atan2(b1.x - b0.x, b1.z - b0.z) : 0, per(dt, 0.17)); front.set(tn.pos.x + Math.sin(tn.group.rotation.y) * 0.42, 1.24, tn.pos.z + Math.cos(tn.group.rotation.y) * 0.42); plate.position.copy(front); plate.rotation.y = tn.group.rotation.y; grip(); cam.position.lerpVectors(B, V3(0.62, 1.8, -2.55), s); cam.lookAt(lerp(BL.x, 0, s), lerp(BL.y, 1.3, s), lerp(BL.z, -4.6, s)); }); room.walk = 0; const f0 = plate.position.clone(); let down = false;
+  await g.shot(1.35, (k, t, dt) => { tn.group.rotation.y = turn(tn.group.rotation.y, 0, per(dt, 0.2)); const s = smooth(k / 0.34), q = 1 - (1 - clamp((k - 0.36) / 0.6, 0, 1)) ** 3; plate.position.set(lerp(f0.x, 0, Math.max(s, q)), lerp(f0.y, top, s), lerp(lerp(f0.z, -4.16, s), -3.68, q)); plate.rotation.y = lerp(plate.rotation.y, 0, per(dt, 0.2)); if (!down && k > 0.33) { down = true; sfx.setdown(); } if (tn.reach) { grip(); if (k > 0.55) tn.reach = null; } const e = smooth(k * 1.3); cam.position.set(lerp(0.62, 0.12, e), lerp(1.8, 1.74, e), lerp(-2.55, -2.78, e)); cam.lookAt(lerp(0, 0.02, e), lerp(1.3, 1.14, e), lerp(-4.6, -3.76, e)); });
+  await g.shot(0.7, (k) => { cam.position.set(0.12, 1.74 - k * 0.05, -2.78 - k * 0.08); cam.lookAt(0.02, 1.14, -3.76); });
+  // The first one goes up to your mouth, three bites, gone
+  const taco = plate.userData.tacos[1], big = 1.45 * 1.05, lip = V3(0, 0.05 * big, 0.076 * big), segs = taco.userData.segs; room.scene.attach(taco); const sip = sipper(g, taco, lip, top); let ate = 0;
+  await g.shot(2.75, (k, t) => { if (ate < 3 && t > 1.05 + ate * 0.52) { sfx.bite(); segs[ate++].visible = false; lip.z -= 0.052 * big; } const chew = Math.max(0, Math.sin((t - 1.05) / 0.52 * Math.PI * 2)) * (ate && ate < 3 ? 1 : 0); sip(smooth((t - 0.3) / 0.65) * (1 - smooth((t - 2.2) / 0.5) * 0.6) - chew * 0.05, 0, t / 0.32); cam.position.set(1.15, 1.7, -4.25); cam.lookAt(0, 1.46, -3.1); }); taco.visible = false; pl.reach = null;
+  if (hot) { // extra spicy
+    const breath = mesh([0, 1, 2, 3, 4].flatMap((n) => { const a = n * 1.257, r = n ? 0.035 : 0; return [xf(cone(0.055 - (n ? 0.012 : 0), 0.5 - (n % 2) * 0.12, 5, ['#ff5a06', '#ff8a14', '#f53d00', '#ffb020', '#ff6a0a'][n], 0.05), Math.sin(a) * r, Math.cos(a) * r, 0.26, 0, Math.PI / 2)]; }), MAT_GLOW, false, false), glow = new THREE.PointLight('#ff8a30', 0, 4, 1.5), head = pl.bone('head'); breath.position.set(0, 0.07, 0.14); glow.position.set(0, 0.1, 0.5); head.add(breath, glow); g.temp.push(() => { breath.removeFromParent(); glow.removeFromParent(); }); pl.pose('stool'); let roar = 0;
+    await g.shot(2.6, (k, t, dt) => { const f = smooth((t - 0.45) / 0.12) * (1 - smooth((t - 2.05) / 0.3)); if (t > 0.45 + roar * 0.75 && roar < 2) { roar++; sfx.whoosh(); } breath.scale.set(f * (1 + Math.sin(t * 31) * 0.18), f * (1 + Math.cos(t * 27) * 0.18), Math.max(0.01, f * (1.15 + Math.sin(t * 22) * 0.2))); breath.rotation.z = t * 9; glow.intensity = f * 9; head.rotation.x = -0.12 * f + Math.sin(t * 38) * 0.03 * f; cam.position.set(tall ? 2.1 : 1.7, 1.75, -4.1); cam.lookAt(-0.05, 1.5, tall ? -3.12 : -3.35); cam.rotation.z += Math.sin(t * 43) * 0.006 * f; }); breath.removeFromParent(); glow.removeFromParent(); }
+  for (const n of [0, 2]) { const s = plate.userData.tacos[n].userData.segs; for (let b = 0; b < 3; b += 1) { sfx.bite(); s[b].visible = false; if (b === 1) s[2].visible = false; pl.group.visible = false; await g.shot(0.36, (k) => { const p = Math.sin(k * Math.PI); cam.position.set(0.12, 1.69 - p * 0.04, -2.86 - p * 0.1); cam.lookAt(0.02, 1.14, -3.76); }); if (b === 1) break; } }
+  pl.group.visible = true; pl.pose('stool'); const end = 'Worth every hour in the middle seat.', E = spokenTime(end, g.name); ui.say(g.name, end, (E + 0.2) * 1000); await g.shot(Math.max(1.8, E), (k) => { cam.position.set(1.15 - k * 0.1, 1.78, -4.45); cam.lookAt(0, 1.62, -3); });
+  await ui.fade(true); for (const f of g.temp.splice(0)) f(); pl.pose(null); const o = P.arroyosOut, w0 = at(-6.4, 2.0), w1 = at(-10.2, 2.6), w2 = V3(o.x, 0, o.z), eye = at(-13.7, 9.2, 2.35); g.exit(w0.x, w0.z, R.ry); ui.bars(true); R.door.rotation.y = R.ry + 1.45; setTimeout(() => ui.fade(false), 80);
+  await g.shot(3.2, (k, t, dt) => { const s = k * 1.02, h = 0.62; s < h ? pl.pos.lerpVectors(w0, w1, s / h) : pl.pos.lerpVectors(w1, w2, Math.min(1, (s - h) / (1 - h))); const a = s < h ? Math.atan2(w1.x - w0.x, w1.z - w0.z) : Math.atan2(w2.x - w1.x, w2.z - w1.z); pl.group.rotation.y = t < 0.05 ? a : turn(pl.group.rotation.y, a, per(dt, 0.14)); pl.update(dt, 2); R.door.rotation.y = R.ry + 1.45 * (1 - smooth(k * 2)); cam.position.copy(eye); const l = at(lerp(-6.4, -11, smooth(k)), 1.8); cam.lookAt(l.x, lerp(4.6, 1.3, smooth(k * 1.2)), l.z); });
+  pl.pos.set(o.x, 0, o.z); g.camYaw = pl.group.rotation.y = o.yaw; g.snap = true; ui.bars(false);
+}
+
+// Gene rolls up on whichever side of the road you ate on
 const JEANS = '#3a5f94';
 async function gene(g) {
   const { player, camera: cam, street } = g, R = street.road, s = g.ps(), at = (a, d, y) => { const q = R.at(a, d); return V3(q.x, y, q.z); };
-  g.control = false; ui.bars(true); ui.alert('GREEN JAG. WHITE BEARD. IT’S GENE!'); let stopped, go; const arrived = new Promise((r) => (stopped = r)); const e = g.npcs.geneDrive(R, s + 38, -1, (q, leave) => { go = leave; stopped(); });
-  const c = at(s - 2.6, 15.6, 1.95), l = at(s + 1.5, 3, 1.15), c0 = cam.position.clone(), look = V3(); const h = at(s, 2, 0), yaw = Math.atan2(h.x - player.pos.x, h.z - player.pos.z); let k0 = 0;
+  g.control = false; ui.bars(true); ui.alert('GREEN JAG. WHITE BEARD. IT’S GENE!'); let stopped, go; const arrived = new Promise((r) => (stopped = r)); const side = g.pd() >= 0 ? 1 : -1, e = g.npcs.geneDrive(R, s + 38 * side, -side, (q, leave) => { go = leave; stopped(); });
+  const c = at(s - 2.6 * side, 15.6 * side, 1.95), l = at(s + 1.5 * side, 3 * side, 1.15), c0 = cam.position.clone(), look = V3(); const h = at(s, 2 * side, 0), yaw = Math.atan2(h.x - player.pos.x, h.z - player.pos.z); let k0 = 0;
   const frame = (dt) => { k0 = Math.min(1, k0 + dt * 1.3); const k = smooth(k0); cam.position.lerpVectors(c0, c, k); const car = e.root.position; look.lerp(V3(lerp(l.x, car.x, 0.45), 1.2, lerp(l.z, car.z, 0.45)), look.lengthSq() ? per(dt, 0.12) : 1); cam.lookAt(look); cam.fov = lerp(cam.fov, 44, per(dt, 0.06)); player.group.rotation.y += Math.atan2(Math.sin(yaw - player.group.rotation.y), Math.cos(yaw - player.group.rotation.y)) * per(dt, 0.12); };
   await g.hold(arrived, frame); const b = bubble(e.gene.group, 'I just made some fresh Tre Lune x Lucky jeans. Want some?', { who: 'Gene Montesano', y: 1.9, t: 60 }); const i = await g.hold(ui.choose([{ label: 'Sure' }, { label: 'I’m good' }]), frame); b.t = 0;
   if (i === 0) {
@@ -146,32 +188,45 @@ async function vault(g) {
   g.npcs.hazT = 16; g.npcs.hazGap = 0; g.after(0.5, () => g.outside && g.npcs.cameo('ellen', street.circle, street.circle.length - 66, 5.9, 1));
   if (!street.plaza.tunnel(player.pos.x, player.pos.z)) { await g.reach(1.7); ui.cancelChoice(); g.control = false; g.npcs.clearHazards(); sfx.door(); await g.shot(0.5, () => g.follow(0.016)); g.control = true; } ui.hint('Down the side passage, past the bins', 3500); g.setObjective(P.vaultDoor); await g.reach(1.15); ui.hint('', 1);
   g.control = false; g.setObjective(null); player.group.visible = false; const c0 = cam.position.clone(), q0 = cam.quaternion.clone(), D = street.plaza.vaultDoorAt, eye = V3(D.x + 1.9, 1.5, D.z - 0.05), at = V3(D.x - 1, 1.2, D.z); cam.position.copy(eye); cam.lookAt(at); const q1 = cam.quaternion.clone();
-  await g.shot(0.6, (k) => { cam.position.lerpVectors(c0, eye, smooth(k)); cam.quaternion.slerpQuaternions(q0, q1, smooth(k)); }); sfx.door(); await g.shot(1, (k) => { street.vaultDoor.rotation.y = -smooth(k) * 1.45; cam.position.set(eye.x - k * 0.9, 1.5, eye.z); cam.lookAt(at); if (k > 0.75) ui.fade(true, 200); });
+  // Walk up, a moment to see the monogram catch the light, then in
+  await g.shot(0.9, (k) => { cam.position.lerpVectors(c0, eye, smooth(k)); cam.quaternion.slerpQuaternions(q0, q1, smooth(k)); }); await g.shot(0.9, (k) => { cam.position.set(eye.x, eye.y, eye.z + Math.sin(k * Math.PI) * 0.05); cam.lookAt(at); }); sfx.door(); await g.shot(1.1, (k) => { street.vaultDoor.rotation.y = -smooth(k) * 1.45; cam.position.set(eye.x - k * 0.9, 1.5, eye.z); cam.lookAt(at); if (k > 0.75) ui.fade(true, 200); });
   // Inside: a pop-up shop. Pick up a cap, look it over, wear it home. The card links to the real one
   const room = makeVault(), tall = cam.aspect < 1, { girl } = room, say = (text, t) => bubble(girl.group, text, { who: 'Baja girl', y: 1.62, t }), look = V3(0, 0, 0); let T = 0, worn = -1; g.world = room; cam.fov = tall ? 72 : 57; g.temp.push(() => ui.shop(null));
+  // Look around a little. The mouse or trackpad tilts the view; arrows, WASD, the joystick or a drag take it further. Let go and it settles back
+  const { input: I } = g, aim = { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, idle: 0 }, UP = V3(0, 1, 0), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), cv = document.querySelector('#c'), box = document.querySelector('#choices'); let open = false, over = -1, tapped = -1, ptr = null; I.lookX = I.lookY = 0; document.body.classList.add('peek');
+  const peek = (dt) => {
+    const C = I.cursor, mouse = C.on && !I.touch, mx = mouse ? clamp(C.x / innerWidth * 2 - 1, -1, 1) : 0, my = mouse ? clamp(C.y / innerHeight * 2 - 1, -1, 1) : 0; if (I.lookX || I.lookY) { aim.idle = 0; aim.dx = clamp(aim.dx - I.lookX * 0.003, -0.5, 0.5); aim.dy = clamp(aim.dy - I.lookY * 0.0024, -0.24, 0.24); I.lookX = I.lookY = 0; } else if ((aim.idle += dt) > 1.4) { const f = Math.exp(-dt * 1.6); aim.dx *= f; aim.dy *= f; }
+    const tx = clamp(-mx * 0.3 - I.x * 0.5 + aim.dx, -0.56, 0.56), ty = clamp(-my * 0.15 + I.y * 0.25 + aim.dy, -0.27, 0.27), w = 7; aim.vx += ((tx - aim.x) * w * w - aim.vx * 2 * w) * dt; aim.vy += ((ty - aim.y) * w * w - aim.vy * 2 * w) * dt; aim.x += aim.vx * dt; aim.y += aim.vy * dt;
+  };
+  const capAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, cam); return room.under(ray.ray); }, btn = (i) => SHOP.caps.findIndex((o) => o.kind === room.kinds[i]), choose = (i) => box.children[btn(i)]?.click();
+  const point = () => { if (!open) return; const C = I.cursor; if (over >= 0) room.lift(over); else if (I.touch) room.lift(tapped); else { const i = C.on && document.elementFromPoint(C.x, C.y) === cv ? capAt(C.x, C.y) : -1; room.lift(i); cv.style.cursor = i >= 0 ? 'pointer' : ''; } };
+  { const on = (el, k, f) => { el.addEventListener(k, f); g.temp.push(() => el.removeEventListener(k, f)); }, which = (e) => { const i = [...box.children].indexOf(e.target.closest?.('button')); over = i >= 0 && SHOP.caps[i] ? room.kinds.indexOf(SHOP.caps[i].kind) : -1; };
+    on(box, 'pointerover', (e) => { if (e.pointerType === 'mouse') which(e); }); on(box, 'pointerout', () => { over = -1; }); on(box, 'focusin', (e) => { if (e.target.matches(':focus-visible')) which(e); }); on(box, 'focusout', () => { over = -1; });
+    on(cv, 'pointerdown', (e) => { ptr = [e.clientX, e.clientY]; }); on(cv, 'pointerup', (e) => { if (!open || !ptr || Math.hypot(e.clientX - ptr[0], e.clientY - ptr[1]) > 12) return; const i = capAt(e.clientX, e.clientY); if (e.pointerType === 'mouse' || (i >= 0 && i === tapped)) { if (i >= 0) choose(i); } else tapped = i; }); g.temp.push(() => { document.body.classList.remove('peek'); cv.style.cursor = ''; }); }
   // One slow look across the room, then the camera rests, so the weave and fringe don't shimmer. A narrow phone keeps panning to fit all three caps in
-  const pan = (dt) => { T += dt; const s = tall ? Math.sin(T * 0.36 - 0.5) : -0.5 + 0.62 * smooth(clamp(T / 6, 0, 1)); cam.position.set(0.12 + s * (tall ? 0.3 : 0.42), 1.52, 3.14 - 0.12 * smooth(clamp(T / 6, 0, 1))); cam.lookAt(look.set(0.14 + s * (tall ? 0.62 : 0.3), tall ? 0.98 : 1.03, -0.4)); }, stroll = (s) => g.shot(s, (k, t, dt) => pan(dt));
+  const frame = (dt) => { T += dt; const s = tall ? Math.sin(T * 0.36 - 0.5) : -0.5 + 0.62 * smooth(clamp(T / 6, 0, 1)); cam.position.set(0.12 + s * (tall ? 0.3 : 0.42), 1.52, 3.14 - 0.12 * smooth(clamp(T / 6, 0, 1))); cam.lookAt(look.set(0.14 + s * (tall ? 0.62 : 0.3), tall ? 0.98 : 1.03, -0.4)); }, pan = (dt) => { peek(dt); point(); frame(tall ? dt * Math.max(0, 1 - Math.hypot(aim.x, aim.y) * 6) : dt); cam.rotateOnWorldAxis(UP, aim.x); cam.rotateX(aim.y); }, stroll = (s) => g.shot(s, (k, t, dt) => pan(dt));
   // On a phone held sideways her bubble would cover the cap, so while the card is up she only says it out loud
   const chat = (text, t) => (innerHeight < 480 ? speak('Baja girl', text) : say(text, t));
-  pan(0); girl.pose('loungewave'); await ui.fade(false, 500); say('You found the Vault. Nobody finds the Vault.', 3.2); await stroll(3.4); girl.pose('loungegive'); say(`Three caps, ${SHOP.off}% off for friends and family. You look like family.`, 60);
+  pan(0); girl.pose('loungewave'); await ui.fade(false, 500); const HI = 'Hello there, you found the secret Baja Montecito Vault. Can I offer you a cap?', hi = spokenTime(HI, 'Baja girl'); let met = false; say(HI, hi + 0.2); g.after(hi * 0.6, () => { if (!met) girl.pose('loungegive'); }); g.after(hi + 0.4, () => { if (!met) say(`Three caps, ${SHOP.off}% off for friends and family. You look like family.`, 60); });
+  ui.hint(I.touch ? 'Drag to look around. Tap a cap to lift it' : 'Move the mouse to look around. Click a cap to try it on', 5200); await stroll(hi * 0.62);
   for (;;) {
-    const c = await g.hold(ui.choose([...SHOP.caps.map((o) => ({ label: `${o.short} $${o.price}` })), { label: worn < 0 ? 'Just looking' : 'Head out' }]), pan); clearBubbles(); ui.shop(null); if (!SHOP.caps[c]) break;
-    const o = SHOP.caps[c], hat = room.heroes[room.kinds.indexOf(o.kind)], home = hat.position.clone(), h0 = hat.rotation.y; girl.pose('lounge');
+    const c = await g.hold(ui.choose([...SHOP.caps.map((o) => ({ label: `${o.short} $${o.price}` })), { label: worn < 0 ? 'Just looking' : 'Head out' }]), (dt) => { open = true; pan(dt); }); open = false; met = true; over = tapped = -1; cv.style.cursor = ''; ui.hint('', 1); clearBubbles(); ui.shop(null); if (!SHOP.caps[c]) { room.lift(-1); break; }
+    const o = SHOP.caps[c], slot = room.kinds.indexOf(o.kind), hat = room.heroes[slot], { home, ry: h0 } = room.caps[slot], from = hat.position.clone(), qa = cam.quaternion.clone(); room.take(slot); document.body.classList.remove('peek'); girl.pose('lounge'); frame(0);
     const cp = cam.position.clone(), cq = cam.quaternion.clone(), fw = V3(0, 0, -1).applyQuaternion(cq), up = V3(0, 1, 0).applyQuaternion(cq), hold = cp.clone().addScaledVector(fw, tall ? 0.98 : 0.8).addScaledVector(up, tall ? 0 : innerHeight < 480 ? 0.0 : -0.07), yaw = Math.atan2(-fw.x, -fw.z), stay = () => { cam.position.copy(cp); cam.quaternion.copy(cq); };
     const light = new THREE.PointLight('#fff1dc', 1.5, 2.2, 1.4); light.position.copy(cp).addScaledVector(up, 0.42).addScaledVector(fw, 0.1); room.scene.add(light); sfx.pop(); let spin = 0; hat.rotation.order = 'YXZ';
     // Front first, then a slow turn past the script, the clasp and the other side
     const turn = (dt) => { spin += dt; const q = Math.max(0, spin - 1.6) * 0.62; stay(); hat.position.copy(hold); hat.position.y += Math.sin(spin * 1.6) * 0.006; hat.rotation.set(0.2, yaw + q - Math.sin(q) * 0.55, 0); };
-    await g.shot(0.75, (k) => { const s = smooth(k); stay(); hat.position.lerpVectors(home, hold, s); hat.position.y += Math.sin(s * Math.PI) * 0.12; hat.rotation.set(0.2 * s, lerp(h0, yaw, s), 0); });
+    await g.shot(0.75, (k) => { const s = smooth(k); stay(); cam.quaternion.slerpQuaternions(qa, cq, s); hat.position.lerpVectors(from, hold, s); hat.position.y += Math.sin(s * Math.PI) * 0.12; hat.rotation.set(0.2 * s, lerp(h0, yaw, s), 0); });
     ui.shop(o); chat(o.line, 4); const take = await g.hold(ui.choose([{ label: 'I’ll take it' }, { label: 'Put it back' }]), turn); clearBubbles();
     if (take === 0) {
       sfx.coin(); const r0 = hat.rotation.y % (Math.PI * 2), p0 = hat.position.clone(), top = cp.clone().addScaledVector(up, 0.26).addScaledVector(fw, 0.02), r1 = yaw + Math.PI + (r0 - yaw > Math.PI ? Math.PI * 2 : 0);
       await g.shot(0.75, (k) => { stay(); const s = smooth(k); hat.position.lerpVectors(p0, top, s); hat.position.addScaledVector(up, Math.sin(s * Math.PI) * 0.16); hat.rotation.set(0.2 * (1 - s), lerp(r0, r1, s), 0); });
       sfx.snap(); worn = c; g.giveHat(o.kind); g.bill.visible = true; hat.position.copy(home); hat.rotation.set(0, h0, 0); room.scene.remove(light); girl.pose('loungewave'); chat('Suits you. Tell no one where you got it.', 5); await g.shot(1.3, (k, t) => { stay(); cam.rotateX(Math.sin(t * 4) * 0.02 * (1 - k)); }); girl.pose('lounge'); ui.shop(o);
-    } else { ui.shop(null); const p0 = hat.position.clone(), r0 = hat.rotation.y; sfx.pop(); await g.shot(0.6, (k) => { const s = smooth(k); stay(); hat.position.lerpVectors(p0, home, s); hat.position.y += Math.sin(s * Math.PI) * 0.12; hat.rotation.set(0.2 * (1 - s), lerp(r0, h0 + Math.round((r0 - h0) / (Math.PI * 2)) * Math.PI * 2, s), 0); }); hat.rotation.set(0, h0, 0); room.scene.remove(light); }
-    const p1 = cam.position.clone(), q1 = cam.quaternion.clone(); await g.shot(0.4, (k, t, dt) => { pan(dt); cam.position.lerpVectors(p1, cam.position.clone(), smooth(k)); cam.quaternion.slerpQuaternions(q1, cam.quaternion.clone(), smooth(k)); });
+    } else { ui.shop(null); const p0 = hat.position.clone(), r0 = hat.rotation.y; sfx.pop(); await g.shot(0.6, (k) => { const s = smooth(k); stay(); hat.position.lerpVectors(p0, home, s); hat.position.y += Math.sin(s * Math.PI) * 0.12; hat.rotation.set(0.2 * (1 - s), lerp(r0, h0 + Math.round((r0 - h0) / (Math.PI * 2)) * Math.PI * 2, s), 0); }); hat.rotation.set(0, h0, 0); room.scene.remove(light); sfx.setcap(); }
+    room.take(-1); document.body.classList.add('peek'); Object.assign(aim, { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0 }); I.lookX = I.lookY = 0; const p1 = cam.position.clone(), q1 = cam.quaternion.clone(); await g.shot(0.4, (k, t, dt) => { pan(dt); cam.position.lerpVectors(p1, cam.position.clone(), smooth(k)); cam.quaternion.slerpQuaternions(q1, cam.quaternion.clone(), smooth(k)); });
   }
   if (worn < 0) { girl.pose('loungegive'); say('Just looking. Sure. That’s what the last guy said.', 2.4); await stroll(2.2); }
-  g.temp.length = 0; await ui.fade(true); clearBubbles(); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 1.9, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (worn >= 0) g.setView(true); await ui.fade(false); await finish(g); g.control = true;
+  for (const f of g.temp.splice(0)) f(); await ui.fade(true); clearBubbles(); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 1.9, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (worn >= 0) g.setView(true); await ui.fade(false); await finish(g); g.control = true;
   if (worn >= 0) { ui.hint(g.input.touch ? 'Tap the eye to switch views' : 'Press V to switch views', 5000); g.after(5, () => g.setView(false)); }
 }
 
@@ -219,7 +274,7 @@ async function intoMarket(g) {
   const room = g.shop || makeMarket(); g.shop = null; room.place = 'market'; g.enter(room, 0.2, 6.1, Math.PI); sfx.shopbell(); await ui.fade(false); return room;
 }
 async function market(g) {
-  const { street, player: pl } = g, P = street.places, d = Math.hypot(pl.pos.x - P.honorOut.x, pl.pos.z - P.honorOut.z); if (!g.metGene && d < 9) { // Gene needs an open curb to pull up to, so only outside the Honor Bar
+  const { street, player: pl } = g, P = street.places, d = Math.min(...[P.honorOut, P.arroyosOut].map((o) => Math.hypot(pl.pos.x - o.x, pl.pos.z - o.z))); if (!g.metGene && d < 9) { // Gene needs an open curb to pull up to, so only right after dinner
     await gene(g); g.metGene = true; }
   g.control = true; await newTask('Buy something tasteful at Honor Market'); g.setObjective(P.marketDoor, P.alley); await g.reach(1.25); await marketVisit(g); await finish(g); g.control = true;
 }
@@ -260,7 +315,7 @@ const STEPS = [
   { id: 'enter', run: enterLuckys, start: (P) => P.playerStart },
   { id: 'drink', run: drink, out: outAt((P) => ({ x: P.luckysOut.x, z: 13 })), start: (P) => P.luckysOut },
   { id: 'icecream', run: iceCream, out: () => {}, start: (P) => P.luckysOut },
-  { id: 'honor', run: honorBar, out: outAt((P) => ({ ...P.honorOut, yaw: 1.85 })), start: (P) => P.luckysOut },
+  { id: 'honor', run: dinner, out: (g) => outAt((P) => (g.dinner === 'arroyos' ? P.arroyosOut : { ...P.honorOut, yaw: 1.85 }))(g), start: (P) => P.luckysOut },
   { id: 'market', run: market, out: outAt((P) => P.marketOut), start: (P) => P.honorOut },
   { id: 'vault', run: vault, out: outAt((P) => ({ ...P.vaultGate, yaw: Math.PI / 2 })), start: (P) => P.marketOut },
   { id: 'road', run: seeRoad, out: () => {}, start: (P) => P.vaultGate },
@@ -268,12 +323,12 @@ const STEPS = [
 
 // back: the saved trip, when you're picking one up again
 export async function runTasks(g, from = 0, back) {
-  if (back) { const n = STEPS.findIndex((s) => s.id === back.step); from = back.step === 'roam' ? STEPS.length : Math.max(0, n); g.npcs.enabled = from > 1; g.back = back; }
+  if (back) { const n = STEPS.findIndex((s) => s.id === back.step); from = back.step === 'roam' ? STEPS.length : Math.max(0, n); g.npcs.enabled = from > 1; g.back = back; } g.dinner = new URLSearchParams(location.search).get('dinner') || back?.dinner || (Math.random() < 0.5 ? 'arroyos' : 'honor');
   const O = g.street.places; g.temp = []; card.querySelector('#nexttask').onclick = (e) => { e.currentTarget.blur(); skip(g); }; addEventListener('keydown', (e) => { if (e.code === 'KeyX' && !e.repeat) skip(g); });
   if (back) g.control = true; else if (from) { const p = STEPS[from].start(O); g.player.pos.set(p.x, 0, p.z); g.control = true; } // ?skip=2&task=1..6 jumps ahead for testing
   else { ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await pause(1500); ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD to walk, Shift to run, Space to jump, move the mouse to look around', 6500); g.after(10, () => ui.hint(g.input.touch ? 'Tap a text box to hide it' : 'Esc brings the cursor back. Click to hide a text box', 4500)); }
-  // The market stands open and the Honor Bar is a door away, any time you feel like it
-  g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }]); g.everyFrame.add(() => g.doors.update());
+  // The market stands open, the Honor Bar and Los Arroyos are a door away, any time you feel like it
+  g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }]); g.everyFrame.add(() => g.doors.update());
   for (const s of STEPS.slice(from)) { g.trip.mark(s.id); await play(g, s); } g.trip.mark('roam'); roam(g);
 }
 

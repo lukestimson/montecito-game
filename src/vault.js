@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { box, cyl, ico, xf, mesh, merge, paint, rr, pick, MAT, MAT_SHINY, MAT_GLOW } from './geo.js';
 import { makePerson } from './people.js';
 import { makeFineCap, trace, ART, KINDS } from './caps.js';
+import { sfx } from './audio.js';
 import photo from './img/campaign.jpg';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -121,7 +122,17 @@ export function makeVault() {
   const girl = makePerson({ fem: true, h: 1.02, skin: '#efc3a0', hair: 'waves', hairColor: '#dcb873', browColor: '#a9814c', topColor: '#7ba0bd', jacket: '#d2a56a', cuff: '#9dbdd3', bottom: 'wide', bottomColor: '#93b6cf', shoeColor: '#ece7dc', sole: '#cfc8ba', eye: '#6d8fa3' }); girl.pos.set(1.02, -0.03, -0.17); girl.group.rotation.y = -0.24; girl.pose('lounge', true); scene.add(girl.group); { const c = girl.setCap(makeFineCap('shelton')); c.scale.setScalar(1.1); }
 
   for (const c of heroes) c.traverse((o) => { if (o.isMesh) { o.userData.cast = o.castShadow; o.castShadow = false; } }); // caps get picked up, so keep them out of the globes' one-time shadows
+  // Point at a cap and it lifts off the table; point at another and the first one drops back while the next goes up. The shadow under each one spreads and softens as it rises
+  const [sc, sx] = canvas(160, 200); { sx.shadowColor = 'rgba(8,10,22,1)'; sx.shadowBlur = 17; sx.shadowOffsetX = 1000; sx.fillStyle = '#000'; sx.beginPath(); sx.ellipse(80 - 1000, 84, 45, 50, 0, 0, tau); sx.ellipse(80 - 1000, 138, 41, 30, 0, 0, tau); sx.fill(); } const soft = new THREE.CanvasTexture(sc);
+  const caps = heroes.map((o) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.775), new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, opacity: 0.6 })), home = o.position.clone(); q.rotation.set(-Math.PI / 2, 0, o.rotation.y); q.renderOrder = 1; scene.add(q); return { o, q, home, ry: o.rotation.y, y: 0, v: 0, lean: 0, lv: 0, hush: 0 }; });
+  let up = -1, held = -1; const spin = new THREE.Vector3(), knob = (i) => (i === 1 ? 0.3 : 0.035); // the middle one sits on a stand
+  const float = (dt) => caps.forEach((c, i) => {
+    if (i !== held) { const on = i === up; if (on) { c.v += ((0.088 + Math.sin(t * 2.3) * 0.006 - c.y) * 130 - c.v * 15) * dt; c.y += c.v * dt; } else if (c.y > 0 || c.v > 0) { c.v -= 7.4 * dt; c.y += c.v * dt; if (c.y <= 0) { c.y = 0; const hit = -c.v; if (hit > 0.3) { sfx.setcap(hit); c.lv += 1.5; } c.v = hit > 0.3 ? hit * 0.32 : 0; } } // up on a soft spring, down like it was let go
+      c.lv += ((on ? -0.07 : 0) - c.lean) * 190 * dt - c.lv * 13 * dt; c.lean += c.lv * dt; c.turn = (c.turn || 0) + ((on ? Math.sin(t * 1.5) * 0.1 : 0) - (c.turn || 0)) * (1 - Math.exp(-dt * (on ? 5 : 14))); c.o.position.set(c.home.x, c.home.y + c.y, c.home.z); c.o.rotation.set(c.lean, c.ry + c.turn, 0); }
+    const h = Math.max(0, c.o.position.y - T.h - 0.035), a = i === held ? Math.max(0, 1 - h * 5) : 1; c.q.position.set(c.home.x + h * 0.16, T.h + 0.0085, c.home.z - h * 0.1); c.q.scale.setScalar(1 + h * 1.3); c.q.material.opacity = 0.8 * a / (1 + h * 4.6); });
+  // Which cap a ray from the camera is on, if any
+  const under = (ray) => { let b = -1, m = 0.2; caps.forEach((c, i) => { spin.copy(c.home); spin.y += 0.065 + c.y * 0.5; spin.z += 0.05; const d = ray.distanceToPoint(spin); if (d < m) { m = d; b = i; } }); return b; };
   let t = 0, n = 0, was = 0;
-  return { scene, sound: 'vault', floor: 'stone', bulb, girl, heroes, kinds: KINDS, collide() {}, blocked: () => false, update(dt) { t += dt; if (++n === 4) for (const c of heroes) c.traverse((o) => { if (o.isMesh) o.castShadow = o.userData.cast; }); // Every light is steady. The bulb's shadows are redrawn only while a cap is being moved, so nothing shimmers
+  return { caps, under, lift(i) { if (i !== up) { up = i; if (i >= 0) sfx.liftcap(); } }, get lifted() { return up; }, take(i) { held = i; up = -1; if (i < 0) for (const c of caps) { if (c.o.position.distanceTo(c.home) < 0.01) c.y = c.v = c.lean = c.lv = c.turn = 0; } }, scene, sound: 'vault', floor: 'stone', bulb, girl, heroes, kinds: KINDS, collide() {}, blocked: () => false, update(dt) { t += dt; float(dt); if (++n === 4) for (const c of heroes) c.traverse((o) => { if (o.isMesh) o.castShadow = o.userData.cast; }); // Every light is steady. The bulb's shadows are redrawn only while a cap is being moved, so nothing shimmers
     let k = 0; for (const c of heroes) k += c.position.x * 3 + c.position.y * 5 + c.position.z * 7 + c.rotation.y + c.rotation.x; if (n < 8 || Math.abs(k - was) > 1e-4) pl.shadow.needsUpdate = true; was = k; girl.update(dt, 0); } };
 }

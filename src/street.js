@@ -271,7 +271,7 @@ export function createStreet(scene) {
 
   // ----- Lucky's and the Honor Bar, built from photos -----
   const kit = { scene, road, put, panel, building, lid, addPoly, addCircle, palm, tree, bush, umbrella, allEdges, shades };
-  const { neon } = buildLuckys(kit), honor = buildHonor(kit), honorDoor = honor.honorDoor; buildArroyos(kit);
+  const { neon } = buildLuckys(kit), honor = buildHonor(kit), honorDoor = honor.honorDoor, arroyos = buildArroyos(kit);
 
   // ----- The alley, Honor Market, 1284 and the Baja Vault -----
   const plaza = buildPlaza({ ...kit, lamp }, honor);
@@ -344,10 +344,10 @@ export function createStreet(scene) {
   scene.add(mesh(clouds, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: '#5a3a44' }), false, false));
 
   return {
-    road, circle, near, signs, sky, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
+    road, circle, near, signs, sky, arroyos, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
     places: {
       luckysDoor: V(-8.2, 21), luckysOut: V(-8.2, 13), playerStart: V(5.2, 10.6),
-honorDoor, honorSteps: honor.honorSteps, honorOut: honor.honorOut,
+honorDoor, honorSteps: honor.honorSteps, honorOut: honor.honorOut, ...arroyos.places,
       ...plaza.places,
     },
     honor, east, groundY: (x, z) => honor.groundY(x, z) + plaza.groundY(x, z),

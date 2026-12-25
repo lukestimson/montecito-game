@@ -1,6 +1,6 @@
 // The Honor Bar corner and the Lucky's courtyard, modeled from photos of the real places.
 import * as THREE from 'three';
-import { rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, textPlane, clamp, ico, RECT, OCT, HEX, MAT } from './geo.js';
+import { rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, textPlane, clamp, ico, RECT, OCT, HEX, MAT, MAT_GLOW } from './geo.js';
 
 const V2 = (l) => l.map((p) => new THREE.Vector2(p[0], p[1]));
 const extrude = (pts, depth, color, vary = 0.05) => paint(new THREE.ExtrudeGeometry(new THREE.Shape(V2(pts)), { depth, bevelEnabled: false }), color, vary);
@@ -157,7 +157,9 @@ export function buildArroyos(k) {
   sign('Los Arroyos', 1.7, { color: '#17181a', font: logo, weight: 900 }, -5.3, 5.35, 1.56); sign('Montecito', 0.5, { color: '#17181a', font: logo, weight: 900 }, -5.3, 4.52, 1.56);
   H(xf(box(6.8, 0.1, 2.06, blk), -5.4, 3.55, 2.32, 0, 0.663)); for (const s of [1, -1]) H(xf(extrude([[0, 0], [1.62, 0], [0, 1.27]], 0.06, blk), -5.4 + s * 3.37, 2.92, 1.5, -Math.PI / 2)); H(xf(box(6.8, 0.62, 0.08, blk), -5.4, 2.68, 3.13));
   sign('Los Arroyos', 0.7, { color: '#ffffff', font: logo, weight: 900, pad: 8 }, -5.4, 2.69, 3.19);
-  H(xf(box(6.5, 2.7, 0.12, blk), -5.4, 1.35, 1.54)); for (const [x, w, c] of [[-7.8, 1.3, '#ffc67a'], [-6.35, 1.2, '#e8a65a'], [-4.7, 1.7, '#ffd292'], [-3, 1.3, '#ffc67a']]) H(xf(box(w, 2.2, 0.06, c, 0.1), x, 1.35, 1.62), true); H(xf(box(0.08, 0.5, 0.08, '#d9dde0'), -5.85, 1.2, 1.7));
+  H(xf(box(6.5, 2.7, 0.12, blk), -5.4, 1.35, 1.54)); for (const [x, w, c] of [[-7.8, 1.3, '#ffc67a'], [-6.35, 1.2, '#e2904a'], [-4.7, 1.7, '#ffd292'], [-3, 1.3, '#ffc67a']]) H(xf(box(w, 2.2, 0.06, c, 0.1), x, 1.35, 1.62), true);
+  // The front door: black frame, warm glass, opens out onto the patio
+  const door = new THREE.Group(); { const l = [], g = []; for (const x of [-1.14, -0.06]) l.push(xf(box(0.12, 2.3, 0.07, blk), x, 1.15, 0)); for (const [y, h] of [[0.1, 0.2], [1.02, 0.07], [2.24, 0.12]]) l.push(xf(box(1.2, h, 0.07, blk), -0.6, y, 0)); l.push(xf(box(0.05, 0.5, 0.07, '#d9dde0'), -1.12, 1.2, 0.06)); for (const [y, h] of [[0.6, 0.78], [1.62, 1.14]]) g.push(xf(box(0.98, h, 0.02, '#ffcf92', 0.03), -0.6, y, 0)); door.add(mesh(l), mesh(g, MAT_GLOW, false, false)); const q = W(-5.75, 1.7); door.position.set(q[0], 0.03, q[1]); door.rotation.y = ry; scene.add(door); }
 
   // Charcoal patio wall with glass on top, string lights, closed mustard umbrellas
   const glass = [], wall = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; H(xf(box(L + 0.3, 1.05, 0.3, char, 0.05), cx, 0.52, cz, a)); glass.push(xf(xf(box(L, 0.85, 0.04, '#cfe3ea', 0), cx, 1.5, cz, a), A.x, 0, A.z, ry)); const n = Math.round(L / 1.9); for (let i = 0; i <= n; i++) H(xf(box(0.07, 1, 0.07, blk), x0 + (x1 - x0) * i / n, 1.55, z0 + (z1 - z0) * i / n)); poly(Math.min(x0, x1) - 0.15, Math.min(z0, z1) - 0.15, Math.max(x0, x1) + 0.15, Math.max(z0, z1) + 0.15, true); };
@@ -168,7 +170,7 @@ export function buildArroyos(k) {
   str(-10.6, 3.95, 6.4, 0.6, 3.95, 6.4); str(-10.6, 3.95, 6.4, -9.6, 4.6, 1.6); str(0.6, 3.95, 6.4, -0.6, 4.6, 1.6);
   const shut = (x, z) => { H(xf(cyl(0.035, 0.035, 3, 5, '#6b4a33'), x, 1.5, z)); H(xf(loft([{ y: 0, x: 0.17, z: 0.17 }, { y: 0.25, x: 0.24, z: 0.24 }, { y: 0.5, x: 0.15, z: 0.15 }, { y: 1.5, x: 0.05, z: 0.05 }], must, HEX, 0.12), x, 1.45, z, x)); H(xf(cyl(0.3, 0.34, 0.12, 8, blk), x, 0.12, z)); };
   for (const x of [-9.4, -6.6, -3.8, -0.9]) shut(x, 5.7);
-  for (const x of [-9.7, -0.1]) { H(xf(cyl(0.05, 0.16, 2.3, 6, '#3a3d42'), x, 1.15, 2.7)); H(xf(cone(0.62, 0.22, 8, '#d9dde0'), x, 2.42, 2.7)); H(xf(cyl(0.12, 0.12, 0.2, 6, '#ff9a4a', 0), x, 2.22, 2.7), true); }
+  for (const [x, z] of [[-9.75, 5.05], [-0.1, 2.7]]) { H(xf(cyl(0.05, 0.16, 2.3, 6, '#3a3d42'), x, 1.15, z)); H(xf(cone(0.62, 0.22, 8, '#d9dde0'), x, 2.42, z)); H(xf(cyl(0.12, 0.12, 0.2, 6, '#ff9a4a', 0), x, 2.22, z), true); }
   const table = (x, z) => { H(xf(cyl(0.55, 0.55, 0.07, 8, '#7a5238'), x, 0.8, z)); H(xf(cyl(0.05, 0.2, 0.8, 5, blk), x, 0.4, z)); H(xf(cone(0.09, 0.16, 6, '#cfe87a'), x + 0.2, 0.98, z, 0, Math.PI)); H(xf(cyl(0.14, 0.1, 0.1, 6, '#e8c14a'), x - 0.15, 0.89, z + 0.1)); H(xf(cyl(0.07, 0.05, 0.07, 6, '#c8392e'), x, 0.87, z - 0.24)); for (const s of [1, -1]) { H(xf(box(0.45, 0.08, 0.45, '#5b3a26'), x + s * 0.85, 0.5, z)); H(xf(box(0.07, 0.95, 0.45, '#5b3a26'), x + s * 1.05, 0.5, z)); } addCircle(...W(x, z), 0.6); };
   for (const [x, z] of [[-8, 4.2], [-4.8, 4.4], [-1.7, 4.2]]) table(x, z);
 
@@ -195,4 +197,6 @@ export function buildArroyos(k) {
   for (const [dx, dz, y] of [[-3.6, 0.3, 10], [0.9, -0.8, 11], [2.4, 1, 8.6]]) put(xf(loft([{ y: 3.9, x: 0.32, z: 0.32, ox: -0.5 }, { y: (y + 4) / 2, x: 0.24, z: 0.24, ox: -0.5 + dx * 0.45, oz: dz * 0.5 }, { y, x: 0.1, z: 0.1, ox: dx, oz: dz }], bark, HEX, 0.1), E[0], 0, E[1]), E[0]);
   for (const [dx, y, dz, r] of [[-3.8, 10, 0.3, 2.3], [-5.2, 8.3, 0.6, 1.4], [-1.6, 11.6, -0.6, 2.4], [1, 11.4, -0.8, 2.3], [2.8, 9.2, 1, 1.9], [0.4, 9.8, 1.3, 1.7], [3.7, 7.6, 0.7, 1.1]]) put(xf(blob(r, pick(['#6f7f45', '#61733e', '#7d8a50']), 0.24), E[0] + dx, y, E[1] + dz, dx, 0, 0, [1, 1.12, 0.95]), E[0]);
   addCircle(E[0], E[1], 0.8); H(xf(box(9.4, 0.16, 2.9, '#b5342c', 0.05), 4.6, 0.08, 8.6)); for (const x of [2, 7.6]) H(xf(hedgeBox(3.6, 0.95, 2.1, '#5f6b38'), x, 0.6, 8.6)); poly(-0.1, 7.2, 9.3, 10, true); for (let i = 0; i < 9; i++) H(xf(ico(0.11, 0, '#c8506e'), 0.6 + i, 1.08, 8.2 + (i % 3) * 0.4));
+  const at = (x, z) => { const q = W(x, z); return { x: q[0], z: q[1] }; };
+  return { W, ry, door, places: { arroyosDoor: at(-10.1, 2.6), arroyosVia: [{ ...at(-12.3, 7), r: 2.2 }, { ...at(-12.5, 3.4), r: 1.3 }], arroyosOut: { ...at(-13.7, 4.2), yaw: -1.25 } } };
 }

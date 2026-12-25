@@ -4,7 +4,7 @@ import { clamp, rr } from './geo.js';
 
 export function createSoundscape(g) {
   const waves = surf(), jazz = loop('snd/jazz.mp3', 17.1429, 'music'), shop = loop('snd/shop.mp3', 22.8571, 'music'), chat = loop('snd/chat.mp3', 12), water = loop('snd/water.mp3', 4), voices = Array.from({ length: 3 }, () => ({ l: loop('snd/car.mp3', 3), o: null, d: 0, v: 0 }));
-  const P = g.street.places, doors = [P.luckysDoor, P.honorDoor].filter(Boolean); g.motors = []; let bird = 4, tick = 0;
+  const P = g.street.places, doors = [P.luckysDoor, P.honorDoor, P.arroyosDoor].filter(Boolean); g.motors = []; let bird = 4, tick = 0;
   // What's underfoot
   const floor = () => { const p = g.player.pos; if (g.world) return g.world.floor || 'wood'; if (p.y < -0.3) return 'dirt'; if (g.ride || p.y > 0.7) return 'hollow'; const q = g.street.road.project(p.x, p.z); return Math.abs(q.d) < 0.9 ? 'grass' : 'stone'; };
   g.player.onStep = (sp) => { if (!g.renderOverride && g.player.group.visible) sfx.step(floor(), clamp(0.45 + sp * 0.11, 0.5, 1)); };
