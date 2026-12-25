@@ -3,7 +3,9 @@
 import json, sys, time, pathlib, subprocess, numpy as np, soundfile as sf, mlx.core as mx
 from mlx_audio.tts.utils import load_model
 from check import Checker, words
-H = pathlib.Path(__file__).parent; W = pathlib.Path(sys.argv[1]); OUT = H.parents[1] / 'public' / 'voices'; OUT.mkdir(parents=True, exist_ok=True); (W / 'clips').mkdir(exist_ok=True)
+H = pathlib.Path(__file__).parent; W = pathlib.Path(sys.argv[1]); OUT = H.parents[1] / 'public' / 'voices'; OUT.mkdir(parents=True, exist_ok=True); (W / 'clips').mkdir(parents=True, exist_ok=True); (W / 'refs').mkdir(exist_ok=True)
+for f in (H / 'refs').glob('*.flac'):  # the cast's saved voices, so a new line sounds like the same person
+    if not (W / 'refs' / f'{f.stem}.wav').exists(): sf.write(W / 'refs' / f'{f.stem}.wav', *sf.read(f))
 cast = json.load(open(H / 'cast.json')); lines = json.load(open(H / 'lines.json')); only = sys.argv[2:]; m = None
 def trim(a, sr):  # cut the silence at both ends, soften the edges, even out the loudness
     n = int(sr * .01); e = np.array([np.sqrt(np.mean(a[i:i + n] ** 2)) for i in range(0, len(a) - n, n)]); top = np.percentile(e, 95); on = np.where(e > top * .045)[0]; a = a[max(0, on[0] * n - int(.03 * sr)):min(len(a), (on[-1] + 1) * n + int(.12 * sr))].copy()
@@ -32,4 +34,5 @@ for who, ls in by_who.items():
                 if k not in best or q[2] or q[0]['score'] > best[k][0]['score']: best[k] = q + (take + 1,)
     [keep(k, w, t, *best[k][:2], best[k][3]) for k, w, t in ls if k in best]; print(f'== {who}: {len(ls)} lines, {time.time() - t0:.0f}s', flush=True)
 want = {k for k, _, _ in lines}; [f.unlink() for f in OUT.glob('*.mp3') if f.stem not in want]
-by = {}; [by.setdefault(w, {}).__setitem__(k, log[k]['dur']) for k, w, _ in lines if k in log and (OUT / f'{k}.mp3').exists()]; json.dump(by, open(OUT / 'lines.json', 'w'), separators=(',', ':')); print('done', len(list(OUT.glob('*.mp3'))), 'clips')
+old = json.load(open(OUT / 'lines.json')) if (OUT / 'lines.json').exists() else {}; dur = {k: d for v in old.values() for k, d in v.items()} | {k: v['dur'] for k, v in log.items()}
+by = {}; [by.setdefault(w, {}).__setitem__(k, dur[k]) for k, w, _ in lines if k in dur and (OUT / f'{k}.mp3').exists()]; json.dump(by, open(OUT / 'lines.json', 'w'), separators=(',', ':')); print('done', len(list(OUT.glob('*.mp3'))), 'clips')
