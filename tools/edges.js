@@ -1,0 +1,13 @@
+// Sprints off the sidewalk all along the road and at the far ends, and reports anywhere you fall, sink into a building or can't get out. const E = await import('/tools/edges.js'); await E.run(0, 20)
+const g = window.__g, R = g.street.road;
+export async function run(from = 0, count = 20, extra = []) {
+  const { hitsBuilding } = await import('/src/street.js'); const bad = [], S = []; for (let i = from; i < from + count; i++) for (const d of [11.5, -11.5]) { const s = 6 + i * 14; if (s < R.length - 4) S.push([s, d]); } const P = g.player.pos, go = async (n) => { g.input.x = 0; g.input.y = 1; g.input.run = true; for (let i = 0; i < n; i++) window.__tick(1 / 30); g.input.y = 0; g.input.run = false; await new Promise((r) => setTimeout(r)); };
+  const one = async (x, z, yaw, tag) => { P.set(x, 0, z); P.y = g.street.groundY(x, z); g.camYaw = yaw; g.vel = 0; g.snap = true; await go(45); const e = [P.x, P.y, P.z].map((v) => +v.toFixed(1)), inB = hitsBuilding(P.x, P.z), gy = g.street.groundY(P.x, P.z), x1 = P.x, z1 = P.z; let free = 0; for (const a of [Math.PI, Math.PI * 0.75, Math.PI * 1.25]) { g.camYaw = yaw + a; g.vel = 0; const x2 = P.x, z2 = P.z; await go(8); free = Math.max(free, Math.hypot(P.x - x2, P.z - z2)); if (free > 0.5) break; } if (P.y < -7 || !Number.isFinite(P.y) || inB || free < 0.4) bad.push([tag, e, { inB, gy, free: +free.toFixed(2) }]); };
+  for (const [s, d] of S) { const a = R.at(s, d), b = R.at(s, d * 2); await one(a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z), `s${s} d${d}`); } for (const [x, z, yaw] of extra) await one(x, z, yaw, `${x},${z}`); return JSON.stringify({ n: S.length + extra.length, bad });
+}
+// Runs the traffic for so many seconds with you standing at s: counts cars inside each other and cars stuck still
+export async function traffic(s = 60, sec = 120) {
+  const S = await import('./scene.js'), N = g.npcs; await S.on(s, -11.4, 1); let over = 0, worst = 99; const still = N.traffic.map(() => 0), most = N.traffic.map(() => 0), t0 = performance.now(); let n = 0;
+  for (; n < sec * 30 && performance.now() - t0 < 30000; n++) { window.__tick(1 / 30); const T = N.traffic; T.forEach((t, a) => { if (!t.car.group.visible) return; still[a] = Math.abs(t.v) < 0.2 ? still[a] + 1 : 0; most[a] = Math.max(most[a], still[a]); for (let b = a + 1; b < T.length; b++) if (T[b].car.group.visible) { const p = t.car.group.position, q = T[b].car.group.position, d = Math.hypot(p.x - q.x, p.z - q.z); worst = Math.min(worst, d); if (d < 2.4) over++; } }); if (n % 30 === 0) await new Promise((r) => setTimeout(r)); }
+  return JSON.stringify({ s, sec: n / 30, overlapFrames: over, nearest: +worst.toFixed(2), longestStop: most.map((v) => Math.round(v / 30)) });
+}
