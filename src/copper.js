@@ -131,7 +131,7 @@ export function updatePet(g, dt) {
   const f = g.petting, p = g.player, C = g.npcs.copper, d = C.pos, cam = g.camera; f.t += dt; const dx = d.x - p.pos.x, dz = d.z - p.pos.z, l = Math.hypot(dx, dz) || 1, step = (at) => f.t > at && f.n === step.i++ && (f.n++, true); step.i = 0; p.group.rotation.y += angDiff(p.group.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 9);
   const mv = clamp(l - 0.84, -dt * 1.6, dt * 1.8); if (Math.abs(l - 0.84) > 0.02) { p.pos.x += dx / l * mv; p.pos.z += dz / l * mv; } p.update(dt, f.t < 0.3 && Math.abs(mv) > 0.004 ? 1.4 : 0);
   if (step(0.3)) { p.pose('petdog'); bubble(p.group, PET[f.i % PET.length], { who: g.first, y: 1.6, t: 2.6 }); } if (step(2.7)) { C.dog.belly = 1; sfx.bark(); bubble(C.dog.group, WOOF[f.i % WOOF.length], { who: 'Copper', voice: 'none', y: 1.0, t: 2.3 }); } if (step(4.9)) { C.dog.belly = 0; ui.alert(STAMP[f.i % STAMP.length]); } if (step(5.2)) { p.pose(null); g.after(1.8, () => C.thanks()); }
-  if (f.t > 0.7 && f.t < 4.9 && (f.h -= dt) < 0) { f.h = 0.3; C.love(); if (f.hn = !f.hn) sfx.love?.(); }
+  if (f.t > 0.7 && f.t < 4.9 && (f.h -= dt) < 0) { f.h = 0.3; C.love(); }
   const end = f.t > 5.2, T = g.camTarget(), mx = (p.pos.x + d.x) / 2, mz = (p.pos.z + d.z) / 2, pos = end ? T.pos : new THREE.Vector3(mx + Math.sin(f.a) * 2.7, 1.25, mz + Math.cos(f.a) * 2.7), look = end ? T.look : new THREE.Vector3(mx, 0.62, mz), k = 1 - Math.exp(-dt * (end ? 8 : 5)); cam.position.lerp(pos, k); cam.fov = lerp(cam.fov, g.fov, k); g.lookAtV = (g.lookAtV || look.clone()).lerp(look, k); cam.lookAt(g.lookAtV);
   if (f.t > 5.8) { g.petting = null; g.control = true; g.grace = 2.5; g.vel = 0; }
 }

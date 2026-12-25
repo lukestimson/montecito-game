@@ -27,7 +27,7 @@ const ui = wrap(base), wait = (ms) => guard(pause(ms)), card = document.querySel
 const setCan = (v) => { can = v; card.classList.toggle('can', v); };
 
 async function newTask(text, label) { sfx.task(); await ui.task(text, label); setCan(!label); }
-async function finish() { setCan(false); sfx.pen(); setTimeout(sfx.done, 500); await ui.taskDone(); }
+async function finish(g) { setCan(false); g.trip.mark(STEPS[STEPS.findIndex((s) => s.id === step.id) + 1]?.id || 'roam'); sfx.pen(); setTimeout(sfx.done, 500); await ui.taskDone(); }
 
 // Red X on the card, tidy up whatever was going on, then on to the next one
 async function skip(g) {
@@ -82,7 +82,7 @@ async function barScene(g, room, o) {
 
 const intoLuckys = async (g) => { await ui.fade(true); const room = makeLuckys(); room.place = 'luckys'; g.enter(room, room.start.x, room.start.z, room.start.yaw); room.collide(g.player.pos, 0.3); sfx.door(); await ui.fade(false); };
 async function enterLuckys(g) {
-  g.control = true; await newTask('Enter Lucky’s'); g.setObjective(g.street.places.luckysDoor, [{ x: -8.2, z: 12.6, r: 1.7 }]); await g.reach(1.5); g.control = false; g.setObjective(null); await intoLuckys(g); await finish();
+  g.control = true; await newTask('Enter Lucky’s'); g.setObjective(g.street.places.luckysDoor, [{ x: -8.2, z: 12.6, r: 1.7 }]); await g.reach(1.5); g.control = false; g.setObjective(null); await intoLuckys(g); await finish(g);
 }
 
 async function drink(g) {
@@ -105,7 +105,7 @@ async function drink(g) {
     pl.reach.R.copy(v.set(0.05, 0.1, 0.02).applyEuler(dr.rotation)).add(dr.position); if (t < 0.35) pl.reach.R.lerp(V3(0.24, top + 0.06, -3.36), 1 - smooth(t / 0.35)); cam.position.set(1.2, 1.72, -4.35); cam.lookAt(0, 1.45, -3.1); }); pl.reach = null;
   await ui.fade(true); g.player.pose(null); g.exit(g.street.places.luckysOut.x, 21, Math.PI); ui.bars(true); setTimeout(() => ui.fade(false), 60);
   await g.shot(2.9, (k, t, dt) => { g.player.pos.z = lerp(21, 14.2, k); g.player.pos.x = -8.2 + Math.sin(t * 2.6) * 0.18; g.player.group.rotation.y = Math.PI + Math.cos(t * 2.6) * 0.2; g.player.update(dt, 2.2); cam.position.set(-8.5, 1.05 + k * 0.5, 11.6 - k * 2.4); cam.lookAt(-8.2, 1.4 + (1 - k) * (1 - k) * 2.6, 21); });
-  ui.bars(false); await finish(); g.player.group.rotation.y = -Math.PI / 2 - 0.3; g.camYaw = -Math.PI / 2; g.control = true;
+  ui.bars(false); await finish(g); g.player.group.rotation.y = -Math.PI / 2 - 0.3; g.camYaw = -Math.PI / 2; g.control = true;
 }
 
 async function honorBar(g) {
@@ -124,10 +124,11 @@ async function honorBar(g) {
   g.player.group.visible = true; ui.say(g.name, 'Worth the 9,000 miles.', 1900); await g.shot(1.6, () => { cam.position.set(1.2, 1.85, -4.6); cam.lookAt(0, 1.7, -3); });
   await ui.fade(true); pl.pose(null); const d = H.W(0, H.a + 0.9), o = P.honorOut; g.exit(d[0], d[1], H.ry); ui.bars(true); H.door.rotation.y = H.ry - 1.4; setTimeout(() => ui.fade(false), 80); const c = H.W(1.6, 14.2);
   await g.shot(3, (k, t, dt) => { const q = H.W(0, lerp(H.a + 0.9, 9, k)); pl.pos.set(q[0], street.groundY(q[0], q[1]), q[1]); pl.group.rotation.y = H.ry; pl.update(dt, 2); H.door.rotation.y = H.ry - 1.4 * (1 - smooth(k * 2)); cam.position.set(c[0], 1.7 + k * 0.2, c[1]); const l = H.W(0, 3 + k * 5); cam.lookAt(l[0], lerp(5.4, 1.5, smooth(k)), l[1]); });
-  pl.pos.set(o.x, 0, o.z); g.camYaw = 1.85; pl.group.rotation.y = 1.85; g.snap = true; ui.bars(false); await finish(); g.control = true;
+  pl.pos.set(o.x, 0, o.z); g.camYaw = 1.85; pl.group.rotation.y = 1.85; g.snap = true; ui.bars(false); await finish(g); g.control = true;
 }
 
 // Scripted roll-up outside the Honor Bar
+const JEANS = '#3a5f94';
 async function gene(g) {
   const { player, camera: cam, street } = g, R = street.road, s = g.ps(), at = (a, d, y) => { const q = R.at(a, d); return V3(q.x, y, q.z); };
   g.control = false; ui.bars(true); ui.alert('GREEN JAG. WHITE BEARD. IT’S GENE!'); let stopped, go; const arrived = new Promise((r) => (stopped = r)); const e = g.npcs.geneDrive(R, s + 38, -1, (q, leave) => { go = leave; stopped(); });
@@ -137,7 +138,7 @@ async function gene(g) {
   if (i === 0) {
     const p = mesh([xf(box(0.34, 0.16, 0.18, '#3a5f94'), 0, 0.42, 0), xf(box(0.15, 0.7, 0.16, '#3a5f94', 0.1), 0.09, 0, 0, 0, 0, 0.08), xf(box(0.15, 0.7, 0.16, '#3a5f94', 0.1), -0.09, 0, 0, 0, 0, -0.08), xf(box(0.36, 0.04, 0.2, '#c98a55'), 0, 0.5, 0)]); const a = V3(); e.gene.group.getWorldPosition(a); a.y += 1.2; g.scene.add(p); g.temp.push(() => g.scene.remove(p)); sfx.whoosh(); player.pose('push');
     await g.shot(0.85, (k, t, dt) => { frame(dt); const q = player.pos; p.position.set(lerp(a.x, q.x, k), lerp(a.y, 1.5, k) + Math.sin(k * Math.PI) * 2, lerp(a.z, q.z, k)); p.rotation.z += dt * 9; p.rotation.x += dt * 5; });
-    g.scene.remove(p); sfx.splat(); player.pose(null); player.recolorPants('#3a5f94'); ui.alert('FREE JEANS. PERFECT FIT.'); bubble(e.gene.group, 'Looks better on you than the mannequin!', { who: 'Gene Montesano', y: 1.9, t: 3 });
+    g.scene.remove(p); sfx.splat(); player.pose(null); player.recolorPants(JEANS); g.jeans = true; ui.alert('FREE JEANS. PERFECT FIT.'); bubble(e.gene.group, 'Looks better on you than the mannequin!', { who: 'Gene Montesano', y: 1.9, t: 3 });
   } else bubble(e.gene.group, 'Suit yourself, kid.', { who: 'Gene Montesano', y: 1.9, t: 3 });
   await g.shot(1.6, (k, t, dt) => frame(dt)); go(); sfx.honk(); await g.shot(1, (k, t, dt) => frame(dt)); ui.bars(false); g.camYaw = 1.85; g.camPitch = 0.2; g.lookAtV = look.clone(); g.control = true;
 }
@@ -145,7 +146,7 @@ async function gene(g) {
 async function vault(g) {
   const { street, player, camera: cam } = g, P = street.places; g.control = true; await newTask('Check inventory at the Baja Vault'); g.setObjective(P.vaultGate, [...P.alley, ...P.through]);
   g.npcs.hazT = 16; g.npcs.hazGap = 0; g.after(0.5, () => g.outside && g.npcs.cameo('ellen', street.circle, street.circle.length - 66, 5.9, 1));
-  await g.reach(1.7); ui.cancelChoice(); g.control = false; g.npcs.clearHazards(); sfx.door(); await g.shot(0.5, () => g.follow(0.016)); g.control = true; ui.hint('Down the side passage, past the bins', 3500); g.setObjective(P.vaultDoor); await g.reach(1.15); ui.hint('', 1);
+  if (!street.plaza.tunnel(player.pos.x, player.pos.z)) { await g.reach(1.7); ui.cancelChoice(); g.control = false; g.npcs.clearHazards(); sfx.door(); await g.shot(0.5, () => g.follow(0.016)); g.control = true; } ui.hint('Down the side passage, past the bins', 3500); g.setObjective(P.vaultDoor); await g.reach(1.15); ui.hint('', 1);
   g.control = false; g.setObjective(null); player.group.visible = false; const c0 = cam.position.clone(), q0 = cam.quaternion.clone(), D = street.plaza.vaultDoorAt, eye = V3(D.x + 1.9, 1.5, D.z - 0.05), at = V3(D.x - 1, 1.2, D.z); cam.position.copy(eye); cam.lookAt(at); const q1 = cam.quaternion.clone();
   await g.shot(0.6, (k) => { cam.position.lerpVectors(c0, eye, smooth(k)); cam.quaternion.slerpQuaternions(q0, q1, smooth(k)); }); sfx.door(); await g.shot(1, (k) => { street.vaultDoor.rotation.y = -smooth(k) * 1.45; cam.position.set(eye.x - k * 0.9, 1.5, eye.z); cam.lookAt(at); if (k > 0.75) ui.fade(true, 200); });
   // Inside: a pop-up shop. Pick up a cap, look it over, wear it home. The card links to the real one
@@ -172,14 +173,14 @@ async function vault(g) {
     const p1 = cam.position.clone(), q1 = cam.quaternion.clone(); await g.shot(0.4, (k, t, dt) => { pan(dt); cam.position.lerpVectors(p1, cam.position.clone(), smooth(k)); cam.quaternion.slerpQuaternions(q1, cam.quaternion.clone(), smooth(k)); });
   }
   if (worn < 0) { girl.pose('loungegive'); say('Just looking. Sure. That’s what the last guy said.', 2.4); await stroll(2.2); }
-  g.temp.length = 0; await ui.fade(true); clearBubbles(); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 1.9, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (worn >= 0) g.setView(true); await ui.fade(false); await finish(); g.control = true;
+  g.temp.length = 0; await ui.fade(true); clearBubbles(); g.world = null; street.vaultDoor.rotation.y = 0; player.pos.set(P.vaultDoor.x + 1.9, 0, P.vaultDoor.z); player.group.rotation.y = g.camYaw = Math.PI / 2; player.group.visible = true; if (worn >= 0) g.setView(true); await ui.fade(false); await finish(g); g.control = true;
   if (worn >= 0) { ui.hint(g.input.touch ? 'Tap the eye to switch views' : 'Press V to switch views', 5000); g.after(5, () => g.setView(false)); }
 }
 
 // ---------- A small tragedy on the sidewalk ----------
 async function iceCream(g) {
   const { street, player: pl, camera: cam } = g, R = street.road, s0 = street.near(-43), k = makeKid(), q = R.at(s0, 11.9), f = R.at(s0 - 0.75, 11.1), V = (v, y = 0) => V3(v.x, y, v.z); g.scene.add(k.group, k.splat); k.group.position.set(q.x, 0, q.z); k.splat.position.set(f.x, 0, f.z); k.group.rotation.y = Math.atan2(f.x - q.x, f.z - q.z);
-  let away = 0, cryT = 0; const tick = (dt) => { k.update(dt, away ? 5.5 : 0); const d = Math.hypot(pl.pos.x - q.x, pl.pos.z - q.z); cryT -= dt; if (!k.happy && g.outside && d < 22 && cryT < 0) { cryT = 4.5; sfx.cry(); if (g.control) bubble(k.group, ['Waaaah! My ice cream!', 'It was strawberry!', 'It was fourteen dollars!'][(k.n = (k.n ?? -1) + 1) % 3], { who: 'Hudson', y: 1.4, t: 3 }); } if (away) { away += dt; k.group.position.x += Math.sin(k.group.rotation.y) * 5.5 * dt; k.group.position.z += Math.cos(k.group.rotation.y) * 5.5 * dt; if (away > 7) bye(); } }, bye = () => { g.everyFrame.delete(tick); g.scene.remove(k.group, k.splat); }; g.everyFrame.add(tick); g.temp.push(bye);
+  let away = 0, cryT = 0; const tick = (dt) => { k.update(dt, away ? 5.5 : 0); const d = Math.hypot(pl.pos.x - q.x, pl.pos.z - q.z); cryT -= dt; if (!k.happy && g.outside && d < 22 && cryT < 0) { cryT = 4.5; if (g.control) bubble(k.group, ['Waaaah! My ice cream!', 'It was strawberry!', 'It was fourteen dollars!'][(k.n = (k.n ?? -1) + 1) % 3], { who: 'Hudson', y: 1.4, t: 3 }); } if (away) { away += dt; k.group.position.x += Math.sin(k.group.rotation.y) * 5.5 * dt; k.group.position.z += Math.cos(k.group.rotation.y) * 5.5 * dt; if (away > 7) bye(); } }, bye = () => { g.everyFrame.delete(tick); g.scene.remove(k.group, k.splat); }; g.everyFrame.add(tick); g.temp.push(bye);
   g.control = true; g.npcs.enabled = true; g.npcs.hazT = 9; await newTask('Rescue the fallen ice cream'); g.setObjective({ x: f.x, z: f.z }, []); await g.reach(1.5);
   g.control = false; g.setObjective(null); g.npcs.clearHazards(); ui.bars(true); const p0 = pl.pos.clone(), y0 = pl.group.rotation.y, c0 = cam.position.clone(), st = R.at(s0 - 1.45, 11.0), turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t, face = Math.atan2(q.x - st.x, q.z - st.z), tall = cam.aspect < 1, side = R.at(s0 - 0.9, tall ? 7.1 : 7.9), look = V3((q.x + st.x) / 2, 0.95, (q.z + st.z) / 2), lk = V3();
   const shotA = (t = 1, y = 1.35, z = 1) => { cam.position.lerpVectors(c0, V3(lerp(look.x, side.x, z), y, lerp(look.z, side.z, z)), t); lk.lerpVectors(V3(pl.pos.x, 1.3, pl.pos.z), look, t); cam.lookAt(lk); cam.fov = lerp(cam.fov, tall ? 76 : 50, 0.1); };
@@ -192,10 +193,10 @@ async function iceCream(g) {
   k.cheer(); k.who.pose('hold'); k.who.bone('foreR').add(cone); cone.scale.setScalar(1.35); cone.position.set(0, -0.36, 0.1); sfx.clink(); pl.pose('pat'); const step2 = V3(lerp(st.x, q.x, 0.62), 0, lerp(st.z, q.z, 0.62)), s1 = pl.pos.clone(); let tapT = 0;
   await g.shot(1.9, (t, _, dt) => { pl.pos.lerpVectors(s1, step2, smooth(t * 3)); pl.update(dt, 0); tapT -= dt; if (t > 0.25 && tapT < 0) { tapT = 0.35; sfx.step(); } k.group.position.y = -Math.abs(Math.sin(t * 17)) * 0.015; shotA(1, 1.3, 0.8); });
   // The smile
-  sfx.giggle(); bubble(k.group, `Thank you, ${g.fem ? 'lady' : 'mister'}!`, { who: 'Hudson', y: 1.4, t: 2 }); const kf = k.group.rotation.y, cs = R.at(s0 + 0.55, 10.4), ca = Math.atan2(cs.x - q.x, cs.z - q.z), hd = Math.atan2(Math.sin(ca - kf), Math.cos(ca - kf)), near = V3(q.x + Math.sin(ca) * 1.45, 1.1, q.z + Math.cos(ca) * 1.45), c1 = cam.position.clone(); pl.pose(null);
+  bubble(k.group, `Thank you, ${g.fem ? 'lady' : 'mister'}!`, { who: 'Hudson', y: 1.4, t: 2 }); const kf = k.group.rotation.y, cs = R.at(s0 + 0.55, 10.4), ca = Math.atan2(cs.x - q.x, cs.z - q.z), hd = Math.atan2(Math.sin(ca - kf), Math.cos(ca - kf)), near = V3(q.x + Math.sin(ca) * 1.45, 1.1, q.z + Math.cos(ca) * 1.45), c1 = cam.position.clone(); pl.pose(null);
   await g.shot(1.9, (t, _, dt) => { pl.update(dt, 0); cam.position.lerpVectors(c1, near, smooth(t * 2.2)); cam.fov = lerp(cam.fov, 50, 0.08); cam.lookAt(q.x, lerp(0.95, 0.98, t), q.z); k.who.bone('head').rotation.y = clamp(hd, -0.9, 0.9) * smooth(t * 2.5); });
   k.who.pose('cheer'); const run2 = R.at(s0 + 30, 11.9), away0 = Math.atan2(run2.x - q.x, run2.z - q.z), wide = R.at(s0 - 4.6, 10.2), c2 = cam.position.clone(); sfx.whoosh(); away = 0.01; await g.shot(1.7, (t, _, dt) => { k.group.rotation.y = turn(kf, away0, smooth(t * 5)); pl.group.rotation.y = turn(face, away0, smooth(t * 2)); pl.pose(t > 0.3 ? 'wave' : null); pl.update(dt, 0); cam.position.lerpVectors(c2, V(wide, 1.9), smooth(t * 1.6)); cam.lookAt(lerp(q.x, k.group.position.x, 0.8), 1, lerp(q.z, k.group.position.z, 0.8)); });
-  pl.pose(null); ui.bars(false); g.temp.length = 0; g.camYaw = pl.group.rotation.y; g.control = true; await finish();
+  pl.pose(null); ui.bars(false); g.temp.length = 0; g.camYaw = pl.group.rotation.y; g.control = true; await finish(g);
 }
 
 // ---------- Honor Market ----------
@@ -206,10 +207,16 @@ function carryBag(g, tote) {
   pl.after = (dt) => { if (g.carry !== tote || g.flat) return; const a = pl.amp; sw = lerp(sw, Math.sin(pl.ph) * 0.13 * a - a * 0.05, Math.min(1, dt * 9)); arm.updateWorldMatrix(true, false); arm.getWorldQuaternion(q).invert(); w.setFromEuler(e.set(0, pl.group.rotation.y - Math.PI / 2, sw, 'YXZ')); tote.quaternion.copy(q).multiply(w); tote.position.set(0, -0.3, 0.012); const k = pl.o.h || 1; arm.localToWorld(h.copy(tote.position)); const low = pl.pos.y + 0.006 - (h.y + tote.floor * k); if (low > 0) tote.position.add(lift.set(0, low / k, 0).applyQuaternion(q)); };
 }
 const GOODS = [{ label: 'Porcelain poodle', price: '$340', make: () => dogStatue('poodle'), line: 'Great choice. He’s from Portugal. He doesn’t like children.' }, { label: '“Beige: A Life”', price: '$195', make: () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), line: 'Stunning. Nobody has ever opened one.' }, { label: 'Mini Porsche', price: '$1,250', make: () => miniPorsche('#d3241d'), line: 'Smart. It’s the only one you can park on this street.' }];
+const PACK = [[[0, 0.35, 0], 0.64], [[Math.PI / 2, 0, 0], 0.95], [[Math.PI / 2, Math.PI, 0], 0.72]]; // how each one sits in the bag: turn, size
+// Back from a break: everything you had on you
+export function dress(g, o) {
+  if (o.hat) g.giveHat(o.hat); if (o.jeans) { g.player.recolorPants(JEANS); g.jeans = true; } g.metGene = !!o.gene;
+  if (GOODS[o.bag]) { const tote = makeTote(), it = GOODS[o.bag].make(), at = tote.fit(it, ...PACK[o.bag]); tote.put(it, at); tote.open(1); carryBag(g, tote); g.bag = o.bag; }
+}
 const intoMarket = async (g) => { await ui.fade(true); const room = makeMarket(); room.place = 'market'; g.enter(room, 0.2, 6.1, Math.PI); sfx.shopbell(); await ui.fade(false); return room; };
 async function market(g) {
   const { street, player: pl, camera: cam } = g, P = street.places, d = Math.hypot(pl.pos.x - P.honorOut.x, pl.pos.z - P.honorOut.z); if (!g.metGene && d < 9) { // Gene needs an open curb to pull up to, so only outside the Honor Bar
-    g.metGene = true; await gene(g); }
+    await gene(g); g.metGene = true; }
   g.control = true; await newTask('Buy something tasteful at Honor Market'); g.setObjective(P.marketDoor, P.alley); await g.reach(1.25); g.control = false; g.setObjective(null); g.npcs.clearHazards(); const room = await intoMarket(g);
   g.control = true; ui.hint('Browse. Try not to breathe on anything.', 3500); g.setObjective(room.spot); await g.reach(0.8); ui.hint('', 1); g.control = false; g.setObjective(null);
   const c0 = cam.position.clone(), q0 = cam.quaternion.clone(), r0 = pl.group.rotation.y, p0 = pl.pos.clone(), tall = cam.aspect < 1, A = V3(tall ? -0.55 : -0.3, 1.88, 1.5), L = V3(1.7, tall ? 0.8 : 0.98, 1.5), aim = () => { cam.position.copy(A); cam.lookAt(L); cam.fov = tall ? 77 : 52; }; ui.bars(true);
@@ -219,13 +226,13 @@ async function market(g) {
   const obj = room.hero[i], from = obj.position.clone(), up = V3(0.62, 1.52, 1.5), ry = obj.rotation.y; sfx.pop(); ui.say('Margaux', it.line, 3400); await g.shot(3.2, (k, t) => { const s = smooth(k * 3); obj.position.lerpVectors(from, up, s); obj.rotation.set(i === 1 ? 1.05 * s : 0, ry + t * (i === 1 ? 0 : 2.1), 0); if (i === 1) obj.rotation.set(1.1 * s, lerp(ry, -Math.PI / 2, s), 0, 'YXZ'); aim(); });
   sfx.coin(); ui.say('Margaux', `That’s ${it.price}. The bag is another twelve.`, 2700);
   // A flat bag drops onto the empty spot and pops open, then the thing you bought is lowered in, right way round, with its top showing
-  const tote = makeTote(), stand = V3(1.42, 1 + tote.H, from.z), s0 = obj.scale.x, e0 = obj.rotation.clone(), q0b = obj.quaternion.clone(), [rot, size] = [[[0, 0.35, 0], 0.64], [[Math.PI / 2, 0, 0], 0.95], [[Math.PI / 2, Math.PI, 0], 0.72]][i], keep = [obj.position.clone(), s0], at = tote.fit(obj, rot, size); obj.position.copy(keep[0]); obj.rotation.copy(e0); obj.scale.setScalar(s0);
+  const tote = makeTote(), stand = V3(1.42, 1 + tote.H, from.z), s0 = obj.scale.x, e0 = obj.rotation.clone(), q0b = obj.quaternion.clone(), [rot, size] = PACK[i], keep = [obj.position.clone(), s0], at = tote.fit(obj, rot, size); obj.position.copy(keep[0]); obj.rotation.copy(e0); obj.scale.setScalar(s0);
   tote.rotation.y = -Math.PI / 2; tote.open(0); room.scene.add(tote); const face = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), -Math.PI / 2), q1b = face.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot))), home = V3(stand.x - at.z, 1 + at.y, stand.z + at.x); let pop = false;
   await g.shot(0.7, (k) => { tote.position.set(stand.x, stand.y + (1 - Math.min(1, k * 2.4)) ** 2 * 0.5, stand.z); const o = clamp((k - 0.4) / 0.45, 0, 1); if (o > 0 && !pop) { pop = true; sfx.paper(); } tote.open(1 - (1 - o) ** 3 + Math.sin(o * Math.PI) * 0.12); aim(); }); tote.open(1);
   await g.shot(1.5, (k) => { const a = smooth(k / 0.5), b = smooth((k - 0.5) / 0.4), over = home.y + 0.42; obj.position.set(lerp(up.x, home.x, a), lerp(up.y, over, a) + (home.y - over) * b, lerp(up.z, home.z, a)); obj.quaternion.slerpQuaternions(q0b, q1b, a); obj.scale.setScalar(lerp(s0, size, a)); if (b > 0.1 && pop) { pop = false; sfx.rustle(); } tote.body.scale.y = 1 - Math.sin(clamp((k - 0.86) / 0.14, 0, 1) * Math.PI) * 0.035; aim(); });
   tote.body.scale.y = 1; obj.quaternion.setFromEuler(new THREE.Euler(...rot)); tote.put(obj, at); await g.shot(0.55, (k) => { tote.grip(smooth(k)); aim(); });
-  sfx.snap(); carryBag(g, tote); ui.say(g.name, 'It’s an investment.', 1800); await g.shot(2.2, (k, t, dt) => { pl.group.rotation.y = lerp(1.9, -0.75, smooth(k * 2.4)); pl.update(dt, 0); cam.position.set(-0.95, 1.5, 4.75); cam.lookAt(0.4, 1.02, 2.75); });
-  await ui.fade(true); ui.bars(false); g.exit(P.marketOut.x, P.marketOut.z, P.marketOut.yaw); sfx.door(); await ui.fade(false); await finish(); g.control = true;
+  sfx.snap(); carryBag(g, tote); g.bag = i; ui.say(g.name, 'It’s an investment.', 1800); await g.shot(2.2, (k, t, dt) => { pl.group.rotation.y = lerp(1.9, -0.75, smooth(k * 2.4)); pl.update(dt, 0); cam.position.set(-0.95, 1.5, 4.75); cam.lookAt(0.4, 1.02, 2.75); });
+  await ui.fade(true); ui.bars(false); g.exit(P.marketOut.x, P.marketOut.z, P.marketOut.yaw); sfx.door(); await ui.fade(false); await finish(g); g.control = true;
 }
 
 // ---------- The running order. Add a task by adding a line. ----------
@@ -241,16 +248,18 @@ const STEPS = [
   { id: 'road', run: seeRoad, out: () => {}, start: (P) => P.vaultGate },
 ];
 
-export async function runTasks(g, from = 0) {
+// back: the saved trip, when you're picking one up again
+export async function runTasks(g, from = 0, back) {
+  if (back) { const n = STEPS.findIndex((s) => s.id === back.step); from = back.step === 'roam' ? STEPS.length : Math.max(0, n); g.npcs.enabled = from > 1; g.back = back; }
   const O = g.street.places; g.temp = []; card.querySelector('#nexttask').onclick = (e) => { e.currentTarget.blur(); skip(g); }; addEventListener('keydown', (e) => { if (e.code === 'KeyX' && !e.repeat) skip(g); });
-  if (from) { const p = STEPS[from].start(O); g.player.pos.set(p.x, 0, p.z); g.control = true; } // ?skip=2&task=1..6 jumps ahead for testing
-  else { ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await pause(1500); ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD or arrows to walk, Space to jump, drag to look', 5500); }
-  for (const s of STEPS.slice(from)) await play(g, s); roam(g);
+  if (back) g.control = true; else if (from) { const p = STEPS[from].start(O); g.player.pos.set(p.x, 0, p.z); g.control = true; } // ?skip=2&task=1..6 jumps ahead for testing
+  else { ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await pause(1500); ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD or arrows to walk, Space to jump, drag to look', 5500); g.after(9, () => ui.hint(`${g.input.touch ? 'Tap' : 'Click'} a text box to hide it`, 4500)); }
+  for (const s of STEPS.slice(from)) { g.trip.mark(s.id); await play(g, s); } g.trip.mark('roam'); roam(g);
 }
 
 async function seeRoad(g) {
   g.npcs.enabled = true; const rw = g.roadwork, P = g.street.places; g.control = true; await newTask('See what’s blocking the road');
-  g.setObjective(rw.spot(9.6, rw.east - 3.5), [{ ...P.vaultGate, r: 2 }, ...[...P.through].reverse(), ...P.alley]); await g.reach(4); g.setObjective(null); await finish();
+  g.setObjective(rw.spot(9.6, rw.east - 3.5), [{ ...P.vaultGate, r: 2 }, ...[...P.through].reverse(), ...P.alley]); await g.reach(4); g.setObjective(null); await finish(g);
 }
 
 async function roam(g) {
@@ -258,5 +267,5 @@ async function roam(g) {
   const again = () => { if (g.outside && g.control) { const n = ['terry', 'rob', 'ellen'][NEXT.say++ % 3], d = g.travelDir(); const s = g.ps() + d * 34; if (s > 8 && s < g.street.road.length - 8) g.npcs.cameo(n, g.street.road, s, g.pd() >= 0 ? 11.3 : -11.3, -d); } g.after(18, again); }; g.after(6, again);
   // Honor Market stays open: walk in and out as you like
   const P = g.street.places; let room = null, armed = false, moving = false; g.everyFrame.add(async () => { if (moving || !g.control || g.air) return; const p = g.player.pos; if (g.outside) { const d = Math.hypot(p.x - P.marketDoor.x, p.z - P.marketDoor.z); if (d > 2.4) armed = true; if (armed && d < 1.1) { moving = true; g.control = false; g.npcs.clearHazards(); room = await intoMarket(g); armed = moving = false; g.control = true; } } else if (g.world === room) { if (p.z < 5) armed = true; if (armed && p.z > 6.3) { moving = true; g.control = false; await ui.fade(true); g.exit(P.marketOut.x, P.marketOut.z, P.marketOut.yaw); await ui.fade(false); armed = moving = false; g.control = true; } } });
-  await wait(7000); ui.hint('Refresh to land as someone new', 7000);
+  await wait(7000); ui.hint('Round arrow, top right, to land as someone new', 7000);
 }

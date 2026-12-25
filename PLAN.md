@@ -13,7 +13,9 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Style | Angular, faceted 3D. Big heads and eyes, tapered limbs, exaggerated signs and cars | Your reference image |
 | Intro | Animated in-engine, about 13 s, cut to the beat of a score written for each origin. Starts with a tap, because browsers block sound until then | You |
 | Sound | Quiet and comical. Every character has their own recorded voice; the device's built-in voices are gone | You |
-| Character | Random on every reload: Kenya / Korea / India, man or woman, with a typical name. No pick screen | You |
+| Character | Random for every new trip: Kenya / Korea / India, man or woman, with a typical name. No pick screen | You |
+| Leaving the page | The trip is saved in the browser (task, spot, cap, bag, jeans) and picks up where you left off. Only "Start over" clears it | You |
+| Text boxes | Slightly see-through. Tap one to put it away; the task card folds down to its checkbox | You |
 | Getting hit | Vehicles and strollers flatten you completely, like paper, then you pop back up | You |
 | Dogs | Walking into one flattens the dog. You kneel and say sorry | You |
 | Copper | Brenda walks him near the player all game. Walk up and press "Pet Copper" (E, or tap). He is the one dog that can't be flattened | You |
@@ -61,10 +63,12 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/audio.js` | Sound engine: volume groups, distance and left/right, loops, the intro's music clock |
 | `tools/sound/` | Scripts that compose the three intro scores and every effect (`public/snd`) |
 | `tools/voices/` | Cast descriptions and the recorder |
+| `tools/autoplay.html` | Test page: with the dev server running, open it and run `go({ v: 1, country: 'KENYA', fem: false, step: 'enter', p: [2, 8, 0], via: null })` in the console to play every task to the end |
 | `src/homesick.js` | Comments comparing Montecito with home |
 | `src/intro.js` | Travel montage and Uber arrival |
 | `src/tasks.js` | Task sequence |
 | `src/ui.js`, `src/input.js` | HUD, controls |
+| `src/save.js` | Saved trip: picks up where you left off |
 
 ## Iteration 1 (this build)
 
@@ -82,7 +86,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 12. Los Arroyos exterior: white parapet, black awning, walled patio, tiled wing with Compass and Belrose. Exterior only for now.
 13. Places to wander into: Homer (1129) and the 1284 entry patio with its tiled fountain.
 14. Occasional thoughts and comments about Montecito versus Nairobi, Seoul or Mumbai, including place-specific ones.
-15. Mute and first-person buttons, top right.
+15. Mute, first-person and start-over buttons, top right.
 16. Sound: one score per traveler (Nairobi: benga guitar and nyatiti lyre. Seoul: gayageum, janggu drum and a modern beat. Mumbai: sitar, bansuri and tabla), scene effects, recorded voices for every line, footsteps by surface, passing traffic, the road crew, bar jazz and murmur, Vault guitar.
 
 ## Iteration 2 (every remaining task, in walking order from Lucky's)

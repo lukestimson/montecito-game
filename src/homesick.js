@@ -36,7 +36,10 @@ export function createHomesick(g) {
   const near = (p, r) => p && Math.hypot(g.player.pos.x - p.x, g.player.pos.z - p.z) < r;
   const zone = () => { if (g.world) return g.world.place; const p = g.player.pos; if (near(g.street.plaza.home.spot, 7)) return 'home'; for (const [k, q, d] of shops) if (Math.hypot(p.x - q[0], p.z - q[1]) < d) return k; if (g.street.plaza.tight(p.x, p.z)) return 'alley'; if (near(P.luckysDoor, 11)) return 'luckys'; if (near(P.marketDoor, 6)) return 'market'; if (near(P.honorDoor, 10)) return 'honor'; return near(dig, 26) ? 'road' : null; };
   const say = (t) => { const think = t[0] === '~'; if (think) t = t.slice(1); if (g.fp) ui.say(think ? null : g.first, t, 1500 + t.length * 62); else bubble(g.player.group, t, { who: think ? '' : g.first, think, y: 2.12, t: 2.4 + t.length * 0.045, wait: true }); };
-  return { left, say, zone, update(dt) {
+  return { left, say, zone,
+    // For the saved trip: how many lines are left in each list, so nothing repeats after a break
+    count: () => Object.fromEntries(Object.entries(left).map(([k, v]) => [k, v.length])), recall(n = {}) { for (const k in left) if (n[k] < left[k].length) left[k] = left[k].slice(left[k].length - n[k]); },
+    update(dt) {
     const now = { ride: !!g.ride, flat: !!g.flat, dog: !!g.sorry, copper: !!g.petting, hat: !!g.hasHat }; for (const k of ['ride', 'flat', 'dog', 'copper']) if (was[k] && !now[k] && left[k].length) { soon.push(k); wait = Math.min(wait, 1.4); } if (now.hat && !was.hat) soon.push('hat'); was = now;
     if (!g.control || g.flat || g.sorry || g.ride || g.air) return; wait -= dt; if (wait > 0) return;
     if (chatNear(g.player.pos, 9)) { wait = 1.5; return; } // let other people finish first

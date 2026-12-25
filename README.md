@@ -11,7 +11,7 @@ A low-poly walk down Coast Village Road, Montecito. Saturday, 5pm.
 | Jump | Space | Orange button |
 | First person | V | Eye button |
 
-Refresh for a new traveler.
+Your trip is saved in the browser, so you can leave and come back. The round arrow (top right) starts over as a new traveler.
 
 ## Run it locally
 

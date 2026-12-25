@@ -1,0 +1,11 @@
+<!doctype html><body style="margin:0"><script>
+// Test page (not shipped): plays every task to the end by itself
+window.go = (seed, w = 375, h = 700, pick = 0) => { const log = [], f = document.createElement('iframe'), errs = []; f.style.cssText = `width:${w}px;height:${h}px;border:0`; localStorage.setItem('trip', JSON.stringify(seed)); f.src = '/'; document.body.append(f);
+  const out = { log, errs, done: false }, t0 = performance.now(); let step = '', last = 0;
+  const loop = setInterval(() => { const win = f.contentWindow, g = win?.__g, d = win?.document; if (!g) return; if (!win.__e) { win.__e = 1; win.addEventListener('error', (e) => errs.push(e.message)); win.addEventListener('unhandledrejection', (e) => errs.push('rej ' + e.reason)); const ce = win.console.error; win.console.error = (...a) => { errs.push(a.join(' ').slice(0, 120)); ce(...a); }; }
+    const b = d.querySelector('#begin.on'); if (b) { b.click(); return; } if (!g.ready) return;
+    try { for (let i = 0; i < 14; i++) { const o = g.objective; if (g.control && o && !g.flat && !g.sorry) { const p = g.player.pos, dx = o.x - p.x, dz = o.z - p.z, l = Math.hypot(dx, dz); if (l > 0.5) { p.x += dx / l * Math.min(l, 0.9); p.z += dz / l * Math.min(l, 0.9); } } win.__tick(1 / 30); } } catch (e) { errs.push('tick ' + e.message); }
+    const c = d.querySelectorAll('#choices button'); if (c.length && performance.now() - last > 900) { last = performance.now(); c[g.world && !g.world.place && !c[1]?.textContent.includes('Put') && c.length > 3 && g.hasHat ? c.length - 1 : Math.min(pick, c.length - 1)].click(); }
+    const s = JSON.parse(localStorage.trip).step; if (s !== step) { step = s; log.push([s, ((performance.now() - t0) / 1000).toFixed(0) + 's', localStorage.trip.length]); } if (s === 'roam' && !out.done) { out.done = true; out.trip = JSON.parse(localStorage.trip); setTimeout(() => { clearInterval(loop); f.remove(); }, 3000); } }, 40);
+  return out; };
+</script></body>

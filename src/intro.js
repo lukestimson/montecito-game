@@ -96,7 +96,7 @@ export async function playIntro(g) {
   g.renderOverride = { scene: S, cam }; let skip = false; const doSkip = () => { skip = true; };
   cam.aspect = innerWidth / innerHeight; const tall = cam.aspect < 0.8; const baseF = tall ? 74 : 55; let tt = 0;
   groups.forEach((q) => (q.visible = true)); S.traverse((o) => { o.userData.fc = o.frustumCulled; o.frustumCulled = false; }); renderer.compile(S, cam); renderer.render(S, cam); S.traverse((o) => { o.frustumCulled = o.userData.fc; }); groups.forEach((q) => (q.visible = false));
-  setHome(T.country); const file = `snd/intro-${T.country.toLowerCase()}.mp3`; load(file); await ui.begin(name, T.city);
+  setHome(T.country); const file = `snd/intro-${T.country.toLowerCase()}.mp3`; load(file); await ui.begin(name, `${T.city} to Montecito`); g.trip.mark('intro');
   el.skip.style.display = 'block'; el.skip.onclick = doSkip; const music = await score(file), spb = 60 / BPM[T.country], beat = () => (g.fakeBeat ?? music.t() / spb); let from = 0;
   const shot = async (group, to, fn, bg, label, low) => {
     const a0 = from; from = to; if (skip) return; groups.forEach((q) => (q.visible = q === group)); S.background = new THREE.Color(bg); S.fog = null; ui.marker(label || '', low); const seed = Math.random() * 50;

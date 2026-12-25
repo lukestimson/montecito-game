@@ -15,11 +15,13 @@ import { ui, el, bubble, updateBubbles, clearBubbles, wait } from './ui.js';
 import { input } from './input.js';
 import { sfx, setHome, setMuted, isMuted } from './audio.js';
 import { playIntro } from './intro.js';
-import { dropOff, runTasks } from './tasks.js';
+import { dropOff, runTasks, dress } from './tasks.js';
+import { savedTrip, createTrip } from './save.js';
 
 const params = new URLSearchParams(location.search); // ?from=india&f=1&skip=1 for testing
-const T = TRAVELERS.find((t) => t.country.toLowerCase() === params.get('from')) || TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)];
-const fem = params.has('f') ? params.get('f') === '1' : Math.random() < 0.5;
+// Come back to the trip you left, or land as someone new (never the same person twice in a row)
+const old = savedTrip(), again = !!old.step && TRAVELERS.some((t) => t.country === old.country); let T, fem;
+do { T = TRAVELERS.find((t) => t.country === (again ? old.country : (params.get('from') || '').toUpperCase())) || TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]; fem = again ? old.fem : params.has('f') ? params.get('f') === '1' : Math.random() < 0.5; } while (!again && T.country + +fem === old.was);
 const name = T.names[fem ? 'f' : 'm'], look = TRAVELER_LOOKS[T.country][fem ? 'f' : 'm'];
 
 const canvas = document.querySelector('#c');
@@ -40,14 +42,14 @@ const g = {
   shot(dur, fn) { return new Promise((r) => { this.shotFn = { dur, fn, t: 0, r }; }); },
   async hold(promise, fn) { let done = false, v; promise.then((q) => { v = q; done = true; }); while (!done) await this.shot(0.25, (k, t, dt) => { fn(dt); return done; }); return v; },
   after(s, fn) { this.timers.push({ t: s, fn }); },
-  setObjective(o, via = []) { this.objective = o; this.via = [...via]; this.best = 1e9; this.off = 0; },
+  setObjective(o, via = []) { this.objective = o; const n = o && this.back?.via; this.via = n != null && n < via.length ? via.slice(via.length - n) : [...via]; if (o) this.back = null; /* picked up mid-walk: skip the corners already turned */ this.best = 1e9; this.off = 0; },
   reach(r) { return new Promise((res) => { this.reachR = { r, res }; }); },
   enter(room, x, z, yaw) { this.world = room; this.outside = false; clearBubbles(); room.scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.22; this.snap = true; },
   exit(x, z, yaw) { this.world = null; this.outside = true; clearBubbles(); scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.2; this.snap = true; },
   ps() { return this.street.road.project(this.player.pos.x, this.player.pos.z).s; }, pd() { return this.street.road.project(this.player.pos.x, this.player.pos.z).d; },
   travelDir() { return this._dir || 1; },
   setView(fp) { this.fp = fp; this.snap = true; },
-  giveHat(kind = 'cowboy') { this.hasHat = true; this.player.setCap(makeFineCap(kind)).scale.setScalar(1.12); this.bill.clear(); this.bill.add(makeFineBill(kind)); },
+  giveHat(kind = 'cowboy') { this.hasHat = true; this.hat = kind; this.player.setCap(makeFineCap(kind)).scale.setScalar(1.12); this.bill.clear(); this.bill.add(makeFineBill(kind)); },
   camTarget() { const p = this.player.pos, cp = Math.cos(this.camPitch), h = 1.45, D = this.outside ? 4.6 : 3.5; const s = 0.55, fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw); const look = new THREE.Vector3(p.x - fz * s * 0.6, p.y + h, p.z + fx * s * 0.6); let d = D; const blk = this.outside ? hitsBuilding : this.world?.blocked; for (let q = 0.6; q <= D; q += 0.35) if (blk?.(look.x - fx * cp * q, look.z - fz * cp * q)) { d = Math.max(0.9, q - 0.45); break; } const pos = new THREE.Vector3(look.x - fx * cp * d - fz * s * 0.5, p.y + h + Math.sin(this.camPitch) * d + 0.25, look.z - fz * cp * d + fx * s * 0.5), tn = this.outside && this.street?.plaza.tunnel(p.x, p.z);
     if (tn) { const dir = fx > 0 ? 1 : -1, c = (v) => clamp(v, tn.z0, tn.z1), q = 3.1; look.lerp(new THREE.Vector3(p.x + dir * 0.6, p.y + 1.25, c(p.z)), tn.k); pos.lerp(new THREE.Vector3(Math.max(tn.x0, p.x - dir * q), tn.y, c(p.z - fz * q)), tn.k); } // down the Vault passage the camera stays between the walls, looking along it
     return { pos, look }; },
@@ -62,6 +64,8 @@ input.onView = () => { if (g.control) g.setView(!g.fp); };
 const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { setMuted(m); if (m) hush(); muteBtn.setAttribute('aria-pressed', String(m)); muteBtn.setAttribute('aria-label', m ? 'Unmute sound' : 'Mute sound'); };
 const petBtn = document.querySelector('#pet'); petBtn.onclick = () => { petBtn.blur(); startPet(g); }; addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) startPet(g); });
 muteBtn.onclick = () => { toggleMute(!isMuted()); muteBtn.blur(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleMute(!isMuted()); }); toggleMute(isMuted());
+
+const againBtn = document.querySelector('#again'); againBtn.onclick = async () => { againBtn.blur(); if (await ui.ask()) g.trip.startOver(); };
 
 // Objective glow: soft column plus ground ring, and an orange low-poly arrow that floats by the player
 const glow = new THREE.Group(); { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; uniform float t; void main(){ float a=pow(1.-u.y,1.8)*(.5+.12*sin(t*3.)); gl_FragColor=vec4(1.,.44,.1,a);} ' }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 7, 10, 1, true), m); c.position.y = 3.5; const r = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 10), new THREE.MeshBasicMaterial({ color: '#ff7a2a', transparent: true, opacity: 0.85, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.1; glow.add(c, r); glow.userData = { m, r }; } glow.visible = false;
@@ -165,13 +169,19 @@ async function boot() {
   g.street = createStreet(scene); parkedCars(); g.player = makePerson(look); scene.add(g.player.group);
   g.player.recolorPants = (c) => { const p = makePerson({ ...look, bottom: 'pants', kurta: false, bottomColor: c }); g.player.mesh.geometry = p.mesh.geometry; };
   g.bill = new THREE.Group(); g.bill.position.set(0, 0.148, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
-  g.npcs = new NPCs(scene, g.street); g.roadwork = createRoadwork(g); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); }); setPlayerVoice([g.first, g.name], g.fem, T.country); warmVoices(); g.player.pos.set(4, 0, 5);
+  g.npcs = new NPCs(scene, g.street); g.roadwork = createRoadwork(g); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); }); g.trip = createTrip(g, again ? old : {}); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, T.country); warmVoices(); g.player.pos.set(4, 0, 5);
   // Upload the whole street behind the black screen so the cut from montage to Uber doesn't hitch
   camera.position.set(12, 2, 6); camera.lookAt(-60, 1, 0); renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } }); renderer.render(scene, camera); scene.traverse((o) => { if (o.isMesh) o.frustumCulled = o.userData.fc; });
   g.sound = createSoundscape(g); setHome(T.country); requestAnimationFrame(frame);
-  if (!params.has('skip')) await playIntro(g);
+  if (again && old.step !== 'intro' && old.p) return comeBack();
+  g.trip.start(); if (!params.has('skip')) await playIntro(g);
   g.ready = true; if (params.get('skip') !== '2') await dropOff(g); else { g.player.pos.set(4.2, 0, 5.2); g.camYaw = -0.9; g.snap = true; ui.fade(false); g.player.group.visible = true; }
   if (params.has('at')) { const [x, z] = params.get('at').split(',').map(Number); g.player.pos.set(x, 0, z); g.control = true; g.camYaw = +(params.get('yaw') || -1.57); g.snap = true; ui.fade(false); if (params.has('haz')) g.npcs.enabled = true; return; }
   runTasks(g, +(params.get('task') || 0));
+}
+// You left mid-trip: same person, same spot, same bag. The street waits behind the welcome until you tap, which also lets sound start
+async function comeBack() {
+  const p = g.player, [x, z, yaw] = old.p; p.pos.set(x, 0, z); collide(p.pos, 0.32); p.pos.y = g.street.groundY(p.pos.x, p.pos.z); p.group.rotation.y = g.camYaw = yaw; dress(g, old); g.homesick.recall(old.said); g.trip.start();
+  g.ready = g.snap = true; camera.fov = g.fov; g.follow(0.016); ui.fade(0.6, 500); await ui.begin(name, 'Welcome back to Montecito', 'Keep going', () => g.trip.startOver()); g.snap = true; ui.fade(old.step === 'drink', 350); runTasks(g, 0, old);
 }
 window.__g = g; window.__tick = tickGame; boot();
