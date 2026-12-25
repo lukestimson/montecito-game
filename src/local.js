@@ -134,7 +134,7 @@ export function buildLocal(k) {
       if (!g.outside || g.world) return; const P = g.player.pos, d = Math.hypot(P.x - mid[0], P.z - mid[1]); G.visible = d < 260; if (d > 95) { for (const p of crowd) p.group.visible = false; return; } t += dt;
       fires.forEach((m, i) => m.scale.set(1, 0.85 + 0.28 * Math.sin(t * 9 + i * 2.6) + 0.13 * Math.sin(t * 21 + i), 1)); for (const p of crowd) { p.group.visible = true; if (d < 48) p.update(dt, 0); }
       // The host asks once, thinks it over, and lets you off
-      wait -= dt; if (said === 0 && near(P, 4.2) && g.control && P.y > -1) { said = 1; wait = 5.2; host.pose('wave'); bubble(host.group, 'Welcome to Local. Are you a local?', { who: 'Host', y: 2.05, t: 3.6 }); } else if (said === 1 && wait < 3 && host.poseName === 'wave') host.pose(null); else if (said === 1 && wait < 0) { said = 2; if (near(P, 14)) bubble(host.group, 'It’s okay. Nobody here is.', { who: 'Host', y: 2.05, t: 3.4 }); } else if (said === 2 && !near(P, 40)) said = 0;
+      wait -= dt; if (said === 0 && near(P, 4.2) && g.control && P.y > -1) { said = 1; wait = 5.2; host.pose('wave'); bubble(host.group, 'Welcome to Local. Are you a local?', { who: 'Host', y: 2.05, t: 3.6 }); } else if (said === 1 && wait < 3 && host.poseName === 'wave') host.pose(null); else if (said === 1 && wait < 0) { said = 2; if (near(P, 14)) bubble(host.group, 'It’s okay. Nobody here is.', { who: 'Host', y: 2.05, t: 3.4 }); } else if (said === 2 && !near(P, 11)) said = 0;
     },
   };
 }

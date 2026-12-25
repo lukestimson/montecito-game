@@ -53,13 +53,13 @@ export class NPCs {
   // What E (and Q) would do right now, and what speech bubbles must not cover
   pets() { return (this.star && this.guests[this.star].pets?.()) || []; }
   keep(g) { return (this.star && this.guests[this.star].keep?.(g)) || []; }
-  // The regulars are treats, not wallpaper: one at a time, in a different order every trip, everybody once before anybody twice (a third time only in free roam), and they keep going instead of doubling back
+  // The regulars are treats, not wallpaper: one at a time, in a different order every trip, everybody once before anybody twice, and they keep going instead of doubling back
   visits(dt, g, pr) {
     const R = this.st.road, S = this.star, ps = pr.s, end = (k) => { this.guests[k].show(false); this.star = null; this.next[k] = rr(200, 260); for (const o in this.next) if (o !== k) this.next[o] = Math.max(this.next[o], 11); };
-    if (S) { const W = this.guests[S].walk, on = (W.s - ps) * W.dir; if (!g.petting && (on > 62 || on < -100 || W.s < 48 || W.s > R.length - 12)) end(S); return; }
-    if (!g.control || Math.abs(pr.d) > 22 || this.list.some((e) => e.cameo)) return; const cap = g.roaming ? 3 : 2;
+    if (S) { const W = this.guests[S].walk, on = (W.s - ps) * W.dir; if (!g.petting && (on > 85 || on < -100 || W.s < 48 || W.s > R.length - 12)) end(S); return; }
+    if (!g.control || Math.abs(pr.d) > 22 || this.list.some((e) => e.cameo)) return;
     for (const k in this.next) this.next[k] -= dt; const least = Math.min(...Object.keys(this.next).map((k) => this.seen[k] || 0));
-    for (const k in this.next) { if ((this.seen[k] || 0) >= cap || (this.seen[k] || 0) > least || this.next[k] > 0) continue; const dir = [g.travelDir(), -g.travelDir()].find((d) => ps + d * 80 > 52 && ps + d * 80 < R.length - 16); if (!dir) continue; this.seen[k] = (this.seen[k] || 0) + 1; this.star = k; const at = { s: ps + dir * 80, dir: -dir, side: pr.d >= 0 ? 1 : -1, a: null }; Object.assign(this.guests[k].walk, at); this.guests[k].show(true); return; }
+    for (const k in this.next) { if ((this.seen[k] || 0) > least || this.next[k] > 0) continue; const dir = [g.travelDir(), -g.travelDir()].find((d) => ps + d * 80 > 52 && ps + d * 80 < R.length - 16); if (!dir) continue; this.seen[k] = (this.seen[k] || 0) + 1; this.star = k; const at = { s: ps + dir * 80, dir: -dir, side: pr.d >= 0 ? 1 : -1, a: null }; Object.assign(this.guests[k].walk, at); this.guests[k].show(true); return; }
   }
   rollTanto(dt, g, pl) {
     const T = this.tanto, R = this.st.road;

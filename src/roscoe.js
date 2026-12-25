@@ -5,6 +5,7 @@ import { makePerson } from './people.js';
 import { COAT, dye, ruffle, along, down, tuft, makeHearts } from './copper.js';
 import { bubble, ui } from './ui.js';
 import { sfx } from './audio.js';
+import { linger } from './linger.js';
 
 const FUR = ['#f4e9d2', '#fcf6e9', '#dfba80'].map((c) => new THREE.Color(c)), coat = (g, tint, vary) => dye(g, typeof tint === 'function' ? tint : () => tint, vary, FUR), BIG = 1.66;
 
@@ -83,16 +84,16 @@ export function createAndreas(npcs) {
     // Hand on his head, scratching
     if (rub && (!who || t > 1.0)) { if (who) man.bone('head').localToWorld(H.set(0, 0.47, 0.1)); else crown(H); const c = Math.cos(p.group.rotation.y), s = Math.sin(p.group.rotation.y), q = Math.sin(t * 11) * 0.05; H.x += c * q; H.z -= s * q; H.y += Math.abs(Math.cos(t * 11)) * 0.02; f.at = f.at ? f.at.lerp(H, Math.min(1, dt * 12)) : p.palm('R').clone(); p.reach = { R: f.at }; dog.nod = who ? 0 : Math.sin(t * 11) * 0.04; if ((f.h -= dt) < 0) { f.h = 0.32; V.copy(who ? man.pos : D); hearts.pop(V.x, who ? 1.75 : 1.5, V.z); } } else dog.nod = 0;
     const end = t > END - 0.6, T = g.camTarget(), mx = (p.pos.x + d.x) / 2, mz = (p.pos.z + d.z) / 2, a = Math.atan2(dx, dz) + f.side * (who ? 1.15 : 1.3), r = who ? 3.5 : 3.7, pos = end ? T.pos : V.set(mx + Math.sin(a) * r, who ? 1.75 : 1.6, mz + Math.cos(a) * r), look = end ? T.look : H.set(mx, who ? 1.3 : 1.12, mz), k = 1 - Math.exp(-dt * (end ? 8 : 5)), cam = g.camera; cam.position.lerp(pos, k); cam.fov = lerp(cam.fov, g.fov, k); g.lookAtV = (g.lookAtV || look.clone()).lerp(look, k); cam.lookAt(g.lookAtV);
-    if (t > END) { p.reach = null; dog.drop = dog.bow = dog.joy = dog.nod = 0; g.petting = null; g.control = true; g.grace = 2.5; g.vel = 0; wait = 9; S.hold = Math.max(0, S.hold - 5); }
+    if (t > END) { p.reach = null; dog.drop = dog.bow = dog.joy = dog.nod = 0; g.petting = null; g.control = true; g.grace = 2.5; g.vel = 0; wait = 9; S.hold = S.rest = 0; }
   }
   return { walk: S, man, dog, show(on) { man.group.visible = dog.group.visible = on; ready = null; S.hold = 0; wait = 0; hi = 0; man.pose(null); dog.drop = dog.bow = dog.joy = dog.fall = 0; hearts.clear(); }, keep: () => [{ x: dog.group.position.x, y: 1, z: dog.group.position.z, r: 0.6, w: 4 }, { x: man.pos.x, y: 2.1, z: man.pos.z, r: 0.35, w: 2 }],
     pets: () => (ready ? [ready[0] && { label: 'Pet Roscoe', run: (g) => start(g, 0) }, ready[1] && { label: 'Pet Andreas', run: (g) => start(g, 1) }].filter(Boolean) : []),
     update(dt, g, pl) {
-      const D = dog.group.position, dm = Math.hypot(man.pos.x - pl.x, man.pos.z - pl.z), dd = Math.hypot(D.x - pl.x, D.z - pl.z), near = S.a === null ? 99 : Math.min(dm, dd), chat = !!g.petting || (g.control && near < 4.8 && S.hold < 15); S.hold = chat ? S.hold + (g.petting ? 0 : dt) : near > 9 ? 0 : S.hold; const v = 1.2; if (!chat) S.s += S.dir * v * dt;
+      const D = dog.group.position, dm = Math.hypot(man.pos.x - pl.x, man.pos.z - pl.z), dd = Math.hypot(D.x - pl.x, D.z - pl.z), near = S.a === null ? 99 : Math.min(dm, dd), chat = linger(S, dt, near, !!g.petting, g.control, 4.8, 15); const v = 1.2; if (!chat) S.s += S.dir * v * dt;
       const h = npcs.heading(R, S.s, S.side * 11.95, S.dir), q = npcs.heading(R, S.s + S.dir * 0.25, S.side * 10.45, S.dir); if (S.a === null) { S.a = S.b = h.a; } man.pos.set(h.x, 0, h.z); D.set(q.x, 0, q.z); // side by side
       const fm = chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a, fd = chat && !(g.petting?.who === 1) ? Math.atan2(pl.x - q.x, pl.z - q.z) : g.petting ? Math.atan2(h.x - q.x, h.z - q.z) : q.a; S.a += angDiff(S.a, fm) * Math.min(1, dt * 4); S.b += angDiff(S.b, fd) * Math.min(1, dt * 3.4); man.group.rotation.y = S.a; dog.group.rotation.y = S.b; const turn = Math.abs(angDiff(S.b, fd)) > 0.25;
       if (!g.petting) { if (chat && !hi) hi = 1.6; if (hi > 0) { hi -= dt; man.pose('wave'); if (hi <= 0) { hi = -1; man.pose(null); } } dog.joy = chat ? 0.3 : 0.1; } man.update(dt, chat ? 0 : v); dog.look = chat ? 0 : Math.sin(performance.now() / 1900) * 0.25; dog.update(dt, chat ? (turn ? 0.5 : 0) : v);
-      if (chat && g.control && !g.air && !g.ride && pl.y < 0.6) ready = [dd < 2.9, dm < 2.7]; else ready = null; if (ready && !ready[0] && !ready[1]) ready = null;
+      if (g.control && !g.petting && !g.air && !g.ride && pl.y < 0.6) ready = [dd < 2.9, dm < 2.7]; else ready = null; if (ready && !ready[0] && !ready[1]) ready = null;
       if (g.control && pl.y < 1.4) for (const [x, z, r] of [[D.x + Math.sin(S.b) * 0.35, D.z + Math.cos(S.b) * 0.35, 0.72], [D.x - Math.sin(S.b) * 0.3, D.z - Math.cos(S.b) * 0.3, 0.62], [h.x, h.z, 0.72]]) { const ex = pl.x - x, ez = pl.z - z, d = Math.hypot(ex, ez) || 1; if (d < r) { pl.x += ex / d * (r - d); pl.z += ez / d * (r - d); } }
       wait -= dt; if (g.control && near < 7 && wait < 0) { wait = 12; say(HI[i++ % HI.length], { wait: true }); } hearts.update(dt, g);
     } };

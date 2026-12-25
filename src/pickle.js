@@ -5,6 +5,7 @@ import { makePerson } from './people.js';
 import { makeFineCap } from './caps.js';
 import { bubble } from './ui.js';
 import { sfx } from './audio.js';
+import { linger } from './linger.js';
 
 const SAY = [['You want to play pickleball? Got a court reserved at noon but need a 4th!', 'He’s asked eleven people today. One of them was a dog.'], ['It’s basically tennis, but you win more!', 'It’s always noon. We always need a fourth.'], ['Rule number one: stay out of the kitchen!', 'Yes, he owns it all in orange. No, I didn’t help.']];
 
@@ -55,7 +56,7 @@ export function createPickle(npcs) {
   ryan.after = () => { const a = ryan.bone('armR'), f = ryan.bone('foreR'), tap = Math.max(0, 1 - hop * 9) * 0.1; if (up > 0.01) { a.rotation.set(lerp(a.rotation.x, -0.42 + tap, up), lerp(a.rotation.y, 0, up), lerp(a.rotation.z, -0.2, up)); f.rotation.set(lerp(f.rotation.x, -1.14 + tap, up), 0, lerp(f.rotation.z, 0.1, up)); } paddle.position.set(0, -0.285, 0.02); paddle.rotation.set(lerp(0.2, 0, up), lerp(1.25, 0, up), Math.PI); laugh.scale.y = 0.85 + Math.abs(Math.sin(t * 5)) * 0.2; };
   return { walk: S, ryan, angela, show(on) { for (const q of two) { q.p.group.visible = on; q.p.pose(null); q.a = undefined; } ball.visible = false; S.hold = wait = up = 0; next = null; }, keep: () => two.map((q) => ({ x: q.p.pos.x, y: 1.75, z: q.p.pos.z, r: 0.35, w: 2 })),
     update(dt, g, pl) {
-      t += dt; const near = S.a === null ? 99 : Math.min(...two.map((q) => Math.hypot(q.p.pos.x - pl.x, q.p.pos.z - pl.z))), chat = g.control && near < 4.6 && S.hold < 13, v = 1.2; S.hold = chat ? S.hold + dt : near > 9 ? 0 : S.hold; if (!chat) S.s += S.dir * v * dt; up = clamp(up + (chat ? dt * 3 : -dt * 3), 0, 1);
+      t += dt; const near = S.a === null ? 99 : Math.min(...two.map((q) => Math.hypot(q.p.pos.x - pl.x, q.p.pos.z - pl.z))), chat = linger(S, dt, near, false, g.control, 4.6, 13), v = 1.2; if (!chat) S.s += S.dir * v * dt; up = clamp(up + (chat ? dt * 3 : -dt * 3), 0, 1);
       for (const q of two) { const h = npcs.heading(R, S.s, S.side * q.d, S.dir); if (q.a === undefined) q.a = h.a; q.p.pos.set(h.x, 0, h.z); q.a += angDiff(q.a, chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a) * Math.min(1, dt * 4); q.p.group.rotation.y = q.a; q.p.pose(chat && q.p === angela && S.hold > 3 && S.hold < 4.6 ? 'waveL' : null); q.p.update(dt, chat ? 0 : v); if (g.control && pl.y < 1.2) { const ex = pl.x - h.x, ez = pl.z - h.z, d = Math.hypot(ex, ez) || 1; if (d < 0.68) { pl.x += ex / d * (0.68 - d); pl.z += ez / d * (0.68 - d); } } } S.a = 0;
       const was = hop; hop += dt; const T = 0.62; if (hop > T) { hop %= T; if (up > 0.9 && g.control) sfx.tock?.(ryan.pos); } ball.visible = up > 0.85; if (ball.visible) { ryan.group.updateMatrixWorld(true); paddle.localToWorld(V.set(0, 0.25, 0)); const k = hop / T; ball.position.set(V.x, V.y + 0.05 + 4 * k * (1 - k) * 0.42, V.z); ball.rotation.x += dt * 7; }
       wait -= dt; if (next && (next.t -= dt) < 0) { say(1, next.text, { wait: true }); next = null; wait = 8; } if (!g.control || next || wait > 0 || near > 7.5) return; const [a, b] = SAY[i++ % SAY.length]; say(0, a, { wait: near > 5, t: 4.4 }); next = { t: 3.6, text: b };

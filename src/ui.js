@@ -4,7 +4,7 @@ import { SHOP } from './config.js';
 import { fit } from './fit.js';
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export const el = { fade: $('#fade'), flash: $('#flash'), marker: $('#marker'), stamp: $('#stamp'), task: $('#task'), alert: $('#alert'), bubbles: $('#bubbles'), say: $('#say'), choices: $('#choices'), off: $('#offtask'), bars: $('#bars'), hint: $('#hint'), skip: $('#skip'), begin: $('#begin'), shop: $('#shop'), fresh: $('#fresh'), ask: $('#ask') };
+export const el = { fade: $('#fade'), flash: $('#flash'), marker: $('#marker'), stamp: $('#stamp'), task: $('#task'), alert: $('#alert'), bubbles: $('#bubbles'), say: $('#say'), choices: $('#choices'), bars: $('#bars'), hint: $('#hint'), skip: $('#skip'), begin: $('#begin'), shop: $('#shop'), fresh: $('#fresh'), ask: $('#ask') };
 
 let sayT = 0, alertAt = 0, said = [];
 export const ui = {
@@ -32,10 +32,10 @@ export const ui = {
   hint(t, ms = 5000) { el.hint.textContent = t; el.hint.classList.toggle('on', !!t); clearTimeout(this._h); this._h = setTimeout(() => el.hint.classList.remove('on'), ms); },
   // Quiet product card with the real shop link. Pass nothing to hide it
   keep: null, // what bubbles should stay off besides faces: () => [{ x, y, z, r, w }] in the world, w is how much it matters
-  shop(o) {
-    const s = el.shop; s.classList.toggle('on', !!o); if (!o) return; const cash = (n) => '$' + (n % 1 ? n.toFixed(2) : n), link = (page) => SHOP.url + (SHOP.code ? `/discount/${encodeURIComponent(SHOP.code)}?redirect=${encodeURIComponent(page)}` : page);
-    s.children[0].textContent = o.name; s.children[1].innerHTML = `<s>${cash(o.price)}</s> ${cash(o.price * (1 - SHOP.off / 100))}`; s.children[2].textContent = `Friends & family, ${SHOP.off}% off. ` + (SHOP.code ? `Code ${SHOP.code}` : 'Code coming soon');
-    s.children[3].textContent = SHOP.url.replace('https://', '') + ' ↗'; s.children[3].href = link(`/products/${o.handle}`); s.children[4].href = link(SHOP.all);
+  shop(o, S = SHOP) { // S: whose shop it is, from config.js
+    const s = el.shop; s.classList.toggle('on', !!o); if (!o) return; const cash = (n) => '$' + (n % 1 ? n.toFixed(2) : n.toLocaleString('en-US')), link = (page) => S.url + (S.code ? `/discount/${encodeURIComponent(S.code)}?redirect=${encodeURIComponent(page)}` : page);
+    s.children[0].textContent = o.name; s.children[1].innerHTML = S.off ? `<s>${cash(o.price)}</s> ${cash(o.price * (1 - S.off / 100))}` : cash(o.price); s.children[2].textContent = S.note || `Friends & family, ${S.off}% off. ` + (S.code ? `Code ${S.code}` : 'Code coming soon');
+    s.children[3].textContent = S.url.replace(/^https:\/\/(www\.)?/, '') + ' ↗'; s.children[3].href = link(`/products/${o.handle}`); s.children[4].href = link(S.all);
   },
   cancelChoice() { this._done?.(-1); },
   choose(list) {

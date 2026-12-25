@@ -221,7 +221,7 @@ export class Person {
       armL: [s * 0.75 * A, 0, 0.1], armR: [-s * 0.75 * A, 0, -0.1], foreL: [-0.18 - A * (0.25 + run * 1), 0, 0], foreR: [-0.18 - A * (0.25 + run * 1), 0, 0],
       legL: [-s * 0.72 * A, 0, 0], legR: [s * 0.72 * A, 0, 0], shinL: [Math.max(0, c) * 1.05 * A + 0.04, 0, 0], shinR: [Math.max(0, -c) * 1.05 * A + 0.04, 0, 0],
     };
-    if (this.carry && !P) { w.armR = [-s * 0.3 * A, 0, -0.2]; w.foreR = [-0.06, 0, 0.1]; } // bag in hand: arm hangs, barely swings
+    if (this.carry && !P) { w.armR = [-s * 0.3 * A, 0, -0.2]; w.foreR = [-0.06, 0, 0.1]; } if (this.carryL && !P) { w.armL = [s * 0.3 * A, 0, 0.2]; w.foreL = [-0.06, 0, -0.1]; } // bag in hand: arm hangs, barely swings
     const k = Math.min(1, dt * 14);
     for (const n in REST) { const b = this.bone(n), t = (P && P[n]) || w[n]; b.rotation.x = lerp(b.rotation.x, t[0], k); b.rotation.y = lerp(b.rotation.y, t[1], k); b.rotation.z = lerp(b.rotation.z, t[2], k); }
     const h = this.bone('hips'); h.position.y = lerp(h.position.y, this.hipY + (P && P.y ? P.y : -Math.abs(s) * 0.035 * A + Math.sin(this.t * 2) * 0.004), k);

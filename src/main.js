@@ -50,7 +50,7 @@ const g = {
   shot(dur, fn) { return new Promise((r) => { this.shotFn = { dur, fn, t: 0, r }; }); },
   async hold(promise, fn) { let done = false, v; promise.then((q) => { v = q; done = true; }); while (!done) await this.shot(0.25, (k, t, dt) => { fn(dt); return done; }); return v; },
   after(s, fn) { this.timers.push({ t: s, fn }); },
-  setObjective(o, via = []) { this.objective = o; const n = o && this.back?.via; this.via = n != null && n < via.length ? via.slice(via.length - n) : [...via]; if (o) this.back = null; /* picked up mid-walk: skip the corners already turned */ this.best = 1e9; this.off = 0; },
+  setObjective(o, via = []) { this.objective = o; const n = o && this.back?.via; this.via = n != null && n < via.length ? via.slice(via.length - n) : [...via]; if (o) this.back = null; /* picked up mid-walk: skip the corners already turned */ },
   reach(r) { return new Promise((res) => { this.reachR = { r, res }; }); },
   enter(room, x, z, yaw) { this.world = room; this.outside = false; clearBubbles(); room.scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.22; this.snap = true; },
   exit(x, z, yaw) { this.world = null; this.outside = true; clearBubbles(); scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.2; this.snap = true; },
@@ -86,7 +86,7 @@ const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { set
 ui.keep = () => { const p = g.player.group.getWorldPosition(new THREE.Vector3()), L = g.fp && g.control ? [] : [{ x: p.x, y: p.y + (g.petting ? 0.95 : 1.2), z: p.z, r: 0.42, w: g.control ? 1.2 : 2.5 }]; if (g.outside && !g.world) L.push(...g.npcs.keep(g)); return g.keep ? L.concat(g.keep) : L; };
 // Up to two things to do with whoever is standing there: E for the first, Q for the second
 let pets = []; const petBtns = [...document.querySelectorAll('#pets button')], doPet = (i) => { if (g.control) pets[i]?.run(g); }; petBtns.forEach((b, i) => { b.onclick = () => { b.blur(); doPet(i); }; }); addEventListener('keydown', (e) => { const i = ['KeyE', 'KeyQ'].indexOf(e.code); if (i >= 0 && !e.repeat) doPet(i); });
-const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.outside && !g.world && g.control ? g.npcs.pets() : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
+const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.outside && !g.world && g.control ? [...g.npcs.pets(), ...(g.offers?.() || [])].slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
 muteBtn.onclick = () => { toggleMute(!isMuted()); muteBtn.blur(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleMute(!isMuted()); }); toggleMute(isMuted());
 
 const againBtn = document.querySelector('#again'); againBtn.onclick = async () => { againBtn.blur(); if (await ui.ask()) g.trip.startOver(); };
@@ -147,19 +147,16 @@ function updateFlat(dt) {
 }
 
 function updateObjective(dt, now) {
-  const o = g.objective, show = !!o && (g.control || g.flat || g.sorry); const host = g.world?.scene || scene; if (glow.parent !== host) host.add(glow); if (arrow.parent !== host) host.add(arrow); glow.visible = !!o; arrow.visible = false; let pulse = 0;
+  const o = g.objective, show = !!o && (g.control || g.flat || g.sorry); const host = g.world?.scene || scene; if (glow.parent !== host) host.add(glow); if (arrow.parent !== host) host.add(arrow); glow.visible = !!o; arrow.visible = false;
   if (o) {
     glow.position.set(o.x, o.y || 0, o.z); glow.userData.m.uniforms.t.value = now; glow.userData.r.scale.setScalar(1 + Math.sin(now * 3) * 0.08);
     // Follow waypoints around buildings; skip any the player has already passed
-    const p = g.player.pos; const D = (a) => Math.hypot(a.x - p.x, a.z - p.z); while (g.via?.length) { const w = g.via[0], nx = g.via[1] || o; if (D(w) < (w.r || 5) || D(nx) < Math.hypot(nx.x - w.x, nx.z - w.z) * 0.8) { g.via.shift(); g.best = 1e9; } else break; }
+    const p = g.player.pos; const D = (a) => Math.hypot(a.x - p.x, a.z - p.z); while (g.via?.length) { const w = g.via[0], nx = g.via[1] || o; if (D(w) < (w.r || 5) || D(nx) < Math.hypot(nx.x - w.x, nx.z - w.z) * 0.8) g.via.shift(); else break; }
     const tg = g.via?.[0] || o, dx = tg.x - p.x, dz = tg.z - p.z, d = Math.hypot(dx, dz);
-    if (g.control) { g.best = Math.min(g.best, d); const away = d - g.best; g.off = clamp((away - (g.outside ? 7 : 3)) / 9, 0, 1); if (d < g.best + 1) g.off = 0; if (away > 5 && g.lastD !== undefined && d < g.lastD - 0.001) g.best += dt * 5; g.lastD = d; }
-    if (show && d > (g.outside ? 7 : 3.5) && !g.fp) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(a) * 1.25, p.y + 0.5 + Math.sin(now * 4) * 0.05, p.z + Math.cos(a) * 1.25); arrow.rotation.y = a; arrow.userData.m.opacity = lerp(0.55, 1, g.off); arrow.scale.setScalar(0.9 + g.off * 0.5); }
+    if (show && d > (g.outside ? 7 : 3.5) && !g.fp) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(a) * 1.25, p.y + 0.5 + Math.sin(now * 4) * 0.05, p.z + Math.cos(a) * 1.25); arrow.rotation.y = a; arrow.userData.m.opacity = 0.6; arrow.scale.setScalar(0.9); }
     if (show && g.fp && d > 6) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(g.camYaw) * 2.4, 0.75, p.z + Math.cos(g.camYaw) * 2.4); arrow.rotation.y = a; arrow.userData.m.opacity = 0.8; arrow.scale.setScalar(0.8); }
-    if (g.off > 0 && g.control) { pulse = g.off * (0.55 + 0.45 * Math.sin(now * 5)); if (Math.sin(now * 5) > 0.98 && now - (g.al || 0) > 1) { g.al = now; sfx.alarm(); } }
     if (g.control && !g.air && g.reachR && D(o) < g.reachR.r) { const r = g.reachR; g.reachR = null; r.res(); }
   }
-  el.off.style.opacity = pulse;
 }
 
 const pace = createPace(renderer, resize); g.pace = pace;

@@ -264,10 +264,10 @@
   190
  ],
  "Tino": [
-  "A huge, broad-chested Swiss man in his fifties with a very deep, low, resonant bass voice, speaking English with a thick Swiss German accent, sing-song and lilting. Goofy and giddy, chuckling, warm and thrilled about everything.",
+  "A goofy, giddy Swiss man with a high-pitched, squeaky, cracking male tenor voice, clearly a man, speaking English with a very thick, bouncy, sing-song Swiss German accent. Silly, giggling, thrilled about everything, his pitch jumping up at the end of every phrase.",
   "Yah, so, in Switzerland we are having the mountains, but here is the ocean, and with my foil I am flying, you know? It is super, super fun, yah!",
-  80,
-  190
+  165,
+  300
  ],
  "Janet": [
   "A warm, cheerful American woman in her late fifties with a slightly husky, relaxed California voice. Quick, dry sense of humor, smiling, affectionate.",
@@ -312,16 +312,16 @@
   280
  ],
  "Nicolie": [
-  "A grown Swiss woman in her mid twenties with a low, warm, slightly husky alto voice. Tall, relaxed, confident athlete speaking English with a light Swiss German accent, friendly and teasing, a smile in her voice.",
-  "Hello, nice to meet you. We practice every morning at the beach, it is so beautiful here. You should come, but bring sunscreen, yes?",
-  150,
-  270
+  "A cheerful, goofy young Swiss woman with a high-pitched, bright, bouncy voice, speaking English with a thick sing-song Swiss German accent. Playful, silly and warm, giggling between phrases.",
+  "Hello hello, yah, nice to meet you! We practice every morning at the beach, it is so beautiful here! You should come, but bring sunscreen, yah?",
+  270,
+  460
  ],
  "Nicholas": [
-  "A laid-back American guy in his early twenties with a low, flat, unimpressed voice. Completely deadpan, slow California drawl, never excited.",
+  "Male, extremely deep bass voice, very low pitch, chesty, resonant and gravelly. Slow, flat, monotone, bored, deadpan American accent. Pitch stays at the very bottom of the range.",
   "Yeah, I mean, it's fine. We were gonna go to the beach, but then we just kind of stood here instead. It was better.",
-  80,
-  180
+  50,
+  95
  ],
  "Blake": [
   "A cool young American man in his early twenties with a low, smooth, slightly breathy voice. Very confident, slow, understated, taking himself completely seriously.",

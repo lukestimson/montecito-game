@@ -6,7 +6,7 @@ def num(n):  # the listener writes 12 for twelve and $340 for three hundred and 
     n = int(n); f = lambda k: ONE[k] if k < 20 else TEN[k // 10] + (' ' + ONE[k % 10] if k % 10 else '')
     return f(n) if n < 100 else f(n // 100) + ' hundred' + (' ' + f(n % 100) if n % 100 else '') if n < 1000 or (n < 2000 and n % 100 != 41) else f(n // 100) + ' ' + f(n % 100) if n < 10000 and n % 1000 else f(n // 1000) + ' thousand'
 def words(t):
-    t = t.lower().replace(',', '').replace('%', ' percent').replace('8:40', '8 40'); t = re.sub(r'\$(\d+)', r'\1 dollars', t); t = re.sub(r'\d{1,5}', lambda m: ' ' + num(m[0]) + ' ', t); t = re.sub(r"[^a-z ]", '', t.replace('-', ' ').replace('.', ' ')); t = re.sub(r'\bt(a|o|au|aw|ah)n ?t ?(o|oh|oe|ow)\b', 'tanto', t); same = {'waitlist': 'wait list', 'tonto': 'tanto', 'maam': 'mam', 'mpesa': 'em pesa', 'thats': 'that s', 'okay': 'ok', 'oldtimer': 'old timer', 'grey': 'gray', 'mum': 'mom'}
+    t = t.lower().replace(',', '').replace('%', ' percent').replace('8:40', '8 40'); t = re.sub(r'\$(\d+)', r'\1 dollars', t); t = re.sub(r'\d{1,5}', lambda m: ' ' + num(m[0]) + ' ', t); t = re.sub(r"[^a-z ]", '', t.replace('-', ' ').replace('.', ' ')); t = re.sub(r'\bt(a|o|au|aw|ah)n ?t ?(o|oh|oe|ow)\b', 'tanto', t); same = {'uvs': 'you vees', 'uv': 'you vees', 'youvees': 'you vees', 'waitlist': 'wait list', 'tonto': 'tanto', 'maam': 'mam', 'mpesa': 'em pesa', 'thats': 'that s', 'okay': 'ok', 'oldtimer': 'old timer', 'grey': 'gray', 'mum': 'mom'}
     return [q for w in t.split() if w not in ('and', 'a') for q in same.get(w, w).split()]
 def wer(a, b):
     a, b = words(a), words(b); d = np.arange(len(b) + 1)

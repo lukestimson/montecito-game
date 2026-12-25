@@ -4,6 +4,7 @@ import { box, cyl, ico, blob, loft, xf, mesh, lerp, angDiff, rr, MAT, MAT_SHINY,
 import { makePerson } from './people.js';
 import { makeFineCap } from './caps.js';
 import { bubble } from './ui.js';
+import { linger } from './linger.js';
 import homer from './img/homer.png';
 
 const logo = new THREE.TextureLoader().load(homer); logo.colorSpace = THREE.SRGBColorSpace; logo.anisotropy = 8;
@@ -56,7 +57,7 @@ export function createCouple(npcs) {
   const two = [{ p: brad, d: 11.9, who: 'Brad', y: 2.4 }, { p: janet, d: 10.6, who: 'Janet', y: 2.2 }], say = (k, text, o) => bubble(two[k].p.group, text, { who: two[k].who, y: two[k].y, t: 4, ...o });
   return { walk: S, janet, brad, show(on) { for (const q of two) { q.p.group.visible = on; q.p.pose(null); } S.hold = wait = 0; next = null; }, keep: () => two.map((q) => ({ x: q.p.pos.x, y: 1.75, z: q.p.pos.z, r: 0.35, w: 2 })),
     update(dt, g, pl) {
-      t += dt; const near = S.a === null ? 99 : Math.min(...two.map((q) => Math.hypot(q.p.pos.x - pl.x, q.p.pos.z - pl.z))), chat = g.control && near < 4.6 && S.hold < 13; S.hold = chat ? S.hold + dt : near > 9 ? 0 : S.hold; if (!chat) S.s += S.dir * 1.15 * dt;
+      t += dt; const near = S.a === null ? 99 : Math.min(...two.map((q) => Math.hypot(q.p.pos.x - pl.x, q.p.pos.z - pl.z))), chat = linger(S, dt, near, false, g.control, 4.6, 13); if (!chat) S.s += S.dir * 1.15 * dt;
       for (const q of two) { const h = npcs.heading(R, S.s, S.side * q.d, S.dir); if (S.a === null || q.a === undefined) q.a = h.a; q.p.pos.set(h.x, 0, h.z); q.a += angDiff(q.a, chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a) * Math.min(1, dt * 4); q.p.group.rotation.y = q.a; q.p.pose(chat && S.hold < 1.7 ? (q.p === brad ? 'wave' : null) : null); q.p.update(dt, chat ? 0 : 1.15); if (q.p === brad) { const m = brad.poseName ? null : 1; brad.bone('armL').rotation.z = 0.78; if (m) brad.bone('armR').rotation.z = -0.34; brad.bone('armL').rotation.x *= 0.25; brad.bone('foreL').rotation.z = -0.55; } if (g.control && pl.y < 1.2) { const ex = pl.x - h.x, ez = pl.z - h.z, d = Math.hypot(ex, ez) || 1, r = q.p === brad ? 0.82 : 0.62; if (d < r) { pl.x += ex / d * (r - d); pl.z += ez / d * (r - d); } } } S.a = 0;
       ring.rotation.x = Math.sin(brad.ph) * 0.06 * brad.amp; wait -= dt; if (next && (next.t -= dt) < 0) { say(1, next.text, { wait: true }); next = null; wait = 8; } if (!g.control || next || wait > 0 || near > 7.5) return; const [a, b] = SAY[i++ % SAY.length]; say(0, a, { wait: near > 5 }); next = { t: 3, text: b };
     } };

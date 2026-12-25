@@ -4,6 +4,7 @@ import { box, cyl, ico, loft, xf, paint, mesh, lerp, clamp, angDiff, rr, MAT, MA
 import { makePerson } from './people.js';
 import { bubble, ui } from './ui.js';
 import { sfx } from './audio.js';
+import { linger } from './linger.js';
 
 // Built from his photo, in the same cut-paper facets as everyone else: cream coat, long wavy apricot ears,
 // apricot round big dark eyes, short muzzle, tongue out. The curls are suggested by uneven facets and a few pointed tufts.
@@ -111,15 +112,15 @@ export function createCopper(npcs) {
   const S = { s: 0, dir: -1, side: 1, x: 0, z: 0, a: null, hold: 0, wait: 0, i: 0, n: 0 }, UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), Z = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), D = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), one = new THREE.Vector3();
   const W = { dog, mom, ready: false, walk: S, show(on) { mom.group.visible = dog.group.visible = lead.visible = on; W.ready = false; S.hold = S.wait = 0; for (const q of hearts) q.m.visible = false; }, get pos() { return dog.group.position; }, pets: () => (W.ready ? [{ label: 'Pet Copper', run: startPet }] : []), keep: (g) => [{ x: dog.group.position.x, y: 0.4, z: dog.group.position.z, r: 0.45, w: g.petting ? 5 : 3 }],
     love() { const h = hearts.find((q) => q.t > 1.5); if (!h) return; h.t = 0; h.x = dog.group.position.x + (Math.random() - 0.5) * 0.45; h.z = dog.group.position.z + (Math.random() - 0.5) * 0.45; h.m.visible = true; },
-    thanks() { bubble(mom.group, LIKES[S.n++ % LIKES.length], { who: 'Brenda', y: 1.95, t: 4.2 }); S.wait = 9; S.hold = 0; },
+    thanks() { bubble(mom.group, LIKES[S.n++ % LIKES.length], { who: 'Brenda', y: 1.95, t: 4.2 }); S.wait = 9; S.hold = S.rest = 0; },
     update(dt, g, pl) {
       const pet = g.petting;
-      const k = dog.group.position, near = Math.min(Math.hypot(k.x - pl.x, k.z - pl.z), Math.hypot(mom.pos.x - pl.x, mom.pos.z - pl.z)), chat = pet || (g.control && near < 4.6 && S.hold < 14); S.hold = chat ? S.hold + (pet ? 0 : dt) : near > 8 ? 0 : S.hold;
+      const k = dog.group.position, near = Math.min(Math.hypot(k.x - pl.x, k.z - pl.z), Math.hypot(mom.pos.x - pl.x, mom.pos.z - pl.z)), chat = linger(S, dt, near, !!pet, g.control);
       if (!chat) S.s += S.dir * 1.1 * dt; const h = npcs.heading(R, S.s, S.side * 10.5, S.dir); if (S.a === null) { S.a = h.a; k.set(h.x, 0, h.z); S.x = h.x; S.z = h.z; } mom.pos.set(h.x, 0, h.z); const at = chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a; S.a += angDiff(S.a, at) * Math.min(1, dt * 4); mom.group.rotation.y = S.a; mom.pose('hold'); mom.update(dt, chat ? 0 : 1.15);
       // Copper trots ahead on the leash, and comes over to say hello
       let tx, tz; if (pet) { tx = k.x; tz = k.z; } else if (chat) { const dx = pl.x - h.x, dz = pl.z - h.z, l = Math.hypot(dx, dz) || 1, r = clamp(l - 0.95, 0.75, 1.55); tx = h.x + dx / l * r; tz = h.z + dz / l * r; } else { S.t = (S.t || 0) + dt; const f = 0.95 + Math.sin(S.t * 0.7) * 0.3, o = Math.sin(S.t * 0.43) * 0.5 + 0.25; tx = h.x + Math.sin(h.a) * f + Math.cos(h.a) * o; tz = h.z + Math.cos(h.a) * f - Math.sin(h.a) * o; }
       const dx = tx - k.x, dz = tz - k.z, l = Math.hypot(dx, dz), go = Math.min(l, dt * (chat ? 2.6 : 1.1 + l * 1.6)), still = l < 0.06; if (!still) { k.x += dx / l * go; k.z += dz / l * go; } const sp = still ? 0 : go / Math.max(dt, 1e-3), fa = pet ? pet.a + angDiff(pet.a, Math.atan2(pl.x - k.x, pl.z - k.z)) * 0.3 : still || (chat && l < 0.3) ? Math.atan2(pl.x - k.x, pl.z - k.z) : Math.atan2(dx, dz); if (chat || !still) dog.group.rotation.y += angDiff(dog.group.rotation.y, fa) * Math.min(1, dt * 7);
-      dog.sit = chat && l < 0.15 && !dog.belly ? 1 : 0; dog.joy = pet ? 1 : chat ? 0.35 : 0; dog.update(dt, chat && sp < 0.1 ? 0 : sp); W.ready = !!(g.control && chat && !g.air && !g.ride && pl.y < 0.6 && Math.hypot(k.x - pl.x, k.z - pl.z) < 2.3);
+      dog.sit = chat && l < 0.15 && !dog.belly ? 1 : 0; dog.joy = pet ? 1 : chat ? 0.35 : 0; dog.update(dt, chat && sp < 0.1 ? 0 : sp); W.ready = !!(g.control && !pet && !g.air && !g.ride && pl.y < 0.6 && Math.hypot(k.x - pl.x, k.z - pl.z) < 2.3);
       // He never gets squashed. He's Copper. You just bump off.
       if (g.control && pl.y < 1) for (const [x, z, r] of [[k.x, k.z, 0.62], [h.x, h.z, 0.72]]) { const ex = pl.x - x, ez = pl.z - z, d = Math.hypot(ex, ez) || 1; if (d < r) { pl.x += ex / d * (r - d); pl.z += ez / d * (r - d); } }
       S.wait -= dt; if (g.control && near < 6.5 && S.wait < 0) { S.wait = 11; bubble(mom.group, HELLO[S.i++ % HELLO.length], { who: 'Brenda', y: 1.95, t: 4.6, wait: true }); if (S.i === 1) sfx.bark(h); }

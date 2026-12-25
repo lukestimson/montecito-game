@@ -5,6 +5,7 @@ import { dye, ruffle, along, down, tuft, makeHearts } from './copper.js';
 import { makeFineCap } from './caps.js';
 import { bubble, ui } from './ui.js';
 import { sfx } from './audio.js';
+import { linger } from './linger.js';
 
 const FUR = ['#b27a43', '#d9a767', '#80522b'].map((c) => new THREE.Color(c)), coat = (g, tint, vary = 0.09) => dye(g, typeof tint === 'function' ? tint : () => tint, vary, FUR), ring = (n) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5) / n * Math.PI * 2; return [Math.sin(a), Math.cos(a)]; }), R16 = ring(16), R10 = ring(10);
 // Fill in between a few key rings so there are enough facets for tight curls
@@ -38,12 +39,12 @@ export function createDoodle(npcs) {
     if (step(0.3)) p.pose('pat'); if (step(0.6)) dog.joy = 1; if (step(0.8)) bubble(p.group, 'Nice hat. Where’s your human?', { who: g.first, y: 1.95, t: 2.6 }); if (step(3.3)) sfx.bark(G); if (step(4.0)) { p.pose(null); p.reach = null; dog.joy = 0.2; ui.alert(['HE IS HIS OWN HUMAN', 'GOOD BOY. GREAT HAT.'][f.i % 2]); }
     if (t > 0.55 && t < 4) { dog.head.localToWorld(H.set(0.15, 0.02, 0.09)); const q = Math.sin(t * 11) * 0.045; H.y += q; f.at = f.at ? f.at.lerp(H, Math.min(1, dt * 12)) : p.palm('R').clone(); p.reach = { R: f.at }; dog.nod = Math.sin(t * 11) * 0.03; if ((f.h -= dt) < 0) { f.h = 0.32; hearts.pop(G.x, 1.45, G.z); } } else dog.nod = 0;
     const end = t > 4.6, T = g.camTarget(), mx = (p.pos.x + G.x) / 2, mz = (p.pos.z + G.z) / 2, a = Math.atan2(dx, dz) + f.side * 1.2, pos = end ? T.pos : new THREE.Vector3(mx + Math.sin(a) * 3.3, 1.45, mz + Math.cos(a) * 3.3), look = end ? T.look : new THREE.Vector3(mx, 0.98, mz), k = 1 - Math.exp(-dt * (end ? 8 : 5)), cam = g.camera; cam.position.lerp(pos, k); cam.fov = lerp(cam.fov, g.fov, k); g.lookAtV = (g.lookAtV || look.clone()).lerp(look, k); cam.lookAt(g.lookAtV);
-    if (t > 5.2) { p.reach = null; dog.joy = dog.nod = 0; g.petting = null; g.control = true; g.grace = 2.5; g.vel = 0; S.hold = 11; }
+    if (t > 5.2) { p.reach = null; dog.joy = dog.nod = 0; g.petting = null; g.control = true; g.grace = 2.5; g.vel = 0; S.hold = S.rest = 0; }
   }
   return { walk: S, dog, show(on) { dog.group.visible = on; ready = met = false; S.hold = wait = 0; dog.sit = dog.joy = dog.tilt = dog.nod = 0; hearts.clear(); }, keep: () => [{ x: G.x, y: 0.95, z: G.z, r: 0.5, w: 3.5 }], pets: () => (ready ? [{ label: 'Pet the dog', run: start }] : []),
     update(dt, g, pl) {
-      const near = S.a === null ? 99 : Math.hypot(G.x - pl.x, G.z - pl.z), chat = !!g.petting || (g.control && near < 4.8 && S.hold < 13); S.hold = chat ? S.hold + (g.petting ? 0 : dt) : near > 9 ? 0 : S.hold; const v = 1.3; if (!chat) S.s += S.dir * v * dt; const h = npcs.heading(R, S.s, S.side * (11.1 + Math.sin(S.s * 0.16) * 0.5), S.dir); if (S.a === null) S.a = h.a; G.set(h.x, 0, h.z); S.a += angDiff(S.a, chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a) * Math.min(1, dt * 3.4); dog.group.rotation.y = S.a;
-      dog.sit = chat ? 1 : 0; dog.tilt = lerp(dog.tilt, chat && !g.petting ? 1 : 0, Math.min(1, dt * 4)); if (!g.petting) dog.joy = chat ? 0.35 : 0.1; dog.look = chat ? 0 : Math.sin(performance.now() / 1700) * 0.3; dog.update(dt, chat ? 0 : v); ready = !!(chat && g.control && !g.petting && !g.air && !g.ride && pl.y < 0.6 && near < 2.9);
+      const near = S.a === null ? 99 : Math.hypot(G.x - pl.x, G.z - pl.z), chat = linger(S, dt, near, !!g.petting, g.control, 4.8, 13); const v = 1.3; if (!chat) S.s += S.dir * v * dt; const h = npcs.heading(R, S.s, S.side * (11.1 + Math.sin(S.s * 0.16) * 0.5), S.dir); if (S.a === null) S.a = h.a; G.set(h.x, 0, h.z); S.a += angDiff(S.a, chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a) * Math.min(1, dt * 3.4); dog.group.rotation.y = S.a;
+      dog.sit = chat ? 1 : 0; dog.tilt = lerp(dog.tilt, chat && !g.petting ? 1 : 0, Math.min(1, dt * 4)); if (!g.petting) dog.joy = chat ? 0.35 : 0.1; dog.look = chat ? 0 : Math.sin(performance.now() / 1700) * 0.3; dog.update(dt, chat ? 0 : v); ready = !!(g.control && !g.petting && !g.air && !g.ride && pl.y < 0.6 && near < 2.9);
       if (g.control && near < 9 && !met) { met = true; ui.alert('WHOSE DOG IS THIS?'); sfx.bark(G); } if (g.control && pl.y < 1.2) for (const q of [0.35, -0.3]) { const x = G.x + Math.sin(S.a) * q, z = G.z + Math.cos(S.a) * q, ex = pl.x - x, ez = pl.z - z, d = Math.hypot(ex, ez) || 1; if (d < 0.66) { pl.x += ex / d * (0.66 - d); pl.z += ez / d * (0.66 - d); } } hearts.update(dt, g);
     } };
 }
