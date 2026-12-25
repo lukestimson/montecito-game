@@ -33,9 +33,9 @@ export const ui = {
   // Quiet product card with the real shop link. Pass nothing to hide it
   keep: null, // what bubbles should stay off besides faces: () => [{ x, y, z, r, w }] in the world, w is how much it matters
   shop(o) {
-    const s = el.shop; s.classList.toggle('on', !!o); if (!o) return; const cash = (n) => '$' + (n % 1 ? n.toFixed(2) : n), page = `/products/${o.handle}`;
+    const s = el.shop; s.classList.toggle('on', !!o); if (!o) return; const cash = (n) => '$' + (n % 1 ? n.toFixed(2) : n), link = (page) => SHOP.url + (SHOP.code ? `/discount/${encodeURIComponent(SHOP.code)}?redirect=${encodeURIComponent(page)}` : page);
     s.children[0].textContent = o.name; s.children[1].innerHTML = `<s>${cash(o.price)}</s> ${cash(o.price * (1 - SHOP.off / 100))}`; s.children[2].textContent = `Friends & family, ${SHOP.off}% off. ` + (SHOP.code ? `Code ${SHOP.code}` : 'Code coming soon');
-    s.children[3].textContent = SHOP.url.replace('https://', '') + ' ↗'; s.children[3].href = SHOP.url + (SHOP.code ? `/discount/${encodeURIComponent(SHOP.code)}?redirect=${encodeURIComponent(page)}` : page);
+    s.children[3].textContent = SHOP.url.replace('https://', '') + ' ↗'; s.children[3].href = link(`/products/${o.handle}`); s.children[4].href = link(SHOP.all);
   },
   cancelChoice() { this._done?.(-1); },
   choose(list) {

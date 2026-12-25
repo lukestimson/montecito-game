@@ -7,7 +7,8 @@ export const CONFIG = {
 export const SHOP = {
   url: 'https://bajamontecito.co',
   off: 20, // percent off, friends and family
-  code: '', // your Shopify discount code. Fill it in and the game shows it, and every link applies it at checkout
+  code: 'VAULT20', // your Shopify discount code. The game shows it, and every link applies it at checkout. Ends January 31, 2027: set it to '' when it does
+  all: '/collections/all', // where "Shop all" goes
   caps: [
     { kind: 'wool', short: 'Wool Montecito', name: 'The Wool Montecito Cap', price: 88, handle: 'montecito-wool-cap', line: 'Wool. For those brutal sixty-degree winters.' },
     { kind: 'cowboy', short: 'Surfing Cowboy', name: 'The Dual Tone Surfing Cowboy Cap', price: 68, handle: 'the-dual-tone-surfing-cowboy-cap', line: 'A cowboy with a surfboard. So, everyone’s dad here.' },

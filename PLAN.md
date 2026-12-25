@@ -28,7 +28,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Honor Market | Doors always open, before and after the task | You |
 | TV | Screen-mirrored phones get a smaller interface that keeps clear of faces | You |
 | Vault pop-up | The Vault is a pop-up shop modeled on the real stand, selling the three real caps at real prices | You |
-| Shop link | Small product card with the real link and 20% off. The code goes in `SHOP.code` in `src/config.js`; until then the card says "Code coming soon" and links to the full-price page | You |
+| Shop link | Small product card with the real link, a Shop all link and 20% off. Both links apply the code in `SHOP.code` in `src/config.js` (VAULT20, once per customer, ends January 31, 2027). With no code set, the card says "Code coming soon" and the links go to full-price pages | You |
 | Hosting | Public GitHub repo `montecito-game`, played from a GitHub Pages link | You |
 
 ## Tech
