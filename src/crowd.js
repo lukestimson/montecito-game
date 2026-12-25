@@ -23,6 +23,7 @@ export function createCrowd(npcs) {
       else if (e.kind === 'car') { if (e.near) thing(e, e.s, 11.2, e.side, 1.35, 2.9, e.dir * 5, 17, e.at); }
       else if (e.cameo && e.cameo !== 'gene') { const q = road.project(e.root.position.x, e.root.position.z); if (Math.abs(q.d) < 15) thing(e, q.s, Math.abs(q.d), Math.sign(q.d), e.cameo === 'rob' ? 1.35 : e.cameo === 'ellen' ? 0.75 : 0.4, 0.7, 0, 6); }
     }
+    const T = npcs.tbone; if (T?.on && T.mode && Math.abs(T.d) > 7) thing(T, T.s, Math.abs(T.d), Math.sign(T.d), 0.45, 1.1, 0, 5); // pulled over to say hello
     for (const w of npcs.walkers) if (w.o) thing(w, w.s, w.o, w.side, ME, ME, w.dir * (w.v ?? w.sp), 4);
   }
   // Pick a place to walk that's clear ahead, close to where they already are, passing on the right when it's a toss-up

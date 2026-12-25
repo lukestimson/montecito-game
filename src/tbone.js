@@ -6,6 +6,8 @@ import { curls } from './roscoe.js';
 import { MEDIAN, laneD } from './signs.js';
 import { bubble } from './ui.js';
 import { sfx } from './audio.js';
+import { collide } from './street.js';
+import { speaking, spokenTime } from './voices.js';
 
 export function makeScooter() {
   const g = new THREE.Group(), blk = '#17181b', dk = '#24262a', red = '#d2202a', l = [], s2 = [], glow = [], wheels = [];
@@ -38,23 +40,53 @@ export function makeTbone() {
   for (const [n, s] of [['legL', 1], ['legR', -1]]) p.bone(n).add(mesh([xf(box(0.01, 0.34, 0.026, satin), s * 0.083, -0.18, 0, 0, 0, s * -0.05)])); return p;
 }
 
-const SAY = ['T-bone, coming through!', 'On your left! Now your right! Left again!', 'They said black tie. I heard blue tie.', 'This thing does fifty! I’ve done fifty-two!'], SLOTS = [-5.1, 0, 5.1];
+const SAY = ['T-bone, coming through!', 'On your left! Now your right! Left again!', 'They said black tie. I heard blue tie.', 'This thing does fifty! I’ve done fifty-two!'], HELLO = 'Just came all the way down from San Francisco!', SLOTS = [-5.1, 0, 5.1], sm = (k) => k * k * (3 - 2 * k);
+
+// The first time by he pulls over to say hello: RIDE up, swing IN to the curb beside you, STAY for a wave and a word, swing OUT again. After that he only shouts
+const RIDE = 0, IN = 1, STAY = 2, OUT = 3;
 
 export function createTbone(npcs) {
-  const { scene, st } = npcs, R = st.road, group = new THREE.Group(), lean = new THREE.Group(), sc = makeScooter(), man = makeTbone(), pool = underglow('#ff1a0e'), beam = underglow('#8a7a55'), L = new THREE.Vector3(), Rr = new THREE.Vector3(); beam.position.set(0, 0.07, 2.2); beam.scale.set(0.8, 1, 1.15); pool.position.y = 0.075;
-  man.group.position.set(0, 0.315, -0.13); man.pose('scoot', true); man.reach = { L, R: Rr }; lean.add(sc.group, man.group); group.add(lean, pool, beam); group.visible = false; scene.add(group);
-  let wait = rr(28, 42), s = 0, dir = 1, d = 0, vd = 0, slot = 1, hold = 0, v = 9, n = 0, runs = 0, said = false, passed = false, a = 0; const on = () => group.visible, off = () => { group.visible = false; wait = rr(75, 115); };
+  const { scene, st } = npcs, R = st.road, group = new THREE.Group(), lean = new THREE.Group(), sc = makeScooter(), man = makeTbone(), pool = underglow('#ff1a0e'), beam = underglow('#8a7a55'), L = new THREE.Vector3(), Rr = new THREE.Vector3(), BARS = { L, R: Rr }; beam.position.set(0, 0.07, 2.2); beam.scale.set(0.8, 1, 1.15); pool.position.y = 0.075;
+  man.group.position.set(0, 0.315, -0.13); man.pose('scoot', true); man.reach = BARS; lean.add(sc.group, man.group); group.add(lean, pool, beam); group.visible = false; scene.add(group);
+  let wait = rr(14, 20), s = 0, dir = 1, d = 0, vd = 0, slot = 1, hold = 0, v = 9, n = 0, runs = 0, said = false, passed = false, a = 0, m = RIDE, stop = null, t0 = 0, talk = -1, hi = false, slope = 0, foot = 0, lastPs = 0, pv = 0, T = null, look = 0, held = 0, tries = 0, idle = 0; const met = () => !!npcs.seen.tbone, on = () => group.visible, off = () => { group.visible = false; m = RIDE; wait = met() ? rr(75, 115) : 9; };
   // Would crossing that lane right now put him through a car?
-  const clear = (side) => { for (const t of npcs.traffic) { if (!t.car.group.visible || (t.dir > 0 ? -1 : 1) !== side) continue; const k = (t.s - s) * dir, rel = v - t.v * (t.dir === dir ? 1 : -1); for (let u = 0.05; u < 1.15; u += 0.15) if (Math.abs(k - rel * u) < 2 + t.car.half) return false; } return true; };
-  return { group, man, get on() { return on(); }, get s() { return s; }, send(ps, way) { dir = way; s = ps - dir * 95; d = 0; vd = 0; slot = 1; hold = 0.6; v = 9; said = passed = false; runs++; group.visible = true; }, hide: off,
-    hit(pl) { if (!on()) return false; const [x, z] = npcs.local(group, pl); return Math.abs(x) < 0.52 && Math.abs(z) < 0.95 && pl.y < 1.5; },
+  const clear = (side, sp = v, until = 1.15) => { for (const t of npcs.traffic) { if (!t.car.group.visible || (t.dir > 0 ? -1 : 1) !== side) continue; const k = (t.s - s) * dir, rel = sp - t.v * (t.dir === dir ? 1 : -1); for (let u = 0.05; u < until; u += 0.15) if (Math.abs(k - rel * u) < 2.6 + t.car.half) return false; } return true; };
+  // Is that bit of road empty of parked cars, lamps and trees? And a whole swing from one side to another?
+  const q = { x: 0, y: 0, z: 0 }, open = (at, o) => { const p = R.at(at, o); q.x = p.x; q.y = 0; q.z = p.z; collide(q, 0.42); return Math.hypot(q.x - p.x, q.z - p.z) < 0.02; }, swing = (at, o0, o1, len) => { for (let i = 0; i <= 14; i++) if (!open(at + dir * len * i / 14, o0 + (o1 - o0) * sm(i / 14))) return false; return true; }, ahead = (o, far) => { for (let k = 0; k <= far; k += 1) if (!open(s + dir * k, o)) return false; return true; };
+  // The nearest gap along your curb that he can ride into and back out of. Where it's parked solid, he just stops in the lane and the cars can wait
+  const gap = (ps, pd) => {
+    const side = pd < 0 ? -1 : 1, B = npcs.block; let best = null, low = 99;
+    for (let i = 0; i < 41 && i * 0.25 < low; i++) for (const o1 of [9.3, 9, 3.3]) { const o = (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 0.5, at = ps - dir * (Math.abs(Math.abs(pd) - o1) < 1.5 ? 2.7 : 1.3) + o; if (Math.abs(o) >= low || (B && at > B.a - 24 && at < B.b + 24) || at < 70 || at > R.length - 40) continue;
+      const L = o1 < 4 ? [7, 5] : [14, 11.5, 9.5, 8, 7], off = (x) => Math.abs(x - MEDIAN.s) > 9, len = L.find((l) => (at - s) * dir > l + 0.4 && off(at - dir * l) && swing(at - dir * l, 0, side * o1, l)), out = len && L.find((l) => ((e) => e < -18 || e > 9)((at + dir * l - MEDIAN.s) * dir) && swing(at, side * o1, 0, l)); if (!out) continue; const c = Math.abs(o) + (o1 < 4 ? 6 : (14 - len) * 0.25 + (14 - out) * 0.1); if (c < low) { low = c; best = { s: at, d: side * o1, len, out }; } }
+    return best;
+  };
+  const wave = (left) => { hi = true; foot = left ? 1 : -1; man.pose(left ? 'scoothiL' : 'scoothiR'); man.reach = left ? { R: Rr } : { L }; }, drive = () => { hi = false; man.pose('scoot'); man.reach = BARS; };
+  return { group, man, get on() { return on(); }, get s() { return s; }, get d() { return d; }, get mode() { return m; }, get stop() { return stop; }, send(ps, way) { dir = way; s = ps - dir * 95; d = 0; vd = slope = 0; slot = 1; hold = 0.6; v = 9; m = RIDE; stop = T = null; look = held = tries = idle = 0; said = passed = false; runs++; drive(); group.visible = true; }, hide: off,
+    hit(pl) { if (!on() || m) return false; const [x, z] = npcs.local(group, pl); return Math.abs(x) < 0.52 && Math.abs(z) < 0.95 && pl.y < 1.5; },
     update(dt, g, pl, pr) {
-      const ps = pr.s, B = npcs.block; if (!on()) { if (!g.control || Math.abs(pr.d) > 22 || runs >= (g.roaming ? 4 : 2) || (wait -= dt) > 0) return; const way = Math.random() < 0.6 ? -g.travelDir() : g.travelDir(), a0 = ps - way * 95, b0 = ps + way * 110; if (a0 < 14 || a0 > R.length - 14 || (B && Math.min(a0, b0) < B.b + 12 && Math.max(a0, b0) > B.a - 12)) { wait = 6; return; } this.send(ps, way); }
-      const near = Math.hypot(group.position.x - pl.x, group.position.z - pl.z), k = (s - ps) * dir; if (k > 112 || s < 8 || s > R.length - 8 || (B && Math.abs(s - (B.a + B.b) / 2) < (B.b - B.a) / 2 + 9)) return off();
-      v = lerp(v, near < 20 ? 7.4 : 10, Math.min(1, dt * 1.6)); s += dir * v * dt; hold -= dt; const sign = Math.abs(s + dir * 9 - MEDIAN.s) < 15; // that wooden sign in the divider doesn't move
-      if (hold < 0 || (sign && slot === 1)) { const opts = (slot === 1 ? [0, 2] : sign ? [slot] : [1]).filter((i) => i !== slot && clear(i === 1 ? Math.sign(SLOTS[slot]) : Math.sign(SLOTS[i]))); if (opts.length) { slot = opts[Math.floor(Math.random() * opts.length)]; hold = slot === 1 ? rr(0.35, 0.9) : rr(0.7, 1.3); } else hold = 0.12; }
-      const want = SLOTS[slot], ad = clamp((want - d) * 11 - vd * 5.4, -15, 15); vd += ad * dt; d += vd * dt; const h = npcs.heading(R, s, d, dir); a = h.a + Math.atan2(vd * -dir, v) * -1; group.position.set(h.x, 0, h.z); group.rotation.y = a; const roll = clamp(-ad * dir * -0.034, -0.42, 0.42); lean.rotation.z = lerp(lean.rotation.z, roll, Math.min(1, dt * 9)); for (const w of sc.wheels) w.rotation.x += v * dt / 0.19; const t = performance.now() / 1000; lean.position.y = Math.sin(t * 23) * 0.004; pool.material.uniforms.a.value = 1.05 + Math.sin(t * 3) * 0.12;
-      if (near < 75) { group.updateMatrixWorld(true); sc.bar(1, L); sc.bar(-1, Rr); man.update(dt, 0); const y = near < 26 && k < 3 ? clamp(angDiff(a, Math.atan2(pl.x - h.x, pl.z - h.z)), -1, 1) : 0; man.look = lerp(man.look || 0, y, Math.min(1, dt * 5)); man.bone('head').rotation.y = man.look; }
-      if (!said && g.control && near < 27 && k < 0) { said = true; bubble(group, SAY[n++ % SAY.length], { who: 'T-bone', y: 2.45, t: 3.6 }); sfx.honk(group.position); } if (!passed && k > 0) { passed = true; if (near < 14) sfx.whoosh(group.position); }
+      const ps = pr.s, B = npcs.block; pv = lerp(pv, clamp((ps - lastPs) / Math.max(dt, 1e-3), -9, 9), Math.min(1, dt * 3)); lastPs = ps;
+      if (!on()) { if (!g.control || Math.abs(pr.d) > 22 || (met() && runs >= (g.roaming ? 4 : 2)) || (wait -= dt) > 0) return; const w0 = Math.random() < 0.6 ? -g.travelDir() : g.travelDir(), way = [w0, -w0].find((w) => { const a0 = ps - w * 95, b0 = ps + w * 110; return a0 >= 14 && a0 <= R.length - 14 && !(B && Math.min(a0, b0) < B.b + 12 && Math.max(a0, b0) > B.a - 12); }); if (!way) { wait = 4; return; } this.send(ps, way); }
+      const near = Math.hypot(group.position.x - pl.x, group.position.z - pl.z), k = (s - ps) * dir; if (!m && (k > 112 || s < 8 || s > R.length - 8 || (B && Math.abs(s - (B.a + B.b) / 2) < (B.b - B.a) / 2 + 9))) return off();
+      const sign = Math.abs(s + dir * 9 - MEDIAN.s) < 15; let ad = 0; // that wooden sign in the divider doesn't move
+      if (!m) {
+        const hail = !met() && tries < 1 && g.control && g.outside && Math.abs(pr.d) < 16 && k < -4 && k > -52, find = hail && !sign, left = (x) => (x.s - s) * dir - x.len;
+        if (!hail && !held) T = null; else if (find && (!T || left(T) > 5) && (look -= dt) < 0) { look = 0.3; T = gap(ps + clamp(pv * -k / 9, -9, 9), pr.d); }
+        const far = T ? left(T) : 99, shut = !ahead(SLOTS[slot], 12), set = T && Math.abs(d) < 0.6 && Math.abs(vd) < 1.2 && clear(Math.sign(T.d), Math.max(v, 2.5), 2.2); held = T && far < 1 ? held + dt : 0; // at the turn, waiting for a gap in the traffic
+        v = lerp(v, Math.min(T ? Math.min(9, Math.sqrt(6.4 * Math.max(0, far + (set ? T.len : -0.2)))) : near < 20 ? 7.4 : 10, !shut ? 99 : ahead(SLOTS[slot], 6) ? 3 : 0), Math.min(1, dt * (T || shut ? 7 : 1.6))); s += dir * v * dt; hold -= dt;
+        if (hold < 0 || shut || (sign && slot === 1)) { const opts = (slot === 1 ? (T && !sign && !shut ? [] : [0, 2]) : sign && !shut ? [slot] : [1]).filter((i) => i !== slot && clear(i === 1 ? Math.sign(SLOTS[slot]) : Math.sign(SLOTS[i])) && (i === 1 || ahead(SLOTS[i], shut ? 10 : 24))); if (opts.length) { slot = opts[Math.floor(Math.random() * opts.length)]; hold = slot === 1 ? rr(0.35, 0.9) : rr(0.7, 1.3); } else hold = 0.12; }
+        idle = v < 0.6 && !T ? idle + dt : 0; if (idle > 12 && near > 25) return off();
+        ad = clamp((SLOTS[slot] - d) * 11 - vd * 5.4, -15, 15); vd += ad * dt; d += vd * dt; slope = vd / Math.max(v, 1);
+        if (set && far < 0.35) { m = IN; stop = { ...T, s0: s, d0: d, len: (T.s - s) * dir }; T = null; held = t0 = 0; talk = -1; } else if (held > 9) { T = null; held = 0; tries++; }
+      } else {
+        t0 += dt; const was = m, go = m === OUT ? stop.out : stop.len, from = m === OUT ? stop.s : stop.s0, x = clamp((s - from) * dir / go, 0, 1), left = go * (1 - x), [lx, lz] = npcs.local(group, pl), blocked = Math.abs(lx) < 0.85 && lz > 0 && lz < 2.5 && pl.y < 1.2, lane = m === OUT && Math.abs(d) > 4 && Math.abs(d) < 5.6 && t0 < 9 && !clear(Math.sign(d), 5, 1.6);
+        if (m === STAY) { v = 0; if (talk < 0) { if (g.control && near < 14 && !g.flat && (!speaking() || t0 > 4)) { npcs.seen.tbone = 1; talk = 0; wave(lx > 0); bubble(group, HELLO, { who: 'T-bone', y: 2.45, t: 4, wait: false }); } else if (t0 > 7) { m = OUT; t0 = 0; } } else { talk += dt; if (hi && talk > Math.max(3.4, spokenTime(HELLO, 'T-bone') + 0.4)) drive(); if (!hi && talk > 4.2) { m = OUT; t0 = 0; } } }
+        else { v = blocked || lane ? lerp(v, 0, Math.min(1, dt * 12)) : m === IN ? Math.min(v + dt * 4, Math.max(0.35, Math.sqrt(6.4 * left))) : Math.min(8, v + dt * 5); s += dir * v * dt; }
+        const y = clamp((s - from) * dir / go, 0, 1), o0 = m === OUT ? stop.d : stop.d0, o1 = m === OUT ? 0 : stop.d; if (was !== STAY) { d = o0 + (o1 - o0) * sm(y); slope = (o1 - o0) * 6 * y * (1 - y) / go; }
+        if (m === IN && (y > 0.995 || (blocked && v < 0.3 && Math.abs(d) > 8.4))) { m = STAY; t0 = 0; sfx.brake(group.position); stop.s = s; stop.d = d; } else if (was === OUT && y >= 1) { m = RIDE; vd = 0; slot = 1; hold = 0.7; }
+        if (g.control && pl.y < 1.2 && Math.abs(lx) < 0.62 && Math.abs(lz) < 1.15) { const w = (0.62 - Math.abs(lx)) * (Math.sign(lx) || 1); pl.x += Math.cos(a) * w; pl.z -= Math.sin(a) * w; } // you can't stand where he's standing
+      }
+      const h = npcs.heading(R, s, d, dir); a = h.a + Math.atan2(slope * dir, 1); group.position.set(h.x, 0, h.z); group.rotation.y = a; foot = hi ? foot : 0; const roll = m ? (hi ? -0.2 * foot : clamp(-slope * dir * v * 0.02, -0.2, 0.2)) : clamp(-ad * dir * -0.034, -0.42, 0.42); lean.rotation.z = lerp(lean.rotation.z, roll, Math.min(1, dt * 9)); for (const w of sc.wheels) w.rotation.x += v * dt / 0.19; const t = performance.now() / 1000; lean.position.y = Math.sin(t * 23) * 0.004; pool.material.uniforms.a.value = 1.05 + Math.sin(t * 3) * 0.12;
+      if (near < 75) { group.updateMatrixWorld(true); sc.bar(1, L); sc.bar(-1, Rr); man.update(dt, 0); const y = near < 26 && k < 3 ? clamp(angDiff(a, Math.atan2(pl.x - h.x, pl.z - h.z)), -1.15, 1.15) : 0; man.look = lerp(man.look || 0, y, Math.min(1, dt * 5)); man.bone('head').rotation.y = man.look; if (hi) man.nudge('spine', 0, man.look * 0.25); }
+      if (!said && g.control && near < 27 && k < 0) { said = true; if (met()) bubble(group, SAY[n++ % SAY.length], { who: 'T-bone', y: 2.45, t: 3.6 }); sfx.honk(group.position); } if (!passed && k > 0 && !m) { passed = true; if (near < 14) sfx.whoosh(group.position); }
     } };
 }

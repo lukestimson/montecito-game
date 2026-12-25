@@ -194,6 +194,8 @@ export const POSES = {
   ski: { spine: [0.36, 0, 0], head: [-0.28, 0, 0], armL: [-0.6, 0, 0.2], armR: [-0.6, 0, -0.2], foreL: [-0.8, 0, 0], foreR: [-0.8, 0, 0], legL: [-0.72, 0, 0], legR: [-0.72, 0, 0], shinL: [0.72, 0, 0], shinR: [0.72, 0, 0], y: -0.055 },
   knee: { spine: [0.16, 0, 0], head: [0.2, 0, 0], armL: [-0.95, 0, 0.12], armR: [-0.35, 0, -0.2], foreL: [-0.7, 0, -0.3], foreR: [-0.5, 0, 0.1], legL: [-1.5, 0, 0.1], legR: [0.1, 0, -0.05], shinL: [1.5, 0, 0], shinR: [1.5, 0, 0], y: -0.42 },
   scoot: { spine: [0.14, 0, 0], head: [-0.08, 0, 0], armL: [-0.95, 0, 0.18], armR: [-0.95, 0, -0.18], foreL: [-0.55, 0, -0.1], foreR: [-0.55, 0, 0.1], legL: [-0.36, 0, 0.03], legR: [0.14, 0, -0.03], shinL: [0.36, 0, 0], shinR: [0.2, 0, 0], y: -0.03 },
+  scoothiL: { spine: [0.03, 0, 0], head: [-0.03, 0, 0], armL: [0, 0, 2.5], foreL: [0, 0, -0.3], armR: [-0.95, 0, -0.18], foreR: [-0.55, 0, 0.1], legL: [-0.02, 0, 0.3], shinL: [0.03, 0, -0.06], legR: [-0.9, 0, -0.05], shinR: [1.62, 0, 0], y: -0.28 }, // stopped, one foot down on that side, waving
+  scoothiR: { spine: [0.03, 0, 0], head: [-0.03, 0, 0], armR: [0, 0, -2.5], foreR: [0, 0, 0.3], armL: [-0.95, 0, 0.18], foreL: [-0.55, 0, -0.1], legR: [-0.02, 0, -0.3], shinR: [0.03, 0, 0.06], legL: [-0.9, 0, 0.05], shinL: [1.62, 0, 0], y: -0.28 },
   think: { armR: [-0.7, 0, 0.35], foreR: [-2.1, 0, 0], head: [-0.12, 0.2, 0.08] },
 };
 
@@ -223,8 +225,8 @@ export class Person {
     const k = Math.min(1, dt * 14);
     for (const n in REST) { const b = this.bone(n), t = (P && P[n]) || w[n]; b.rotation.x = lerp(b.rotation.x, t[0], k); b.rotation.y = lerp(b.rotation.y, t[1], k); b.rotation.z = lerp(b.rotation.z, t[2], k); }
     const h = this.bone('hips'); h.position.y = lerp(h.position.y, this.hipY + (P && P.y ? P.y : -Math.abs(s) * 0.035 * A + Math.sin(this.t * 2) * 0.004), k);
-    if (['wave', 'sitwave', 'loungewave'].includes(this.poseName)) this.bone('foreR').rotation.z = 0.3 + Math.sin(this.t * 11) * 0.45;
-    if (this.poseName === 'waveL') this.bone('foreL').rotation.z = -0.3 + Math.sin(this.t * 11) * 0.45;
+    if (['wave', 'sitwave', 'loungewave', 'scoothiR'].includes(this.poseName)) this.bone('foreR').rotation.z = 0.3 + Math.sin(this.t * 11) * 0.45;
+    if (this.poseName === 'waveL' || this.poseName === 'scoothiL') this.bone('foreL').rotation.z = -0.3 + Math.sin(this.t * 11) * 0.45;
     if (this.poseName === 'petdog') { this.bone('armR').rotation.x = -1.02 + Math.sin(this.t * 10) * 0.13; this.bone('armR').rotation.z = 0.16 + Math.sin(this.t * 5) * 0.12; }
     if (this.poseName === 'pat') this.bone('armR').rotation.x = -1.42 + Math.sin(this.t * 9) * 0.14;
     if (this.poseName === 'shake' && !this.reach) { const q = Math.sin(this.t * 26) * 0.28; this.bone('foreL').rotation.x = -1.2 + q; this.bone('foreR').rotation.x = -1.2 + q; }

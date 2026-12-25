@@ -135,8 +135,8 @@ export function buildLuckys(k) {
   P(xf(box(1.1, 1.7, 1.1, '#fbf6ea'), -11.4, 4.2, 25)); P(xf(box(1.3, 0.2, 1.3, '#d8cdb8'), -11.4, 5.1, 25));
   // The enormous ficus behind the roof
   for (const [x, r] of [[-0.9, 0.35], [0, 0], [1.1, -0.4]]) P(xf(cyl(0.35, 0.6, 9, 7, '#a89478', 0.1), -7 + x, 5, 36, 0, 0, r)); for (let i = 0; i < 13; i++) { const t = i / 13 * 6.283; P(xf(blob(rr(2.6, 3.8), pick(['#3f6d3c', '#355f36', '#4f7f42']), 0.16), -7 + Math.cos(t) * (i ? 5 : 0), 10.5 + Math.sin(t * 2) * 2.4 + (i % 3) * 0.8, 36 + Math.sin(t) * 3)); }
-  // Valet stand
-  P(xf(box(0.9, 1.15, 0.6, '#2a211d'), -4.6, 0.57, 10.4)); addCircle(-4.6, 10.4, 0.55); P(xf(cyl(0.04, 0.04, 2.6, 5, '#222'), -4.6, 1.3, 10.9)); P(xf(cone(1.35, 0.6, 8, '#b8322c'), -4.6, 2.8, 10.9)); k.shades.push({ x: -4.6, z: 10.9, r: 1.35, y: 2.5 }); text('VALET\n$ yes', 0.7, { color: '#f7ead0', bg: '#2a211d', font: 'Georgia, serif' }, -4.6, 0.68, 10.08);
+  // Valet stand, up on the curb and clear of the cars nosed in below it
+  { const x = -4.8, z = 11.95; P(xf(box(0.9, 1.15, 0.6, '#2a211d'), x, 0.57, z)); addCircle(x, z, 0.55); P(xf(cyl(0.04, 0.04, 2.6, 5, '#222'), x, 1.3, z + 0.5)); P(xf(cone(1.35, 0.6, 8, '#b8322c'), x, 2.8, z + 0.5)); k.shades.push({ x, z: z + 0.5, r: 1.35, y: 2.5 }); text('VALET\n$ yes', 0.7, { color: '#f7ead0', bg: '#2a211d', font: 'Georgia, serif' }, x, 0.68, z - 0.32); }
   return { neon };
 }
 

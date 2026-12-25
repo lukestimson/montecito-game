@@ -195,8 +195,8 @@ function parkedCars() {
   const lots = new Map(), bake = (o) => { const q = o.geometry.clone().applyMatrix4(o.matrixWorld); if (q.index) return null; for (const k in q.attributes) if (!['position', 'normal', 'color'].includes(k)) q.deleteAttribute(k); return q.attributes.color && q.attributes.normal ? q : null; };
   for (const c of all) { c.updateMatrixWorld(true); const lot = Math.floor(c.position.x / 55), gone = []; c.traverse((o) => { if (!o.isMesh || (o.material !== MAT_SHINY && o.material !== MAT_GLOW)) return; const q = bake(o); if (!q) return; const k = lot + (o.material === MAT_GLOW ? 'g' : ''); if (!lots.has(k)) lots.set(k, []); lots.get(k).push(q); gone.push(o); }); for (const o of gone) { o.geometry.dispose(); o.removeFromParent(); } }
   for (const [k, l] of lots) scene.add(mesh(l, k.endsWith('g') ? MAT_GLOW : MAT_SHINY, !k.endsWith('g'), !k.endsWith('g')));
-  // Valets
-  for (const [x, z, r] of [[-5.4, 9.6, 2.6], [-10.6, 10.2, -2.4]]) { const v = makePerson({ skin: r > 0 ? '#b9805a' : '#e8b48c', hair: 'fade', hairColor: '#241a17', topColor: '#fdfaf2', vest: '#b8322c', bottomColor: '#17171a', shoeColor: '#111', tie: '#111', smile: true }); v.pos.set(x, 0, z); v.group.rotation.y = r; v.pose(r > 0 ? 'wave' : 'hold', 1); scene.add(v.group); g.everyFrame.add((dt) => { if (g.outside && g.player.pos.x > -60) v.update(dt, 0); }); addCircle(x, z, 0.32); }
+  // Valets, either side of the red carpet
+  for (const [x, z, r] of [[-6.3, 12.1, 2.6], [-9.95, 13.05, -2.4]]) { const v = makePerson({ skin: r > 0 ? '#b9805a' : '#e8b48c', hair: 'fade', hairColor: '#241a17', topColor: '#fdfaf2', vest: '#b8322c', bottomColor: '#17171a', shoeColor: '#111', tie: '#111', smile: true }); v.pos.set(x, 0, z); v.group.rotation.y = r; v.pose(r > 0 ? 'wave' : 'hold', 1); scene.add(v.group); g.everyFrame.add((dt) => { if (g.outside && g.player.pos.x > -60) v.update(dt, 0); }); addCircle(x, z, 0.32); }
 }
 
 async function boot() {

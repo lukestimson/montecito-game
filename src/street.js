@@ -72,11 +72,11 @@ const ROAD_MAT = MAT.clone(); ROAD_MAT.onBeforeCompile = (sh) => {
 // ---------- Collision ----------
 const polys = [], circles = [];
 let mute = false; // on: things get placed as usual (same dice), but nothing is kept
-// Low ones (curbs, hedges) stop feet but not the camera.
-export function addPoly(pts, low = false) {
+// Low ones (curbs, hedges) stop feet but not the camera. Give one a top and you can jump it.
+export function addPoly(pts, low = false, top = 0) {
   if (mute) return;
   const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
-  polys.push({ pts, low, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) });
+  polys.push({ pts, low, top, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) });
 }
 export const addRect = (x0, z0, x1, z1) => addPoly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
 // Umbrella canopies: the camera ducks under them instead of poking through
@@ -92,7 +92,7 @@ export function collide(pos, r = 0.35) {
     if (d2 < m * m && d2 > 1e-6) { const d = Math.sqrt(d2); pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; }
   }
   for (const b of polys) {
-    if (pos.x < b.x0 - r || pos.x > b.x1 + r || pos.z < b.z0 - r || pos.z > b.z1 + r) continue;
+    if (pos.x < b.x0 - r || pos.x > b.x1 + r || pos.z < b.z0 - r || pos.z > b.z1 + r || (b.top && pos.y >= b.top - 0.3)) continue;
     let inside = false, bd = 1e9, bx = 0, bz = 0;
     const P = b.pts, n = P.length;
     for (let i = 0, j = n - 1; i < n; j = i++) {
