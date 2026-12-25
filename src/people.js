@@ -1,5 +1,6 @@
 // Angular low-poly people and dogs. Each person is a single skinned mesh.
 import * as THREE from 'three';
+import { CLOTHS, shirtBody, woven } from './clothes.js';
 import { box, blob, loft, xf, paint, merge, mesh, cyl, cone, ico, MAT, HEX, OCT, RECT, lerp, clamp, pick, rr } from './geo.js';
 
 const B = { root: 0, hips: 1, spine: 2, head: 3, armL: 4, foreL: 5, armR: 6, foreR: 7, legL: 8, shinL: 9, legR: 10, shinR: 11, eyes: 12 }, CLOTH = 99; // CLOTH: hangs from the hips but follows the thighs, so it folds over the lap when sitting
@@ -44,7 +45,8 @@ export function makePerson(o = {}) {
 
   // Torso
   const sh = (fem ? 0.165 : 0.2) * w, ch = (fem ? 0.158 : 0.19) * w, wa = (fem ? 0.112 : 0.142) * w + belly * 0.5, hi = (fem ? 0.158 : 0.145) * w + belly * 0.3;
-  add(B.spine, loft([{ y: 0.9, x: hi, z: 0.105 * w + belly, oz: belly * 0.4 }, { y: 1.02, x: wa, z: 0.092 * w + belly, oz: belly * 0.5 }, { y: 1.18, x: ch, z: 0.115 * w + belly * 0.3, oz: 0.008 }, { y: 1.31, x: sh, z: 0.085 }, { y: 1.36, x: 0.075, z: 0.06 }], o.jacket ? '#faf7ef' : top));
+  const W = CLOTHS[o.shirt]; if (W) for (const q of shirtBody(o.shirt, { sh, ch, wa, hi, w, belly }, { tuck: o.tuck })) add(B.spine, q);
+  else add(B.spine, loft([{ y: 0.9, x: hi, z: 0.105 * w + belly, oz: belly * 0.4 }, { y: 1.02, x: wa, z: 0.092 * w + belly, oz: belly * 0.5 }, { y: 1.18, x: ch, z: 0.115 * w + belly * 0.3, oz: 0.008 }, { y: 1.31, x: sh, z: 0.085 }, { y: 1.36, x: 0.075, z: 0.06 }], o.jacket ? '#faf7ef' : top));
   // Open denim jacket over a cropped white tee: high jeans, a strip of midriff, corduroy collar
   if (o.jacket) {
     add(B.spine, loft([{ y: 0.955, x: hi * 0.9, z: 0.102 }, { y: 1.04, x: wa * 1.03, z: 0.096 }], skin)); add(B.spine, loft([{ y: 0.89, x: hi * 1.05, z: 0.114 }, { y: 0.972, x: hi * 0.96, z: 0.108 }], bot)); add(B.spine, xf(cyl(0.011, 0.011, 0.01, 6, '#b98a4a'), 0, 0.95, 0.112, 0, Math.PI / 2));
@@ -52,10 +54,10 @@ export function makePerson(o = {}) {
     add(B.spine, loft([{ y: 0.9, x: hi * 1.24, z: 0.135 }, { y: 0.955, x: hi * 1.2, z: 0.13 }], o.cuff || top, C, 0.04)); add(B.spine, loft([{ y: 0.95, x: hi * 1.24, z: 0.134 }, { y: 1.14, x: ch * 1.24, z: 0.14 }, { y: 1.28, x: sh * 1.16, z: 0.112 }, { y: 1.345, x: sh * 0.78, z: 0.085 }], top, C, 0.05));
     for (const s of [1, -1]) { add(B.spine, xf(box(0.07, 0.075, 0.012, o.cuff || top, 0.03), s * 0.125, 1.18, 0.142, s * 0.42, -0.06)); add(B.spine, xf(box(0.072, 0.02, 0.016, top, 0.03), s * 0.125, 1.212, 0.142, s * 0.42, -0.06)); add(B.spine, xf(ico(0.007, 0, '#b98a4a'), s * 0.127, 1.205, 0.153)); add(B.spine, xf(box(0.05, 0.13, 0.022, o.jacket, 0.08), s * 0.082, 1.315, 0.088, s * 0.5, -0.35, s * -0.42)); add(B.spine, xf(box(0.03, 0.055, 0.13, o.jacket, 0.08), s * 0.098, 1.36, 0.005, 0, 0, s * 0.35)); for (const y of [0.99, 1.06, 1.13]) add(B.spine, xf(ico(0.006, 0, '#b98a4a'), s * 0.074, y, 0.154)); } add(B.spine, xf(box(0.19, 0.055, 0.03, o.jacket, 0.08), 0, 1.37, -0.07, 0, 0.3));
   }
-  add(B.hips, loft([{ y: 0.78, x: hi * 0.98, z: 0.1 * w + belly * 0.5 }, { y: 0.93, x: hi * 1.02, z: 0.108 * w + belly * 0.9, oz: belly * 0.3 }], bot));
+  add(B.hips, loft([{ y: 0.78, x: hi * 0.98, z: 0.1 * w + belly * 0.5 }, W && o.tuck ? { y: 0.947, x: hi * 1.05, z: 0.111 * w + belly * 0.98, oz: belly * 0.38 } : { y: 0.93, x: hi * 1.02, z: 0.108 * w + belly * 0.9, oz: belly * 0.3 }], bot));
   add(B.spine, loft([{ y: 1.32, x: 0.055, z: 0.055 }, { y: 1.44, x: 0.05, z: 0.05 }], skin, HEX));
   if (o.belt) add(B.spine, loft([{ y: 0.9, x: hi * 1.05, z: 0.113 * w + belly }, { y: 0.945, x: hi * 1.03, z: 0.113 * w + belly }], o.belt));
-  if (o.under) { const z = 0.118 * w + belly * 0.6; add(B.spine, xf(paint(new THREE.CircleGeometry(0.1, 3), o.under, 0), 0, 1.24, z, 0, -0.14, -Math.PI / 2, [1, 0.62, 1])); if (o.tie) add(B.spine, xf(box(0.032, 0.2, 0.012, o.tie), 0, 1.18, z + 0.008, 0, -0.06)); }
+  if (o.under) { const z = (W ? 0.121 : 0.118) * w + belly * 0.6; add(B.spine, xf(paint(new THREE.CircleGeometry(0.1, 3), o.under, 0), 0, W ? 1.29 : 1.24, W ? z - 0.012 : z, 0, W ? -0.22 : -0.14, -Math.PI / 2, [1, W ? 0.56 : 0.62, 1])); if (o.tie) add(B.spine, xf(box(0.032, 0.2, 0.012, o.tie), 0, 1.18, z + 0.008, 0, -0.06)); }
   if (o.vest) add(B.spine, loft([{ y: 0.88, x: hi * 1.09, z: 0.12 * w }, { y: 1.02, x: wa * 1.13, z: 0.108 * w }, { y: 1.18, x: ch * 1.07, z: 0.128 * w }, { y: 1.315, x: sh * 0.92, z: 0.095 }], o.vest));
   if (o.vest && o.top !== 'plain') add(B.spine, xf(box(0.05, 0.36, 0.01, top), 0, 1.12, 0.132 * w));
   if (o.scarf) { add(B.spine, loft([{ y: 1.3, x: 0.13, z: 0.115 }, { y: 1.4, x: 0.095, z: 0.09 }], o.scarf, OCT, 0.16)); add(B.spine, xf(box(0.09, 0.34, 0.03, o.scarf, 0.18), 0.06, 1.16, 0.135 * w, 0, 0.02, 0.05)); }
@@ -67,11 +69,11 @@ export function makePerson(o = {}) {
   // Arms (bind pose straight down)
   for (const s of [1, -1]) {
     const a = s > 0 ? B.armL : B.armR, f = s > 0 ? B.foreL : B.foreR, x = s * (sh + 0.028), long = o.sleeves !== 'short' && o.sleeves !== 'none';
-    const up = o.sleeves === 'none' ? skin : top, t = 0.05 * (fem ? 0.88 : 1.05) * Math.sqrt(w) * (o.jacket ? 1.32 : 1);
-    add(a, loft([{ y: 1.06, x: t * 0.82, z: t * 0.86, ox: x }, { y: 1.2, x: t * 0.98, z: t, ox: x }, { y: 1.31, x: t * 1.12, z: t * 1.1, ox: x - s * 0.012 }], long ? up : skin, HEX));
-    if (!long && up !== skin) add(a, loft([{ y: 1.18, x: t * 1.35, z: t * 1.4, ox: x + s * 0.006 }, { y: 1.325, x: t * 1.2, z: t * 1.2, ox: x - s * 0.015 }], up, HEX));
-    add(f, loft([{ y: 0.84, x: t * 0.66, z: t * 0.72, ox: x }, { y: 0.98, x: t * 0.92, z: t * 0.95, ox: x }, { y: 1.07, x: t * 0.84, z: t * 0.88, ox: x }], long ? up : skin, HEX));
-    if (long) add(f, loft([{ y: 0.83, x: t * 0.84, z: t * 0.9, ox: x }, { y: 0.87, x: t * 0.84, z: t * 0.9, ox: x }], o.cuff || up, HEX));
+    const up = o.sleeves === 'none' ? skin : top, t = 0.05 * (fem ? 0.88 : 1.05) * Math.sqrt(w) * (o.jacket ? 1.32 : W && long ? 1.14 : 1), cloth = (r) => (W ? woven(r, HEX, W) : loft(r, up, HEX));
+    const A = [{ y: 1.06, x: t * 0.82, z: t * 0.86, ox: x }, { y: 1.2, x: t * 0.98, z: t, ox: x }, { y: 1.31, x: t * 1.12, z: t * 1.1, ox: x - s * 0.012 }], FA = [{ y: 0.84, x: t * 0.66, z: t * 0.72, ox: x }, { y: 0.98, x: t * 0.92, z: t * 0.95, ox: x }, { y: 1.07, x: t * 0.84, z: t * 0.88, ox: x }]; add(a, long ? cloth(A) : loft(A, skin, HEX));
+    if (!long && up !== skin) add(a, cloth([{ y: W ? 1.13 : 1.18, x: t * (W ? 1.46 : 1.35), z: t * (W ? 1.5 : 1.4), ox: x + s * 0.006 }, { y: 1.325, x: t * 1.2, z: t * 1.2, ox: x - s * 0.015 }]));
+    add(f, long ? cloth(FA) : loft(FA, skin, HEX));
+    if (long) add(f, loft([{ y: 0.83, x: t * 0.84, z: t * 0.9, ox: x }, { y: 0.87, x: t * 0.84, z: t * 0.9, ox: x }], W?.dark || o.cuff || up, HEX));
     if (o.hands !== false) add(f, loft([{ y: 0.72, x: 0.018, z: 0.034, ox: x }, { y: 0.79, x: 0.026, z: 0.048, ox: x }, { y: 0.85, x: 0.024, z: 0.034, ox: x }], skin, HEX));
     if (o.hands !== false) add(f, xf(box(0.022, 0.06, 0.022, skin), x - s * 0.012, 0.8, 0.046, 0, -0.5));
 
@@ -223,7 +225,8 @@ export class Person {
     };
     if (this.carry && !P) { w.armR = [-s * 0.3 * A, 0, -0.2]; w.foreR = [-0.06, 0, 0.1]; } if (this.carryL && !P) { w.armL = [s * 0.3 * A, 0, 0.2]; w.foreL = [-0.06, 0, -0.1]; } // bag in hand: arm hangs, barely swings
     const k = Math.min(1, dt * 14);
-    for (const n in REST) { const b = this.bone(n), t = (P && P[n]) || w[n]; b.rotation.x = lerp(b.rotation.x, t[0], k); b.rotation.y = lerp(b.rotation.y, t[1], k); b.rotation.z = lerp(b.rotation.z, t[2], k); }
+    const bd = this.board?.on && this.board, hug = bd && (bd.side > 0 ? { armL: [s * 0.05 * A, 0, 0.44], foreL: [-0.05, 0, -0.4] } : { armR: [-s * 0.05 * A, 0, -0.44], foreR: [-0.05, 0, 0.4] }); // surfboard under one arm
+    for (const n in REST) { const b = this.bone(n), t = (hug && hug[n]) || (P && P[n]) || w[n]; b.rotation.x = lerp(b.rotation.x, t[0], k); b.rotation.y = lerp(b.rotation.y, t[1], k); b.rotation.z = lerp(b.rotation.z, t[2], k); }
     const h = this.bone('hips'); h.position.y = lerp(h.position.y, this.hipY + (P && P.y ? P.y : -Math.abs(s) * 0.035 * A + Math.sin(this.t * 2) * 0.004), k);
     if (['wave', 'sitwave', 'loungewave', 'scoothiR'].includes(this.poseName)) this.bone('foreR').rotation.z = 0.3 + Math.sin(this.t * 11) * 0.45;
     if (this.poseName === 'waveL' || this.poseName === 'scoothiL') this.bone('foreL').rotation.z = -0.3 + Math.sin(this.t * 11) * 0.45;
@@ -233,7 +236,7 @@ export class Person {
     if (this.poseName === 'rage') { const q = Math.sin(this.t * 15) * 0.4; this.bone('foreL').rotation.x = -0.7 + q; this.bone('foreR').rotation.x = -0.7 - q; this.bone('head').rotation.y = Math.sin(this.t * 9) * 0.14; }
     if (this.reach) for (const q of ['L', 'R']) if (this.reach[q]) this.grab(q, this.reach[q]);
     this.blink -= dt; if (this.blink < 0) this.blink = 1.5 + Math.random() * 3.5; this.bone('eyes').scale.y = this.blink < 0.12 ? 0.12 : 1;
-    this.after?.(dt);
+    this.after?.(dt); this.board?.update(dt);
   }
   // Put a palm on a point in the world: shoulder, elbow and wrist worked out as a two-bone reach, elbow dropping down and out
   grab(q, target, w = 1) {

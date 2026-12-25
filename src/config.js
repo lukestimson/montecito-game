@@ -31,6 +31,24 @@ export const HOMER = {
   ],
 };
 
+// Faherty Montecito. The shirt and the flannel are real, with prices from their site, 25 December 2026.
+// The board isn't sold online: a local shaper makes the ones in the shop, so its price here is our own guess.
+export const FAHERTY = {
+  url: 'https://fahertybrand.com',
+  all: '/collections/mens-shirts',
+  note: 'Faherty, 1155 Coast Village Road',
+  hello: 'Hey, welcome to Faherty. Everything in here feels like a Sunday.',
+  sold: 'Oh, that’s so you.',
+  wave: 'Beach is that way. Good luck out there.',
+  bye: 'Come back whenever. We’re on beach time.',
+  tour: ['That mural goes all the way up the stairs. It took a while. So do the stairs.', 'Those are all real waves. The surfers are only mostly real.', 'A local guy shapes those. He says they’re for everybody. He’s being nice.'], // by the stairs, the photos, the board rack
+  items: [
+    { kind: 'linen', short: 'Linen Shirt', name: 'Short-Sleeve Palma Linen Shirt', price: 168, handle: 'ss-mesa-shirt-blue-basketweave', line: 'That’s the Palma. It’s linen. It wrinkles so you don’t have to.' },
+    { kind: 'flannel', short: 'Flannel', name: 'Timberline Lightweight Flannel', price: 148, handle: 'timberline-brushed-twill-shirt-alpine-moss-plaid', line: 'The Timberline flannel. For when it drops to sixty-one.' },
+    { kind: 'board', short: 'Surfboard', name: 'Local Shaper’s Twin Fin', price: 950, note: 'Shaped in town, sold in the shop only. Price is our guess.', page: 'https://stores.fahertybrand.com/ca/santa-barbara/mtc86/', line: 'He’ll want to know how it rides. Lie to him.' },
+  ],
+};
+
 // One of these is picked at random for every new trip.
 export const TRAVELERS = [
   { country: 'KENYA', city: 'Nairobi', code: 'NBO', lon: 36.8, lat: -1.3, hello: 'Sasa', names: { m: 'Kevin Otieno', f: 'Wanjiku Kamau' }, flag: ['#1a1a1a', '#b3282d', '#2f7a43'] },

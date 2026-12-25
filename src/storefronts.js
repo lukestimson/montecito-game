@@ -1,6 +1,6 @@
 // Hand-built fronts from Street View and shop photos: Tre Lune and its neighbors, Homer (walk in), Montesano Market & Deli, Portico Gallery.
 import * as THREE from 'three';
-import { box, cyl, cone, ico, blob, loft, paint, xf, textPlane, rr, pick, rnd, RECT, OCT } from './geo.js';
+import { box, cyl, cone, ico, blob, loft, paint, xf, textPlane, rr, pick, rnd, srand, RECT, OCT } from './geo.js';
 import { makePerson } from './people.js';
 import { stockHomer } from './homer.js';
 import { bubble } from './ui.js';
@@ -52,11 +52,8 @@ export function buildStorefronts(k) {
   const generic = (f, u0, u1, d, o) => { const pts = [f.at(u1, 0), f.at(u0, 0), f.at(u0, -d), f.at(u1, -d)]; building(pts, { path: road, ...o }).forEach((e) => allEdges.push(e)); foot.push(pts); };
   const solid = (f, u0, u1, n0, n1, o) => { f.mass(u0, u1, n0, n1, o); foot.push([f.at(u0, n0), f.at(u1, n0), f.at(u1, n1), f.at(u0, n1)]); };
 
-  // ===== 1155, Faherty: cream block under a dark timber balcony =====
-  { const f = F(-473.9, 57, -484.6, 54.05), W = f.L; solid(f, 0, W, -20, -1.6, { wall: CREAM, h: 6.6 }); f.mass(0, W, -1.7, 0, { wall: CREAM, h: 3.35 }); f.B(W + 0.5, 0.22, 2, '#e7d9bd', W / 2, 3.42, -0.7); f.tiles(-0.4, W + 0.2, 7.25, -2, 2.6, 0.3); f.B(W + 0.4, 0.24, 0.2, DARK, W / 2, 6.35, 0.1);
-    for (let i = 0; i <= 5; i++) f.B(0.2, 2.9, 0.2, DARK, i * W / 5, 4.95, 0.1); f.B(W, 0.07, 0.07, BLK, W / 2, 4.5, 0.14); for (let u = 0.2; u < W; u += 0.24) f.B(0.03, 0.95, 0.03, BLK, u, 4.02, 0.14); for (let i = 0; i < 4; i++) { f.win((i + 0.75) * W / 4.5 + 0.4, 4.75, 1.4, 2.3, -1.6, DARK, 2, 1); f.ivy((i + 0.9) * W / 4.6, (i + 1.1) * W / 4.6 + 0.3, 4.1, 5.2, 0, 5); }
-    for (const u of [1.5, 3.7, 8, 10]) f.win(u, 1.65, 1.5, 1.9, 0, BLK, 1, 1, { lit: '#e9cfa0' }); f.win(5.8, 1.25, 1.3, 2.4, 0, BLK, 2, 1); f.sign('FAHERTY', 0.42, { color: '#2b3a33', bg: '#e6ead9', border: '#8d9a80', font: FUT, pad: 20 }, 5.8, 2.95, 0.2); f.hedge(0.4, 4.2, 1.1); f.hedge(8.4, W, 1.1); }
-
+  // ===== 1155, Faherty is drawn in village.js. Its ground is kept clear of trees, and the dice pick up where its old front left them =====
+  { const f = F(-473.9, 57, -484.6, 54.05); foot.push([f.at(0, -20), f.at(f.L, -20), f.at(f.L, -1.6), f.at(0, -1.6)]); srand(640141310); }
   // ===== 1151, Tre Lune: white stucco, arched windows, shield with three slivered moons =====
   { const f = F(-485, 56.37, -497, 52.97), W = f.L; solid(f, 0, W, -18, 0, { h: 7.5 }); f.tiles(-0.1, W + 0.1, 7.9, -0.5, 1.2, 0.4); for (let u = 0.4; u < W; u += 0.8) f.B(0.14, 0.16, 0.7, WHITE, u, 7.32, 0.3);
     // Ground floor: two big paned windows on white sills, door between

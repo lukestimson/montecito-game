@@ -1,6 +1,7 @@
 // Coast Village Road, generated from OpenStreetMap footprints (meters; +x east, +z south).
 import * as THREE from 'three';
 import data from './data/street.json';
+import { buildVillage, redrawn, inTheWay, VILLAGE_SHOPS } from './village.js';
 import { CONFIG } from './config.js';
 import { buildLuckys, buildHonor, buildArroyos } from './landmarks.js';
 import { buildPlaza, GARAGE } from './plaza.js';
@@ -265,7 +266,7 @@ export function createStreet(scene) {
     if (b.p.some((p) => Math.abs(road.project(p[0], p[1]).d) < 11.5 && road.project(p[0], p[1]).s > 2 && road.project(p[0], p[1]).s < S - 2)) { if (b.r < 11.5) continue; }
     const inn = b.a === '1295';
     const h = inn ? 10.2 : b.l ? 3 * +b.l + 1 : b.area > 900 ? pick([4.4, 7]) : b.area > 220 ? pick([4, 4.4, 6.8]) : rr(3.4, 4.2);
-    mute = inn || b.a === '1298' || isLocal(b); // rebuilt by hand in roundabout.js and local.js
+    mute = inn || b.a === '1298' || isLocal(b) || redrawn(b); // rebuilt by hand in roundabout.js, local.js and village.js
     const es = building(b.p, { h, path: road, wall: inn ? '#fdfaf3' : undefined, hip: b.p.length <= 6 && b.area < 700 && rnd() < 0.65 ? rr(1.2, 2) : 0 });
     if (mute) { mute = false; continue; }
     es.forEach((e) => allEdges.push(e));
@@ -286,7 +287,7 @@ export function createStreet(scene) {
   const signs = [], usedAt = [];
   for (const [name, x, z, no] of data.shops) {
     if (hero.includes(name) || Math.abs(road.project(x, z).d) > 48) continue;
-    if (LOCAL_SHOPS.includes(name)) { rnd(); rnd(); rnd(); continue; } // drawn in local.js; the dice roll on as if they were here
+    if (LOCAL_SHOPS.includes(name) || VILLAGE_SHOPS.includes(name)) { rnd(); rnd(); rnd(); continue; } // drawn in local.js and village.js; the dice roll on as if they were here
     let best = null, bd = 24;
     for (const e of allEdges) {
       if (!(e.facing > 0.6) || e.dist > 40 || e.L < 2.5) continue;
@@ -311,7 +312,7 @@ export function createStreet(scene) {
   for (let s = 30, i = 0; s < S - 20; s += 17, i++) for (const d of [9.7, -9.7]) {
     const q = road.at(s + (d > 0 ? 0 : 8), d); if (!clear(q.x, q.z)) continue;
     const cp = circle.project(q.x, q.z); if (Math.abs(cp.d) < 7.5 && cp.s > 0 && cp.s < circle.length) continue;
-    const r = rnd(), ang = Math.atan2(-q.tz, q.tx) + (d > 0 ? 1 : -1) * Math.PI / 2; mute = apart(q.x, q.z);
+    const r = rnd(), ang = Math.atan2(-q.tz, q.tx) + (d > 0 ? 1 : -1) * Math.PI / 2; mute = apart(q.x, q.z) || (i % 3 && inTheWay(q.x, q.z));
     if (i % 3 === 0) lamp(q.x, q.z, d > 0 ? ang : ang); else if (r < 0.35) palm(q.x, q.z, rr(9, 14)); else if (r < 0.8) tree(q.x, q.z, rr(0.9, 1.3)); else { put(xf(cyl(0.16, 0.2, 0.7, 6, '#e0b23c'), q.x, 0.35, q.z), q.x); put(xf(ico(0.18, 0, '#e0b23c'), q.x, 0.75, q.z), q.x); addCircle(q.x, q.z, 0.22); }
     mute = false;
   }
@@ -324,6 +325,9 @@ export function createStreet(scene) {
 
   // ----- The Olive Mill roundabout, the Montecito Inn and the 101 -----
   const east = buildRoundabout({ ...kit, Path, laneD });
+
+  // ----- The storefronts from Lucky's to Portico Gallery, and Faherty -----
+  const village = buildVillage({ ...kit, lamp });
 
   for (const [k, l] of tiles) scene.add(mesh(l, k.endsWith('g') ? MAT_GLOW : MAT, !k.endsWith('g'), !k.endsWith('g')));
   tiles.clear();
@@ -347,11 +351,11 @@ export function createStreet(scene) {
   scene.add(mesh(clouds, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: '#5a3a44' }), false, false));
 
   return {
-    road, circle, near, signs, sky, arroyos, local, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
+    road, circle, near, signs, sky, arroyos, local, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, village, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
     places: {
       luckysDoor: V(-8.2, 21), luckysOut: V(-8.2, 13), playerStart: V(5.2, 10.6),
 honorDoor, honorSteps: honor.honorSteps, honorOut: honor.honorOut, ...arroyos.places,
-      ...plaza.places,
+      ...plaza.places, ...village.places,
     },
     honor, east, groundY: (x, z) => honor.groundY(x, z) + plaza.groundY(x, z) + local.groundY(x, z),
   };

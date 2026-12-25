@@ -54,17 +54,17 @@ const MAKE = { belt: makeBelt, mini: makeMini, kelley: makeKelley };
 
 // ---------- On you ----------
 // The belt goes round whatever you're wearing: the outline of your clothes at the waist, a finger wider
-function wearBelt(g) {
+export function wearBelt(g) {
   const pl = g.player, G = pl.mesh.geometry, p = G.attributes.position, si = G.attributes.skinIndex, Y = 0.962, H = 0.021, pts = [], spine = pl.bone('spine'), at = V3(0, 0, 0).applyMatrix4(pl.mesh.skeleton.boneInverses[pl.bones.indexOf(spine)].clone().invert()); pl.belt?.removeFromParent();
   for (let i = 0; i < p.count; i += 3) { if (si.getX(i) !== 1 && si.getX(i) !== 2) continue; for (let e = 0; e < 3; e++) { const a = i + e, b = i + (e + 1) % 3, ya = p.getY(a), yb = p.getY(b); for (const y of [Y - H, Y, Y + H]) if ((ya - y) * (yb - y) < 0) { const k = (y - ya) / (yb - ya); pts.push([lerp(p.getX(a), p.getX(b), k), lerp(p.getZ(a), p.getZ(b), k)]); } } }
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const side = (l) => { const h = []; for (const q of l) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (q[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (q[0] - h.at(-2)[0]) <= 1e-7) h.pop(); h.push(q); } h.pop(); return h; }, hull = [...side(pts), ...side([...pts].reverse())]; if (hull.length < 4) return;
   const ring = hull.map(([x, z]) => { const r = Math.hypot(x, z); return [x * (r + 0.007) / r, z * (r + 0.007) / r]; }).reverse(), front = Math.max(...ring.map((q) => q[1])), l = [loft([{ y: -H, x: 1, z: 1 }, { y: H, x: 1, z: 1 }], TAN, ring, 0.04)], bar = (x, y, w, h, c = IRON, z = 0.007) => l.push(xf(box(w, h, 0.008, c, 0.05), x, y, front + z));
   for (const y of [-H + 0.0045, H - 0.0045]) for (let x = -0.05; x < 0.055; x += 0.012) bar(x, y, 0.006, 0.0022, CREAM, -0.0025); bar(0, H + 0.005, 0.056, 0.008); bar(0, -H - 0.005, 0.056, 0.008); bar(0.026, 0, 0.009, 0.056); bar(-0.026, 0, 0.007, 0.056); bar(0, 0, 0.052, 0.007, '#6a5f55', 0.011);
-  const b = pl.belt = mesh(l); b.position.set(-at.x, Y - at.y, -at.z); spine.add(b); (g.leather ||= {}).belt = true;
+  const b = pl.belt = mesh(l); b.position.set(-at.x, Y - at.y, -at.z); spine.add(b);
 }
 // What you bought is yours: the belt on, a bag in whichever hand is free
 export function own(g, kind, side) {
-  if (kind === 'belt') return wearBelt(g); if (!MAKE[kind]) return; const it = MAKE[kind](MAT), t = new THREE.Group(), held = g.leather || {}; t.add(it.g); it.g.position.y = -it.H; t.floor = -it.H; t.grip = it.grip; carryBag(g, t, side || (held.R === kind ? 'R' : held.L === kind || !g.hands?.L || g.hands.R ? 'L' : 'R'), kind);
+  if (kind === 'belt') { (g.leather ||= {}).belt = true; return g.player.wear({}); } if (!MAKE[kind]) return; const it = MAKE[kind](MAT), t = new THREE.Group(), held = g.leather || {}; t.add(it.g); it.g.position.y = -it.H; t.floor = -it.H; t.grip = it.grip; carryBag(g, t, side || (held.R === kind ? 'R' : held.L === kind || !g.hands?.L || g.hands.R ? 'L' : 'R'), kind);
 }
 
 // ---------- In the shop ----------

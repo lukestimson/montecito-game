@@ -16,6 +16,8 @@ import { hush, speak, spokenTime } from './voices.js';
 import { createDoors } from './doors.js';
 import { carryBag } from './carry.js';
 import { homerVisit, own as wear } from './homer.js';
+import { input } from './input.js';
+import { fahertyVisit, ownFaherty } from './faherty.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -270,9 +272,9 @@ const GOODS = [{ label: 'Porcelain poodle', price: '$340', make: () => dogStatue
 const PACK = [[[0, 0.35, 0], 0.64], [[Math.PI / 2, 0, 0], 0.95], [[Math.PI / 2, Math.PI, 0], 0.72]]; // how each one sits in the bag: turn, size
 // Back from a break: everything you had on you
 export function dress(g, o) {
-  if (o.hat) g.giveHat(o.hat); if (o.jeans) { g.player.recolorPants(JEANS); g.jeans = true; } g.metGene = !!o.gene;
+  if (o.hat) g.giveHat(o.hat); if (o.jeans) { g.player.recolorPants(JEANS); g.jeans = true; } if (o.shirt) ownFaherty(g, o.shirt); g.metGene = !!o.gene;
   if (GOODS[o.bag]) { const tote = makeTote(), it = GOODS[o.bag].make(), at = tote.fit(it, ...PACK[o.bag]); tote.put(it, at); tote.open(1); carryBag(g, tote); g.bag = o.bag; }
-  const L = o.leather; if (L) { if (L.belt) wear(g, 'belt'); if (L.R) wear(g, L.R, 'R'); if (L.L) wear(g, L.L, 'L'); }
+  const L = o.leather; if (L) { if (L.belt) wear(g, 'belt'); if (L.R) wear(g, L.R, 'R'); if (L.L) wear(g, L.L, 'L'); } if (o.board) ownFaherty(g, 'board'); g.fahertyDone = !!o.faherty;
 }
 // Wait for something to be true, checked every frame
 const when = (g, fn) => { const r = run; return new Promise((res) => { const f = () => { if (r !== run) return g.everyFrame.delete(f); const v = fn(); if (v) { g.everyFrame.delete(f); res(v); } }; g.everyFrame.add(f); }); };
@@ -327,24 +329,30 @@ const STEPS = [
   { id: 'market', run: market, out: outAt((P) => P.marketOut), start: (P) => P.honorOut },
   { id: 'vault', run: vault, out: outAt((P) => ({ ...P.vaultGate, yaw: Math.PI / 2 })), start: (P) => P.marketOut },
   { id: 'road', run: seeRoad, out: () => {}, start: (P) => P.vaultGate },
+  { id: 'faherty', run: faherty, out: outAt((P) => P.fahertyOut), start: (P) => P.fahertyStart },
 ];
 
 // back: the saved trip, when you're picking one up again
 export async function runTasks(g, from = 0, back) {
-  if (back) { const n = STEPS.findIndex((s) => s.id === back.step); from = back.step === 'roam' ? STEPS.length : Math.max(0, n); g.npcs.enabled = from > 1; g.back = back; } g.dinner = new URLSearchParams(location.search).get('dinner') || back?.dinner || (Math.random() < 0.5 ? 'arroyos' : 'honor');
+  if (back) { const n = STEPS.findIndex((s) => s.id === back.step); from = back.step === 'roam' ? STEPS.length - !back.faherty : Math.max(0, n); /* finished before Faherty opened? It's your next stop */ g.npcs.enabled = from > 1; g.back = back; } g.dinner = new URLSearchParams(location.search).get('dinner') || back?.dinner || (Math.random() < 0.5 ? 'arroyos' : 'honor');
   const O = g.street.places; g.temp = []; card.querySelector('#nexttask').onclick = (e) => { e.currentTarget.blur(); skip(g); }; addEventListener('keydown', (e) => { if (e.code === 'KeyX' && !e.repeat) skip(g); });
   if (back) g.control = true; else if (from) { const p = STEPS[from].start(O); g.player.pos.set(p.x, 0, p.z); g.control = true; } // ?skip=2&task=1..6 jumps ahead for testing
   else { ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await pause(1500); ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD to walk, Shift to run, Space to jump, move the mouse to look around', 6500); g.after(10, () => ui.hint(g.input.touch ? 'Tap a text box to hide it' : 'Esc brings the cursor back. Click to hide a text box', 4500)); }
   // Every door you can go through stays open, any time you feel like it. A task that's on its way to one gets there first
   const HS = g.street.stores.homer, SP = g.street.stores.spots, homer = { out: { x: SP.homerOut[0], z: SP.homerOut[1], yaw: SP.homerRy }, run: () => homerVisit(own(g), ui) };
   g.offers = () => (HS.inside(g.player.pos) && !g.doors.visit && !g.air && !g.ride && (g.objective || g.roaming) ? [{ label: 'Shop Homer', icon: 'bag', run: () => g.doors.go(homer) }] : []);
-  g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }, { at: O.luckysDoor, r: 1.5, out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => luckysVisit(own(g)) }, { at: O.vaultDoor, r: 1.15, out: { ...O.vaultGate, yaw: Math.PI / 2 }, busy: () => step?.id === 'vault', run: () => vaultVisit(own(g)) }]); g.everyFrame.add(() => g.doors.update());
-  for (const s of STEPS.slice(from)) { g.trip.mark(s.id); await play(g, s); } g.trip.mark('roam'); roam(g);
+  g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }, { at: O.luckysDoor, r: 1.5, out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => luckysVisit(own(g)) }, { at: O.vaultDoor, r: 1.15, out: { ...O.vaultGate, yaw: Math.PI / 2 }, busy: () => step?.id === 'vault', run: () => vaultVisit(own(g)) }, { at: O.fahertyDoor, r: 1.15, out: O.fahertyOut, run: () => fahertyVisit(own(g), ui, when, true) }]); g.everyFrame.add(() => g.doors.update());
+  for (const s of STEPS.slice(from)) { g.trip.mark(s.id); await play(g, s); if (s.id === 'faherty') g.fahertyDone = true; } g.trip.mark('roam'); roam(g);
 }
 
 async function seeRoad(g) {
   g.npcs.enabled = true; const rw = g.roadwork, P = g.street.places; g.control = true; await newTask('See what’s blocking the road');
   g.setObjective(rw.spot(9.6, rw.east - 3.5), [{ ...P.vaultGate, r: 2 }, ...[...P.through].reverse(), ...P.alley]); await g.reach(4); g.setObjective(null); await finish(g);
+}
+
+async function faherty(g) {
+  g.npcs.enabled = true; g.control = true; const P = g.street.places; await newTask('Get a new look at Faherty'); const p = g.player.pos, W = [P.vaultGate, ...[...P.through].reverse(), ...P.alley], dist = W.map((w) => Math.hypot(w.x - p.x, w.z - p.z)), near = Math.min(...dist), lead = near < 9 ? W.slice(dist.indexOf(near)) : []; // from the Vault, out through the alley first
+  g.setObjective(P.fahertyDoor, [...lead.map((w) => ({ ...w, r: 2 })), ...P.fahertyVia(lead.at(-1) || p)]); if (!input.touch && Math.hypot(p.x - P.fahertyDoor.x, p.z - P.fahertyDoor.z) > 60) ui.hint('Hold Shift to run', 5000); await g.reach(1.25); await fahertyVisit(g, ui, when); await finish(g); g.control = true;
 }
 
 async function roam(g) {

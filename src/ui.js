@@ -34,8 +34,8 @@ export const ui = {
   keep: null, // what bubbles should stay off besides faces: () => [{ x, y, z, r, w }] in the world, w is how much it matters
   shop(o, S = SHOP) { // S: whose shop it is, from config.js
     const s = el.shop; s.classList.toggle('on', !!o); if (!o) return; const cash = (n) => '$' + (n % 1 ? n.toFixed(2) : n.toLocaleString('en-US')), link = (page) => S.url + (S.code ? `/discount/${encodeURIComponent(S.code)}?redirect=${encodeURIComponent(page)}` : page);
-    s.children[0].textContent = o.name; s.children[1].innerHTML = S.off ? `<s>${cash(o.price)}</s> ${cash(o.price * (1 - S.off / 100))}` : cash(o.price); s.children[2].textContent = S.note || `Friends & family, ${S.off}% off. ` + (S.code ? `Code ${S.code}` : 'Code coming soon');
-    s.children[3].textContent = S.url.replace(/^https:\/\/(www\.)?/, '') + ' ↗'; s.children[3].href = link(`/products/${o.handle}`); s.children[4].href = link(S.all);
+    s.children[0].textContent = o.name; s.children[1].innerHTML = S.off ? `<s>${cash(o.price)}</s> ${cash(o.price * (1 - S.off / 100))}` : cash(o.price); s.children[2].textContent = o.note || S.note || `Friends & family, ${S.off}% off. ` + (S.code ? `Code ${S.code}` : 'Code coming soon');
+    s.children[3].textContent = S.url.replace(/^https:\/\/(www\.)?/, '') + ' ↗'; s.children[3].href = o.page || link(`/products/${o.handle}`); s.children[4].href = link(S.all);
   },
   cancelChoice() { this._done?.(-1); },
   choose(list) {

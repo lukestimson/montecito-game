@@ -25,6 +25,7 @@ import { dropOff, makeCab } from './arrival.js';
 import { savedTrip, createTrip } from './save.js';
 import { makeDoorway, spill } from './doorway.js';
 import { makeMarket } from './market.js';
+import { wearBelt } from './homer.js';
 
 const params = new URLSearchParams(location.search); // ?from=india&f=1&skip=1 for testing
 // Come back to the trip you left, or land as someone new (never the same person twice in a row)
@@ -52,10 +53,12 @@ const g = {
   after(s, fn) { this.timers.push({ t: s, fn }); },
   setObjective(o, via = []) { this.objective = o; const n = o && this.back?.via; this.via = n != null && n < via.length ? via.slice(via.length - n) : [...via]; if (o) this.back = null; /* picked up mid-walk: skip the corners already turned */ },
   reach(r) { return new Promise((res) => { this.reachR = { r, res }; }); },
-  enter(room, x, z, yaw) { this.world = room; this.outside = false; clearBubbles(); room.scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.22; this.snap = true; },
-  exit(x, z, yaw) { this.world = null; this.outside = true; clearBubbles(); scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.2; this.snap = true; },
+  enter(room, x, z, yaw) { this.world = room; this.outside = false; clearBubbles(); room.scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.22; this.settle(); },
+  exit(x, z, yaw) { this.world = null; this.outside = true; clearBubbles(); scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.2; this.settle(); },
   ps() { return this.street.road.project(this.player.pos.x, this.player.pos.z).s; }, pd() { return this.street.road.project(this.player.pos.x, this.player.pos.z).d; },
   travelDir() { return this._dir || 1; },
+  // The camera goes with you through a door at once, even while a fade or a checklist has the controls
+  settle() { this.snap = true; if (this.fp) firstPerson(0.016); else this.follow(0.016); this.snap = true; },
   setView(fp) { this.fp = fp; this.snap = true; },
   giveHat(kind = 'cowboy') { this.hasHat = true; this.hat = kind; this.player.setCap(makeFineCap(kind)).scale.setScalar(1.12); this.bill.clear(); this.bill.add(makeFineBill(kind)); },
   // Where the camera sits for a spot, a heading and a tilt. boom: how far back, or as far as there's room for
@@ -149,7 +152,7 @@ function updateFlat(dt) {
 function updateObjective(dt, now) {
   const o = g.objective, show = !!o && (g.control || g.flat || g.sorry); const host = g.world?.scene || scene; if (glow.parent !== host) host.add(glow); if (arrow.parent !== host) host.add(arrow); glow.visible = !!o; arrow.visible = false;
   if (o) {
-    glow.position.set(o.x, o.y || 0, o.z); glow.userData.m.uniforms.t.value = now; glow.userData.r.scale.setScalar(1 + Math.sin(now * 3) * 0.08);
+    glow.position.set(o.x, o.y || 0, o.z); glow.scale.set(1, g.world ? 0.4 : 1, 1); /* low indoors, so it never washes over a face */ glow.userData.m.uniforms.t.value = now; glow.userData.r.scale.setScalar(1 + Math.sin(now * 3) * 0.08);
     // Follow waypoints around buildings; skip any the player has already passed
     const p = g.player.pos; const D = (a) => Math.hypot(a.x - p.x, a.z - p.z); while (g.via?.length) { const w = g.via[0], nx = g.via[1] || o; if (D(w) < (w.r || 5) || D(nx) < Math.hypot(nx.x - w.x, nx.z - w.z) * 0.8) g.via.shift(); else break; }
     const tg = g.via?.[0] || o, dx = tg.x - p.x, dz = tg.z - p.z, d = Math.hypot(dx, dz);
@@ -188,6 +191,7 @@ function parkedCars() {
   for (const [t, c, x] of line) { const q = g.street.road.at(g.street.near(x), 6.5); put(t, c, x, q.z, 0.12, { s: t === 'gwagon' ? 1.08 : 1 }); }
   const R = g.street.road; const cols = ['#e9e6df', '#1d1f22', '#8e9aa5', '#27466b', '#6b2a30', '#cfd3d0', '#3f5a4a']; let i = 0;
   for (let s = R.project(-36, 6).s; s < R.length - 90; s += 10.8) for (const d of [6.5, -6.5]) { i++; if ((i * 7) % 5 > 2 || (s > DIG.s - 24 && s < DIG.s + 30)) continue; const q = R.at(s + (d > 0 ? 0 : 4), d), c = g.street.circle.project(q.x, q.z); if (Math.abs(c.d) < 9 || (d > 0 && Math.abs(s - R.project(g.street.places.honorDoor.x, g.street.places.honorDoor.z).s) < 10)) continue; const a = Math.atan2(q.tx, q.tz) + (d > 0 ? 1 : -1) * 1.05; const [t, hue] = i % 9 === 4 ? ['corvette', '#2b3542'] : i % 9 === 7 ? ['targa', '#f3eee2'] : i % 11 === 8 ? ['f8', '#d3202a'] : i % 13 === 6 ? ['pagoda', '#b9cdd1'] : [['benz', 'audi', 'gwagon', 'x5m', 'benz', 'range', 'm4', 'audi', 'x5m', 'maserati', 'range'][(i * 4) % 11], cols[(i * 5) % 7]]; put(t, hue, q.x, q.z, a); }
+  for (const c of g.street.village.cars) put(...c);
   // Fold the whole line-up into a few big meshes, one lot per stretch of road, so forty parked cars cost about as much to draw as four
   const lots = new Map(), bake = (o) => { const q = o.geometry.clone().applyMatrix4(o.matrixWorld); if (q.index) return null; for (const k in q.attributes) if (!['position', 'normal', 'color'].includes(k)) q.deleteAttribute(k); return q.attributes.color && q.attributes.normal ? q : null; };
   for (const c of all) { c.updateMatrixWorld(true); const lot = Math.floor(c.position.x / 55), gone = []; c.traverse((o) => { if (!o.isMesh || (o.material !== MAT_SHINY && o.material !== MAT_GLOW)) return; const q = bake(o); if (!q) return; const k = lot + (o.material === MAT_GLOW ? 'g' : ''); if (!lots.has(k)) lots.set(k, []); lots.get(k).push(q); gone.push(o); }); for (const o of gone) { o.geometry.dispose(); o.removeFromParent(); } }
@@ -199,7 +203,9 @@ function parkedCars() {
 async function boot() {
   resize(); await Promise.race([Promise.all(['Yellowtail', 'Permanent Marker', 'Barlow Condensed', 'Elsie Swash Caps', 'Coast Village Sign'].map((f) => document.fonts.load(`700 40px "${f}"`, 'Lucky’s'))), wait(1800)]).catch(() => {});
   g.street = createStreet(scene); parkedCars(); g.player = makePerson(look); scene.add(g.player.group);
-  g.player.recolorPants = (c) => { const p = makePerson({ ...look, bottom: 'pants', kurta: false, bottomColor: c }); g.player.mesh.geometry = p.mesh.geometry; };
+  // New clothes: whatever you've put on since you landed, over what you flew in. A shirt gets tucked in if there's a belt to show off
+  g.outfit = {}; g.player.wear = (o) => { Object.assign(g.outfit, o); const p = makePerson({ ...look, ...g.outfit, tuck: !!g.leather?.belt }); g.player.mesh.geometry.dispose(); g.player.mesh.geometry = p.mesh.geometry; if (g.leather?.belt) wearBelt(g); };
+  g.player.recolorPants = (c) => g.player.wear({ bottom: 'pants', kurta: false, bottomColor: c });
   g.bill = new THREE.Group(); g.bill.position.set(0, 0.148, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
   g.npcs = new NPCs(scene, g.street); g.npcs.cast(); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.trip = createTrip(g, again ? old : {}); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, T.country); warmVoices(); g.player.pos.set(4, 0, 5);
   // The market's doors stand open: picture the room behind them once, and keep it for the first time you walk in
