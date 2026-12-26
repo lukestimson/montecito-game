@@ -119,7 +119,7 @@ export function createRoadwork(g) {
     S.on = S.busy = true; g.control = false; const obj = g.objective, via = g.via; g.setObjective(null); const c = g.camera, cam = (d, y, u, ld, ly, lu, f = 50) => { c.fov = c.aspect < 1 ? f * 1.35 : f; c.position.copy(W(d, u, y)); c.lookAt(W(ld, lu, ly)); }; ui.bars(true); close(); site.visible = true; kit.visible = cast.visible = false; S.roll = 1;
     await g.shot(0.05, () => cam(-6.5, 1, -2, 1, 2, 40)); ui.alert('IS THAT AN EXCAVATOR?!');
     await g.shot(3, (k, t, dt) => { const e = 1 - (1 - k) ** 2.4; ex.group.position.z = lerp(EX.u + 62, EX.u, e); dump.position.z = lerp(DU.u + 48, DU.u, Math.min(1, e * 1.06)); S.roll = 1 - k; S.beepT -= dt; if (S.beepT < 0) { S.beepT = 0.75; sfx.reverse(); } cam(-6.5 + k * 1.2, 1 + k * 0.5, -3.5 - k * 2, 1.5, 2.2 + k * 0.8, lerp(34, 12, e), 52); c.rotation.z += Math.sin(t * 40) * 0.0035 * e; }); S.roll = 0; ex.group.position.z = EX.u; dump.position.z = DU.u;
-    kit.visible = cast.visible = true; S.dropT = 0; await g.shot(1.9, (k) => cam(11 - k * 1.5, 2.6, EAST - 10.5, -1, 1.7, EAST));
+    kit.visible = cast.visible = true; S.dropT = 0; await g.shot(1.9, (k) => cam(6.4 - k * 1.2, 2.5, EAST - 10.5, -0.6, 1.7, EAST) /* on the road side of the street trees */);
     say('ray', LINES[0][1], 3.1); S.go = true; await g.shot(3.1, (k) => cam(1 + k * 0.4, 1.75, EAST - 1.7 + k * 0.3, 2.4, 2.3 - k * 0.2, EAST + 5, 58));
     say('margot', LINES[1][1], 2.6); await g.shot(2.6, (k) => cam(0.4 - k * 0.5, 1.6, EAST + 1.3, 1.6, 1.5, EAST - 3, 58));
     S.line = 2; S.talkT = 1.2; ui.bars(false); if (!g.objective) g.setObjective(obj, via); /* unless a new task gave you somewhere to be meanwhile */ g.snap = true; g.control = true; S.busy = false;
