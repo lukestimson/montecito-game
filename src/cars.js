@@ -22,7 +22,7 @@ export function makeCar(type, color, o = {}) {
   if (S.bar) L.push(R(xf(box(0.06, 0.05, 1.86, '#ffffff', 0), 2.9, 1.06, 0)), R(xf(box(0.06, 0.05, 1.96, '#ff3b2e', 0), -2.9, 1.38, 0)));
   if (S.glow) L.push(...S.glow().map(R)); inner.add(mesh(L, MAT_GLOW, false, false)); S.dress?.(inner);
   g.scale.setScalar(k);
-  return { group: g, inner, spin, r: S.r, type, open: S.open, half: (S.half || 2.4) * k, hw: S.hw * k, roll(d) { for (const w of spin) w.rotation.x += d / (S.r * k); } };
+  return { group: g, inner, spin, r: S.r, type, color, open: S.open, half: (S.half || 2.4) * k, hw: S.hw * k, roll(d) { for (const w of spin) w.rotation.x += d / (S.r * k); } };
 }
 
 // Oversized Halloween lawn skeleton, standing in a truck bed and waving at everybody

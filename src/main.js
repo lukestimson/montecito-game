@@ -14,6 +14,7 @@ import { makeFineCap, makeFineBill } from './caps.js';
 import { makeCar } from './cars.js';
 import { parked } from './drive.js';
 import { NPCs, HIT_LINES } from './npcs.js';
+import { createMap } from './map.js';
 import { ui, el, bubble, updateBubbles, clearBubbles, wait } from './ui.js';
 import { input, lookMode } from './input.js';
 import { fit } from './fit.js';
@@ -172,7 +173,8 @@ function frame(t) { requestAnimationFrame(frame); const dt = pace.step(t, !!(g.r
 // Shadows are drawn on a grid. Moving that grid in whole squares keeps their edges from crawling as you walk
 const SX = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(), SY = SUN.clone().cross(SX), SQ = 60 / sun.shadow.mapSize.x;
 function aimSun(x, z) { const p = sun.target.position.set(x, 0, z), a = Math.round(p.dot(SX) / SQ) * SQ, b = Math.round(p.dot(SY) / SQ) * SQ, c = p.dot(SUN); p.set(0, 0, 0).addScaledVector(SX, a).addScaledVector(SY, b).addScaledVector(SUN, c); sun.position.copy(p).addScaledVector(SUN, 60); }
-function draw() { const host = g.world?.scene || scene; if (g.renderOverride) renderer.render(g.renderOverride.scene, g.renderOverride.cam); else if (g.ready) renderer.render(host, camera); }
+function draw() { scenery(); g.map?.draw(); }
+function scenery() { const host = g.world?.scene || scene; if (g.renderOverride) renderer.render(g.renderOverride.scene, g.renderOverride.cam); else if (g.ready) renderer.render(host, camera); }
 const busyUI = () => el.choices.childElementCount > 0 || [el.ask, el.begin, el.shop].some((q) => q.classList.contains('on'));
 function tickGame(dt) {
   ticks++; const now = (g.now = (g.now || 0) + dt);
@@ -182,10 +184,10 @@ function tickGame(dt) {
     g.grace = Math.max(0, (g.grace || 0) - dt);
     if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
     if (g.outside && !g.world) g.npcs.update(dt, g); if (g.world) g.world.update(dt);
-    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); lookMode(busyUI() ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
+    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); lookMode(busyUI() || g.map?.on ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
     const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z); g.street.sky.position.set(camera.position.x, 0, camera.position.z);
   }
-  const host = g.world?.scene || scene; if (camera.parent !== host) host.add(camera); camera.updateProjectionMatrix();
+  g.map?.tick(dt); const host = g.world?.scene || scene; if (camera.parent !== host) host.add(camera); camera.updateProjectionMatrix();
   g.sound?.update(dt); draw(); dissolve.draw(dt); if (g.ready && !g.renderOverride) updateBubbles(camera, dt);
 }
 
@@ -219,7 +221,7 @@ async function boot() {
   // Upload the whole street behind the black screen so the cut from montage to cab doesn't hitch
   if (!(again && old.step !== 'intro' && old.p) && params.get('skip') !== '2') { g.cab = makeCab(look); scene.add(g.cab.group); g.cab.room.visible = true; g.cab.group.add(g.cab.arm); }
   camera.position.set(12, 2, 6); camera.lookAt(-60, 1, 0); renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } }); renderer.render(scene, camera); scene.traverse((o) => { if (o.isMesh) o.frustumCulled = o.userData.fc; }); dissolve.warm(); if (g.cab) g.cab.group.visible = false;
-  g.gulls = createGulls(g); g.everyFrame.add((dt) => g.gulls.update(dt));
+  g.gulls = createGulls(g); g.everyFrame.add((dt) => g.gulls.update(dt)); g.map = createMap(g, renderer); g.map.warm();
   g.sound = createSoundscape(g); setHome(T.country); requestAnimationFrame(frame);
   if (again && old.step !== 'intro' && old.p) return comeBack();
   g.trip.start(); if (!params.has('skip')) await playIntro(g);

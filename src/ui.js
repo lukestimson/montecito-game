@@ -82,7 +82,7 @@ export function clearBubbles() { for (const b of live) b.d.remove(); live.clear(
 // Where a bubble goes: over the speaker's head if it can, otherwise to one side. It settles wherever it covers the least of what matters:
 // faces, whatever the scene is about (ui.keep), the other bubbles, the task card and the buttons.
 let fixed = [], fixedT = 0; const face = new THREE.Vector3(), lim = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
-const UI = [['#task.on', 4], ['#view', 3], ['#mute', 3], ['#again', 3], ['#cash', 3], ['#say.on', 4], ['#choices button', 4], ['#pets .on', 3], ['#stick', 2], ['#jump', 2]];
+const UI = [['#task.on', 4], ['#view', 3], ['#mute', 3], ['#again', 3], ['#cash', 3], ['#mini.on', 3], ['#say.on', 4], ['#choices button', 4], ['#pets .on', 3], ['#stick', 2], ['#jump', 2]];
 function covered(x, y, w, h, list) { let c = 0; for (const q of list) { const a = Math.min(x + w, q[2]) - Math.max(x, q[0]), b = Math.min(y + h, q[3]) - Math.max(y, q[1]); if (a > 0 && b > 0) c += a * b / Math.min(w * h, (q[2] - q[0]) * (q[3] - q[1])) * q[4]; } return c; }
 export function updateBubbles(cam, dt) {
   cam.getWorldPosition(eye); if (!live.size) return; const W = innerWidth, H = innerHeight, k = fit.k, m = 8 * k, gap = 13 * k, px = H / 2 / Math.tan(cam.fov * Math.PI / 360), again = (fixedT -= dt) < 0;
