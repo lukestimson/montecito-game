@@ -1,6 +1,6 @@
 // Every way people can meet on the sidewalk, one after another. Each number is a count of frames where someone stood inside someone else
 export async function run(kinds = ['brenda', 'wayne', 'andreas', 'ryan', 'nicholas', 'dogs', 'car', 'car', 'car', 'stroller', 'stroller'], s0 = 118) {
-  const S = window.S, C = window.C, g = window.__g, N = g.npcs, R = N.st.road, res = []; N.hazT = 9999; for (const k in N.next) N.next[k] = 9999; const was = g.flatten; g.flatten = () => {};
+  const S = window.S, C = window.C, g = window.__g, N = g.npcs, R = N.st.road, res = []; N.hazT = 9999; N.visits.off = true; const was = g.flatten; g.flatten = () => {};
   for (const k of kinds) {
     S.look(); await S.on(s0, 8, 1); if (N.star) { N.guests[N.star].show(false); N.star = null; } N.clearHazards();
     if (N.guests[k]) { N.star = k; Object.assign(N.guests[k].walk, { s: s0 + 22, dir: -1, side: 1, a: null }); N.guests[k].show(true); N.add(N.strollers(R, s0 - 17, 1, 1)); } else N.add(k === 'dogs' ? N.dogMom(R, s0 + 20, 11, -1) : k === 'car' ? N.rogueCar(R, s0 + 32, -1, 1) : N.strollers(R, s0 + 20, -1, 1));

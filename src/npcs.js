@@ -20,6 +20,7 @@ import { createPickle } from './pickle.js';
 import { createVolley } from './volley.js';
 import { createBrothers } from './brothers.js';
 import { createCrowd } from './crowd.js';
+import { createVisits } from './visits.js';
 import { makeStroller } from './stroller.js';
 
 const face = (dx, dz) => Math.atan2(dx, dz);
@@ -35,7 +36,7 @@ const TALK = [['tanto', 'I just picked this guy up on the side of the road!'], [
 export class NPCs {
   constructor(scene, street) {
     this.scene = scene; this.st = street; this.list = []; this.walkers = []; this.traffic = []; this.hazT = 9; this.hazI = 0; this.enabled = false;
-    this.seen = {}; this.next = {}; ['brenda', 'andreas', 'wayne', 'tino', 'janet', 'tanto', 'julie', 'vadim', 'doodle', 'ryan', 'nicolie', 'nicholas'].map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).forEach(([, k], i) => { this.next[k] = 10 + i * 11 + rr(0, 4); }); this.star = null; this.spare = Array.from({ length: 9 }, () => { const p = randomLocal(); p.group.visible = false; scene.add(p.group); return p; });
+    this.seen = {}; this.star = null; this.spare = Array.from({ length: 9 }, () => { const p = randomLocal(); p.group.visible = false; scene.add(p.group); return p; });
     for (let i = 0; i < 13; i++) { const p = randomLocal(); scene.add(p.group); this.walkers.push({ p, s: rr(40, 260), side: i % 2 ? 1 : -1, d: rr(10.7, 12.5), dir: Math.random() < 0.5 ? 1 : -1, sp: rr(1, 1.7) }); }
     this.crowd = createCrowd(this); this.bend = 0; this.bent = 0;
     // Mostly German, mostly silver. Once in a while something to turn your head: whatever drives out of sight can come back as another car
@@ -48,22 +49,15 @@ export class NPCs {
     { const tr = createTrolley(scene); this.traffic.push({ car: tr.car, tr, s: -9999, dir: 1, sp: 5.4, v: 5.4, wait: 20 }); } // the sightseeing trolley
   }
   // Everyone who gets a scripted part is made up front, so nobody has to be built in the middle of a scene
-  cast() { this.tanto = { ...makeTantoAndPavo(), s: 0, dir: -1, i: 0, wait: 0, a: null }; this.scene.add(this.tanto.group); this.tanto.group.visible = false; this.copper = createCopper(this);
-    const T = this.tanto; T.walk = T; T.show = (on) => { T.group.visible = on; }; T.roll = T.update; this.guests = { brenda: this.copper, tanto: { walk: T, show: T.show, update: (dt, g, pl) => this.rollTanto(dt, g, pl) }, wayne: createSkiers(this), andreas: createAndreas(this), tino: createTino(this), janet: createCouple(this), julie: createJulie(this), vadim: createVadim(this), doodle: createDoodle(this), ryan: createPickle(this), nicolie: createVolley(this), nicholas: createBrothers(this) }; for (const k in this.guests) this.guests[k].show(false); this.tbone = createTbone(this); }
+  cast(ages) { this.tanto = { ...makeTantoAndPavo(), s: 0, dir: -1, side: 1, i: 0, wait: 0, a: null }; this.scene.add(this.tanto.group); this.tanto.group.visible = false; this.copper = createCopper(this);
+    const T = this.tanto; T.walk = T; T.show = (on) => { T.group.visible = on; }; T.roll = T.update; this.guests = { brenda: this.copper, tanto: { walk: T, show: T.show, update: (dt, g, pl) => this.rollTanto(dt, g, pl) }, wayne: createSkiers(this), andreas: createAndreas(this), tino: createTino(this), janet: createCouple(this), julie: createJulie(this), vadim: createVadim(this), doodle: createDoodle(this), ryan: createPickle(this), nicolie: createVolley(this), nicholas: createBrothers(this) }; for (const k in this.guests) this.guests[k].show(false); this.tbone = createTbone(this); this.visits = createVisits(this, ages); }
   // What E (and Q) would do right now, and what speech bubbles must not cover
-  pets() { return (this.star && this.guests[this.star].pets?.()) || []; }
-  keep(g) { return (this.star && this.guests[this.star].keep?.(g)) || []; }
-  // The regulars are treats, not wallpaper: one at a time, in a different order every trip, everybody once before anybody twice, and they keep going instead of doubling back
-  visits(dt, g, pr) {
-    const R = this.st.road, S = this.star, ps = pr.s, end = (k) => { this.guests[k].show(false); this.star = null; this.next[k] = rr(200, 260); for (const o in this.next) if (o !== k) this.next[o] = Math.max(this.next[o], 11); };
-    if (S) { const W = this.guests[S].walk, on = (W.s - ps) * W.dir; if (!g.petting && (on > 85 || on < -100 || W.s < 48 || W.s > R.length - 12)) end(S); return; }
-    if (!g.control || Math.abs(pr.d) > 22 || this.list.some((e) => e.cameo)) return;
-    for (const k in this.next) this.next[k] -= dt; const least = Math.min(...Object.keys(this.next).map((k) => this.seen[k] || 0));
-    for (const k in this.next) { if ((this.seen[k] || 0) > least || this.next[k] > 0) continue; const dir = [g.travelDir(), -g.travelDir()].find((d) => ps + d * 80 > 52 && ps + d * 80 < R.length - 16); if (!dir) continue; this.seen[k] = (this.seen[k] || 0) + 1; this.star = k; const at = { s: ps + dir * 80, dir: -dir, side: pr.d >= 0 ? 1 : -1, a: null }; Object.assign(this.guests[k].walk, at); this.guests[k].show(true); return; }
-  }
+  get about() { const l = this.visits.tails.map((T) => T.k); if (this.star) l.unshift(this.star); return l; } // the regulars out right now
+  pets() { return this.about.flatMap((k) => this.guests[k].pets?.() || []); }
+  keep(g) { return this.about.flatMap((k) => this.guests[k].keep?.(g) || []); }
   rollTanto(dt, g, pl) {
     const T = this.tanto, R = this.st.road;
-    const p = T.group.position, dist = Math.hypot(p.x - pl.x, p.z - pl.z), near = dist < 6.5, sp = dist < 3 ? 0.35 : 1.05; T.s += T.dir * sp * dt; const h = this.heading(R, T.s, 12.3, T.dir); p.set(h.x, 0, h.z); if (T.a === null) T.a = h.a; let da = (h.a - T.a) % 6.283; if (da > 3.142) da -= 6.283; if (da < -3.142) da += 6.283; T.a += da * Math.min(1, dt * 3); T.group.rotation.y = T.a; T.update(dt, sp, near);
+    const p = T.group.position, dist = Math.hypot(p.x - pl.x, p.z - pl.z), near = dist < 6.5, sp = dist < 3 ? 0.35 : 1.05; T.s += T.dir * sp * dt; const h = this.heading(R, T.s, T.side * 11.1, T.dir); p.set(h.x, 0, h.z); if (T.a === null) T.a = h.a; let da = (h.a - T.a) % 6.283; if (da > 3.142) da -= 6.283; if (da < -3.142) da += 6.283; T.a += da * Math.min(1, dt * 3); T.group.rotation.y = T.a; T.update(dt, sp, near);
     T.wait -= dt; if (near && T.wait < 0 && g.control) { const f = T.group.rotation.y, dx = pl.x - T.group.position.x, dz = pl.z - T.group.position.z, d = Math.hypot(dx, dz), ahead = d < 7 && (dx * Math.sin(f) + dz * Math.cos(f)) / (d || 1) > 0.6; const [who, line] = ahead && !T.warned ? ['tanto', WARN[(T.w = (T.w || 0) + 1) % 2 ? 0 : 1]] : TALK[T.i++ % TALK.length]; T.warned = ahead; T.wait = 8; bubble(T[who].group, line, { who: who === 'tanto' ? 'Tanto' : 'Pavo', y: who === 'tanto' ? 1.75 : 2.05, t: 4.5, wait: !ahead }); }
     if (g.control && pl.y < 1) for (const o of [0.25, -0.75]) { const x = p.x + Math.sin(T.a) * o, z = p.z + Math.cos(T.a) * o, d = Math.hypot(pl.x - x, pl.z - z) || 1; if (d < 0.85) { pl.x += (pl.x - x) / d * (0.85 - d); pl.z += (pl.z - z) / d * (0.85 - d); } }
   }
@@ -98,11 +92,11 @@ export class NPCs {
       const dx = pl.x - h.x, dz = pl.z - h.z, c = Math.cos(h.a), n = Math.sin(h.a), lx = dx * c - dz * n, lz = dx * n + dz * c; return pl.y < 0.82 && U.some((u) => Math.abs(lx - u.x) < u.hw + 0.06 && lz > u.z - 1.45 && lz < u.z + 0.65); } }; return e;
   }
   // Is one of the regulars about to need some room?
-  starBy(e, side) { const W = this.star && this.guests[this.star].walk; return !!W && W.side * side > 0 && Math.abs(W.s - e.s) < 9.5; }
+  starBy(e, side) { return this.about.some((k) => { const W = this.guests[k].walk; return W.side * side > 0 && Math.abs(W.s - e.s) < 9.5; }); }
   rogueCar(path, s, dir, side) {
     const t = Math.random() < 0.6 ? 'gwagon' : 'maserati', car = makeCar(t, t === 'gwagon' ? pick(['#1d1f22', '#f3f1ec', '#b8c4a8']) : '#8e2430', { s: t === 'gwagon' ? 1.15 : 1 }); this.scene.add(car.group); const dr = makePerson({ fem: true, hair: 'long', hairColor: '#e6c77f', glasses: '#26211f' });
     const lane = dir > 0 ? -2 : 2; let d = lane, honk = false; const e = { kind: 'car', s, dir, alertText: t === 'gwagon' ? 'G WAGON ON THE SIDEWALK!' : 'MASERATI, MID-TEXT, INCOMING!', objs: [car.group], root: car.group, side, ro: { g: car.group, car, kind: 'car' }, range: 24,
-      update: (dt, pl, ps) => { const ahead = (ps - e.s) * dir, on = ahead < 26 && ahead > -9 && !(this.star && this.guests[this.star].walk.side === side && Math.abs((this.guests[this.star].walk.s - e.s) * dir - 5) < 12); e.at = Math.abs(d); e.near = on || e.at > 7.6; const sp = on ? 5 : 8; e.s += dir * sp * dt; const pd = d; d = lerp(d, on ? side * 11.2 : Math.sign(lane) * laneD(e.s, 2), Math.min(1, dt * 1.1)); const h = this.heading(path, e.s, d, dir); car.group.position.set(h.x, 0, h.z); car.group.rotation.y = h.a + Math.atan2((d - pd) * dir, sp * dt); car.inner.rotation.z = Math.sin(e.s * 0.9) * 0.03; car.inner.position.y = Math.abs(d) > 8 ? Math.abs(Math.sin(e.s * 1.7)) * 0.07 : 0; car.roll(sp * dt); if (ahead < 15 && ahead > 0 && !honk) { honk = true; sfx.honk(car.group.position); } return this.carHit(car, pl); } }; return e;
+      update: (dt, pl, ps) => { const ahead = (ps - e.s) * dir, on = ahead < 26 && ahead > -9 && !this.about.some((k) => { const W = this.guests[k].walk; return W.side === side && Math.abs((W.s - e.s) * dir - 5) < 12; }); e.at = Math.abs(d); e.near = on || e.at > 7.6; const sp = on ? 5 : 8; e.s += dir * sp * dt; const pd = d; d = lerp(d, on ? side * 11.2 : Math.sign(lane) * laneD(e.s, 2), Math.min(1, dt * 1.1)); const h = this.heading(path, e.s, d, dir); car.group.position.set(h.x, 0, h.z); car.group.rotation.y = h.a + Math.atan2((d - pd) * dir, sp * dt); car.inner.rotation.z = Math.sin(e.s * 0.9) * 0.03; car.inner.position.y = Math.abs(d) > 8 ? Math.abs(Math.sin(e.s * 1.7)) * 0.07 : 0; car.roll(sp * dt); if (ahead < 15 && ahead > 0 && !honk) { honk = true; sfx.honk(car.group.position); } return this.carHit(car, pl); } }; return e;
   }
   local(g, p) { const dx = p.x - g.position.x, dz = p.z - g.position.z, c = Math.cos(g.rotation.y), n = Math.sin(g.rotation.y); return [dx * c - dz * n, dx * n + dz * c]; }
   // Roof height of a rideable thing under a point, or 0 when you're not over it
@@ -127,7 +121,7 @@ export class NPCs {
   }
 
   update(dt, g) {
-    const pl = g.player.pos, pr = this.st.road.project(pl.x, pl.z), ps = pr.s; this.player = g; const ride = g.ride, seat = ride && this.local(ride.g, pl), ra = ride?.g.rotation.y, rx = ride?.g.position.x, rz = ride?.g.position.z; this.visits(dt, g, pr); if (this.star) { const W = this.guests[this.star].walk; this.bend = lerp(this.bend, this.crowd.wide(W.s, W.side) ? 0.95 : 0, Math.min(1, dt * 1.7)); this.bent = this.bend; this.guests[this.star].update(dt, g, pl); this.bent = 0; }
+    const pl = g.player.pos, pr = this.st.road.project(pl.x, pl.z), ps = pr.s; this.player = g; const ride = g.ride, seat = ride && this.local(ride.g, pl), ra = ride?.g.rotation.y, rx = ride?.g.position.x, rz = ride?.g.position.z; this.visits.update(dt, g, pr); const go = (k, T) => { const W = this.guests[k].walk; T.bend = lerp(T.bend, this.crowd.dodge(W, T.bend), Math.min(1, dt * 1.9)); this.bent = T.bend; this.guests[k].update(dt, g, pl); this.bent = 0; }; if (this.star) go(this.star, this); for (const T of this.visits.tails) go(T.k, T);
     // Everyone else gives the regulars room: step to the curb or the wall to pass, and wait politely out of the shot while someone is being petted
     const busy = !!(g.petting || g.sorry), S = this.st.road.length;
     for (const w of this.walkers) {

@@ -17,7 +17,7 @@ export function createCrowd(npcs) {
   const thing = (o, s, d, side, r, l, v, far, now = d) => { const q = (things[n++] ||= {}); q.o = o; q.s = s; q.d = d; q.side = side; q.r = r; q.l = l; q.v = v; q.far = far; q.now = now; };
   function gather(g, pr) {
     n = 0; const pl = g.player.pos; if (Math.abs(pr.d) > 7.5 && pl.y < 1.2 && !g.ride) thing('you', pr.s, Math.abs(pr.d), Math.sign(pr.d), 0.34, 0.34, 0, 3.4);
-    if (npcs.star) { const W = npcs.guests[npcs.star]; for (const p of [...W.keep?.(g) || [], ...(W.mom ? [W.mom.pos] : []), ...(npcs.star === 'tanto' ? [npcs.tanto.group.position] : [])]) { const q = road.project(p.x, p.z); thing(W, q.s, Math.abs(q.d), Math.sign(q.d), 0.42, 0.45, 0, 5); } }
+    for (const k of npcs.about) { const W = npcs.guests[k]; for (const p of [...W.keep?.(g) || [], ...(W.mom ? [W.mom.pos] : []), ...(k === 'tanto' ? [npcs.tanto.group.position] : [])]) { const q = road.project(p.x, p.z); thing(W, q.s, Math.abs(q.d), Math.sign(q.d), 0.42, 0.45, 0, 5); } }
     for (const e of npcs.list) {
       if (e.kind === 'stroller') thing(e, e.s - e.dir * (0.2 + e.file * 1.35), e.mid, e.side, e.half, 1.3 + e.file * 1.35, e.dir * e.v, 12); else if (e.kind === 'dogs') thing(e, e.s, Math.abs(e.d), Math.sign(e.d), 1.5, 1.5, e.dir * 1.25, 9);
       else if (e.kind === 'car') { if (e.near) thing(e, e.s, 11.2, e.side, 1.35, 2.9, e.dir * 5, 17, e.at); }
@@ -76,7 +76,14 @@ export function createCrowd(npcs) {
     w.nosy ??= Math.random() < 0.45; const off = angDiff(w.a, want), on = w.st || (w.nosy && dist < 3.6 && Math.abs(off) < 1.5 && g.control); w.eye = lerp(w.eye || 0, on ? 1 : 0, Math.min(1, dt * (on ? 7 : 4))); if (w.eye > 0.02 && dist < 20) { const t = clamp(off, -1.15, 1.15) * w.eye; p.nudge('head', w.st === 1 && w.n === 3 ? 0.08 * w.eye : -0.02, t * 0.75 + (w.st === 1 && w.n === 3 ? Math.sin(w.t * 11) * 0.3 * clamp(1.4 - w.t, 0, 1) : 0), w.st === 1 && w.n === 2 ? 0.16 * w.eye : 0); p.nudge('spine', w.jolt ? -0.22 * w.jolt : 0, t * 0.22); }
     return { h, dist };
   }
-  return { update, settle, wide: (s, side) => npcs.list.some((e) => (e.kind === 'stroller' || e.kind === 'dogs' || (e.cameo && e.cameo !== 'gene')) && (e.side ?? side) === side && Math.abs(e.s - s) < 9.5),
+  // How far a regular should step to one side: out toward the shops for a stroller, and round any table, planter or lamp in the next few steps
+  const wide = (s, side) => npcs.list.some((e) => (e.kind === 'stroller' || e.kind === 'dogs' || (e.cameo && e.cameo !== 'gene')) && (e.side ?? side) === side && Math.abs(e.s - s) < 9.5);
+  const dodge = (W, now) => {
+    const want = wide(W.s, W.side) ? 0.95 : 0, A = []; for (let k = -1; k < 8; k++) A.push(row(road, W.side, W.s + W.dir * k * 0.6)); let best = want, low = 1e9;
+    for (let i = 1; i < N - 1; i++) { const o = LO + i * STEP - 11.25; if (o < -2.2 || o > 1.6) continue; let c = Math.abs(o - want) + Math.abs(o - now) * 0.35; for (let k = 0; k < 9; k++) c += (A[k][i] ? 14 - k : 0) + (A[k][i - 1] || A[k][i + 1] ? 3 : 0); if (c < low) { low = c; best = o; } }
+    return Math.abs(best) < 0.2 ? 0 : best;
+  };
+  return { update, settle, dodge,
     // Keeps a point clear of everybody. Used by the dogs, who go round people rather than through them
     off(q, r) { for (const w of npcs.walkers) if (w.near) { const p = w.p.pos, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1; if (d < r) { q.x += dx / d * (r - d); q.z += dz / d * (r - d); } } return q; },
     stuck: (e) => npcs.walkers.some((w) => w.near && w.side === e.side && !w.open && Math.abs(w.s - e.s) < 4 && Math.abs(w.o - e.mid) < e.half + 0.3),
