@@ -53,6 +53,28 @@ export const FAHERTY = {
 // clinic: where you wake up if you run out of hearts, and which way you face
 export const MONEY = { start: 300, every: [25, 45], heal: 75, clinic: [71, -17.6, 0] };
 
+// Parking cars at Lucky's. time: seconds before the last car. wage: for turning up. A tip is `tip` plus up to `fast` for hurrying and `straight` for lining it up, less `dent` for every scrape.
+// Enzo and the guests are made up. Each guest turns up in one of their own cars: [type in cars.js, color, what it's called]
+export const VALET = {
+  time: 120, wage: 1500, tip: 700, fast: 1100, straight: 600, dent: 450, least: 150,
+  hello: 'You can drive, yeah? Great. That’s the whole interview.',
+  again: 'Back for more? Good. Nobody else showed up.',
+  rules: 'Park it in the orange space. Bring me the keys. Don’t find out how fast it goes.',
+  clean: ['Not a scratch. Who are you?', 'Beautiful. I almost cried.', 'Perfect. Now act like it was hard.'],
+  dented: ['That was there before. We agree it was there before.', 'I didn’t see that. The owner is going to see that.'],
+  slow: 'There you are. I was about to file a report.',
+  good: 'That’s the shift. You’re a natural. Don’t let it go to your head.',
+  rough: 'That’s the shift. I’m told the insurance is very good.',
+  quit: 'Leaving early? Fine. The cars will remember.',
+  dents: { car: ['THAT’LL BUFF OUT', 'IT’S A LEASE. PROBABLY.', 'NOBODY SAW THAT', 'MONTECITO KISS'], curb: ['CURB CHECK', 'THAT WAS THE CURB'] },
+  guests: [
+    { who: 'Mitzi', cars: [['rolls', '#e9e2d0', 'Rolls-Royce'], ['audi', '#7a1f2b', 'burgundy sedan']], lines: ['Don’t adjust the seat. It knows me.', 'If it smells like gardenias, that’s me.'], look: { fem: true, skin: '#f0c9ab', hair: 'bob', hairColor: '#e6e2da', topColor: '#d43f7a', bottom: 'wide', bottomColor: '#fbf6ea', shoeColor: '#c9a86c', earrings: '#f2c14e', glasses: '#26211f', lips: '#c4304c', h: 0.95 } },
+    { who: 'Trent', cars: [['cybertruck', '#c3c9cd', 'Cybertruck'], ['lambo', '#e8862a', 'Lamborghini']], lines: ['It drives itself. Mostly into things.', 'If it talks to you, don’t answer. It learns.'], look: { skin: '#e8b48c', hair: 'short', hairColor: '#6b4a30', topColor: '#7f8a95', under: '#20242c', vest: '#2b3542', bottomColor: '#3a3f4a', shoeColor: '#f4f4f0', sole: '#d9d9d2', h: 1.02 } },
+    { who: 'Dr. Lowell', cars: [['f8', '#d3202a', 'Ferrari'], ['maserati', '#27466b', 'Maserati']], lines: ['I do noses all day. I’ll notice a scratch.', 'Zero to sixty in three seconds. The speed limit is twenty-five.'], look: { skin: '#c98f66', hair: 'swoop', hairColor: '#2a211d', topColor: '#fbf8f0', bottomColor: '#cbb791', belt: '#7a4526', shoeColor: '#7a4526', smile: true, h: 1.05 } },
+    { who: 'Bev', cars: [['gwagon', '#f1efe9', 'G-Wagon'], ['range', '#3f5a4a', 'Range Rover']], lines: ['The goldfish crackers come with the seats.', 'There’s a surfboard, a cello and a trampoline in there. Good luck.'], look: { fem: true, skin: '#e8b48c', hair: 'long', hairColor: '#c99a56', topColor: '#8fa878', bottomColor: '#20242c', shoeColor: '#f4f4f0', sole: '#d9d9d2', glasses: '#26211f', h: 1.0 } },
+  ],
+};
+
 // The realtor next to Honor Market. The office is real, Paige and Warren are made up, and so is every price.
 export const OFFICE = {
   name: 'The Keaty Team',

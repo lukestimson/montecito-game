@@ -24,7 +24,7 @@ const beam = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, si
 const RING = new THREE.MeshBasicMaterial({ color: '#8be06a', transparent: true, opacity: 0.6, depthWrite: false });
 
 export function createMoney(g, old) {
-  const { scene } = g, road = g.street.road, M = { cash: old?.cash ?? MONEY.start, hearts: old?.hearts ?? 3, homes: old?.homes || [], pick: old?.pick || null, found: old?.found || 0, off: false }, live = []; let next = 13, heal = 0, shown = M.cash, told = !!M.found, sale = 0;
+  const { scene } = g, road = g.street.road, M = { cash: old?.cash ?? MONEY.start, hearts: old?.hearts ?? 3, homes: old?.homes || [], pick: old?.pick || null, found: old?.found || 0, shifts: old?.shifts || 0, best: old?.best || 0, off: false }, live = []; let next = 13, heal = 0, shown = M.cash, told = !!M.found, sale = 0;
   // ---------- On screen ----------
   const box0 = $('#cash'), num = box0.querySelector('b'), hearts = [...box0.querySelectorAll('.hearts svg')], goal = box0.querySelector('small'), bar = box0.querySelector('u'), earn = $('#earn'); let text = '', hint = '', at = -1;
   const home = (id) => HOMES.find((h) => h.id === id), aim = () => (M.pick && !M.homes.includes(M.pick) ? home(M.pick) : null);
@@ -68,7 +68,7 @@ export function createMoney(g, old) {
       M.hearts = 3; heal = 0; if (far) g.exit(...MONEY.clinic); await new Promise((r) => setTimeout(r, 3400)); ui.marker(''); if (n) { change(-n); sfx.coin(); } g.grace = 4; g.vel = 0; g.snap = true; g.control = true; M.dying = false; g.trip.write?.(); await ui.fade(false, 600);
     },
     rest() { M.hearts = 3; heal = 0; },
-    save: () => ({ cash: M.cash, hearts: M.hearts, homes: M.homes, pick: M.pick, found: M.found }),
+    save: () => ({ cash: M.cash, hearts: M.hearts, homes: M.homes, pick: M.pick, found: M.found, shifts: M.shifts, best: M.best }),
     update(dt) {
       const gap = M.cash - shown; shown = Math.abs(gap) < 1 ? M.cash : shown + gap * (1 - Math.exp(-dt * 7)); draw(); flutter(dt); if (g.control && M.hearts < 3 && (heal += dt) > MONEY.heal) { heal = 0; M.hearts++; }
       if (!g.outside || g.world) return; sale += dt; beam.uniforms.t.value = sale; const p = g.player.pos;

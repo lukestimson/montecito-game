@@ -65,7 +65,7 @@ export function createTbone(npcs) {
     hit(pl) { if (!on() || m) return false; const [x, z] = npcs.local(group, pl); return Math.abs(x) < 0.52 && Math.abs(z) < 0.95 && pl.y < 1.5; },
     update(dt, g, pl, pr) {
       const ps = pr.s, B = npcs.block; pv = lerp(pv, clamp((ps - lastPs) / Math.max(dt, 1e-3), -9, 9), Math.min(1, dt * 3)); lastPs = ps;
-      if (!on()) { if (!g.control || Math.abs(pr.d) > 22 || (met() && runs >= (g.roaming ? 4 : 2)) || (wait -= dt) > 0) return; const w0 = Math.random() < 0.6 ? -g.travelDir() : g.travelDir(), way = [w0, -w0].find((w) => { const a0 = ps - w * 95, b0 = ps + w * 110; return a0 >= 14 && a0 <= R.length - 14 && !(B && Math.min(a0, b0) < B.b + 12 && Math.max(a0, b0) > B.a - 12); }); if (!way) { wait = 4; return; } this.send(ps, way); }
+      if (!on()) { if (!g.control || g.shift || Math.abs(pr.d) > 22 || (met() && runs >= (g.roaming ? 4 : 2)) || (wait -= dt) > 0) return; const w0 = Math.random() < 0.6 ? -g.travelDir() : g.travelDir(), way = [w0, -w0].find((w) => { const a0 = ps - w * 95, b0 = ps + w * 110; return a0 >= 14 && a0 <= R.length - 14 && !(B && Math.min(a0, b0) < B.b + 12 && Math.max(a0, b0) > B.a - 12); }); if (!way) { wait = 4; return; } this.send(ps, way); }
       const near = Math.hypot(group.position.x - pl.x, group.position.z - pl.z), k = (s - ps) * dir; if (!m && (k > 112 || s < 8 || s > R.length - 8 || (B && Math.abs(s - (B.a + B.b) / 2) < (B.b - B.a) / 2 + 9))) return off();
       const sign = Math.abs(s + dir * 9 - MEDIAN.s) < 15; let ad = 0; // that wooden sign in the divider doesn't move
       if (!m) {

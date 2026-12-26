@@ -346,5 +346,35 @@
   "No, no, listen to me. I hear you. It's a lot of money. But you're not buying a house, you're buying a sunset.",
   80,
   165
+ ],
+ "Enzo": [
+  "An American man in his forties with a light Italian-American East Coast accent, the head valet outside a steakhouse. Dry, deadpan, quick and warm underneath, slightly gravelly, natural and conversational.",
+  "Yeah, yeah, leave it with me. I've parked nicer cars than this in worse places. Go eat. Get the steak.",
+  90,
+  185
+ ],
+ "Mitzi": [
+  "A wealthy American woman in her seventies, an old-money hostess. Gracious, breezy and a touch grand, a smoky low voice with a smile in it, natural and unhurried.",
+  "Darling, I've been coming here since before they had a roof. Just put it anywhere that isn't the sun.",
+  130,
+  250
+ ],
+ "Trent": [
+  "An American man in his early thirties, a tech startup founder. Fast, casual, upbeat and a little too pleased with himself, slightly nasal, natural and conversational.",
+  "So basically we're disrupting parking. It's like parking, but you don't own the car, and there's an app.",
+  95,
+  190
+ ],
+ "Dr. Lowell": [
+  "An American man in his fifties, a celebrity plastic surgeon. Smooth, calm, rich baritone, vain and faintly amused, precise and natural.",
+  "Turn your head to the left. Mm. No, it's nothing. It's just that I notice everything.",
+  80,
+  165
+ ],
+ "Bev": [
+  "An American mother in her early forties, running late with three kids. Friendly, frazzled, quick and funny, warm bright voice, natural and conversational.",
+  "Okay, so soccer is at four, cello is at five, and somebody ate the permission slip. I'm fine. This is fine.",
+  165,
+  290
  ]
 }

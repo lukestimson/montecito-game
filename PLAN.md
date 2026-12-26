@@ -128,7 +128,7 @@ The goal: a game you keep coming back to. You land with a few hundred dollars, m
 | Part | What it adds | Status |
 |---|---|---|
 | 3A. Money and homes | Wallet, cash on the ground, shops that charge you, hearts and hospital bills, the real estate office, three homes to buy and go home to | Done, 25 December 2026 |
-| 3B. Jobs | Car valet at Lucky's, bartender at the Honor Bar, retail at Faherty | Next |
+| 3B. Jobs | Car valet at Lucky's (done), bartender at the Honor Bar, retail at Faherty (both to come) | In progress |
 | 3C. Upgrade your fit | A closet at home. More clothes to buy, change outfits, people react to what you wear | After 3B |
 | 3D. Buy a car | A dealer, five or six cars to own and drive, parking at home | After 3C |
 | 3E. Living here | Bills, rent from a second home, furniture, things only homeowners can do | Later |
@@ -160,7 +160,7 @@ Walk up and ask. A shift is about two minutes, pays by how well you do, and you 
 | Bartender | Honor Bar, next to Luke | Read the ticket, pick the right glass, bottles and garnish, then shake on the beat | $3,000 to $12,000 with tips |
 | Retail | Faherty, with Kai | Customers describe what they want. Find it on the rails before they lose patience | $3,000 to $10,000 plus commission |
 
-Valet comes first, because driving a car is also what 3D needs.
+Valet came first, because driving a car is also what 3D needs. **It's built:** talk to Enzo at the valet stand. The driving lives in `src/drive.js`, so a car of your own can use it later.
 
 ### 3C and 3D
 

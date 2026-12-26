@@ -40,5 +40,6 @@ all('Ryan', ['You want to play pickleball? Got a court reserved at noon but need
 for (const c in mine) for (const s of ['m', 'f']) add(`${c} ${s}`, 'Nice hat. Where’s your human?');
 all('Nicolie', ['Hello hello! You want to play? I go easy on you. Okay, no, I don’t!', 'Go Lions!!', 'In Switzerland we have no beach. So I came for yours!', 'Heads up!!', 'Okay. Now you are on the team!']);
 all('Nicholas', ['We don’t smile. It’s a whole thing.', 'There’s a whole other person in there.', 'He’s been doing that face since Tuesday.']); all('Blake', ['Yo, check out these pants.', 'I’m not mad. This is just my face.', 'Tell me that’s not the best jawline on Coast Village.', 'Damn UV’s way too high today I gotta head home']);
+const { VALET: V } = await import('../../src/config.js'); all('Enzo', [V.hello, V.again, V.rules, ...V.clean, ...V.dented, V.slow, V.good, V.rough, V.quit]); for (const q of V.guests) all(q.who, q.lines);
 if (miss.length) { console.log('NOT IN THE SOURCE ANY MORE:', miss); process.exitCode = 1; }
 writeFileSync(new URL('./lines.json', import.meta.url), '[\n' + [...out].map(([k, v]) => JSON.stringify([k, ...v])).join(',\n') + '\n]\n'); const n = {}; for (const [, [w]] of out) n[w] = (n[w] || 0) + 1; console.log(out.size, 'lines', JSON.stringify(n));

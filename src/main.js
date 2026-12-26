@@ -4,7 +4,7 @@ import { clamp, lerp, angDiff, smooth, mesh, xf, box, cone, loft, textPlane, MAT
 import { setPlayerVoice, warmVoices, hush } from './voices.js';
 import { createSoundscape } from './soundscape.js';
 import { createGulls } from './gulls.js';
-import { createStreet, collide, addCircle, hitsBuilding, shades, carTop, DIG } from './street.js';
+import { createStreet, collide, addCircle, hitsBuilding, shades, carTop, stall, stallAt, DIG } from './street.js';
 import { LIMIT } from './roundabout.js';
 import { createRoadwork } from './roadwork.js';
 import { createHomesick } from './homesick.js';
@@ -12,6 +12,7 @@ import { updatePet } from './copper.js';
 import { makePerson, TRAVELER_LOOKS } from './people.js';
 import { makeFineCap, makeFineBill } from './caps.js';
 import { makeCar } from './cars.js';
+import { parked } from './drive.js';
 import { NPCs, HIT_LINES } from './npcs.js';
 import { ui, el, bubble, updateBubbles, clearBubbles, wait } from './ui.js';
 import { input, lookMode } from './input.js';
@@ -84,7 +85,7 @@ const g = {
     if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); this.money.hurt(); const l = HIT_LINES[kind]; setTimeout(() => { this.lastAlert = 0; ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
   },
 };
-input.onView = () => { if (g.control) g.setView(!g.fp); }; let ticks = 0;
+input.onView = () => { if (g.control || g.driving) g.setView(!g.fp); }; let ticks = 0;
 
 const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { setMuted(m); if (m) hush(); muteBtn.setAttribute('aria-pressed', String(m)); muteBtn.setAttribute('aria-label', m ? 'Unmute sound' : 'Mute sound'); };
 // Speech bubbles stay off the player, and off the dogs most of all
@@ -152,14 +153,16 @@ function updateFlat(dt) {
 }
 
 function updateObjective(dt, now) {
-  const o = g.objective, show = !!o && (g.control || g.flat || g.sorry); const host = g.world?.scene || scene; if (glow.parent !== host) host.add(glow); if (arrow.parent !== host) host.add(arrow); glow.visible = !!o; arrow.visible = false;
+  const o = g.objective, car = g.driving, show = !!o && (g.control || g.flat || g.sorry || car); const host = g.world?.scene || scene; if (glow.parent !== host) host.add(glow); if (arrow.parent !== host) host.add(arrow); glow.visible = !!o; arrow.visible = false;
   if (o) {
     glow.position.set(o.x, o.y || 0, o.z); glow.scale.set(1, g.world ? 0.4 : 1, 1); /* low indoors, so it never washes over a face */ glow.userData.m.uniforms.t.value = now; glow.userData.r.scale.setScalar(1 + Math.sin(now * 3) * 0.08);
     // Follow waypoints around buildings; skip any the player has already passed
     const p = g.player.pos; const D = (a) => Math.hypot(a.x - p.x, a.z - p.z); while (g.via?.length) { const w = g.via[0], nx = g.via[1] || o; if (D(w) < (w.r || 5) || D(nx) < Math.hypot(nx.x - w.x, nx.z - w.z) * 0.8) g.via.shift(); else break; }
     const tg = g.via?.[0] || o, dx = tg.x - p.x, dz = tg.z - p.z, d = Math.hypot(dx, dz);
-    if (show && d > (g.outside ? 7 : 3.5) && !g.fp) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(a) * 1.25, p.y + 0.5 + Math.sin(now * 4) * 0.05, p.z + Math.cos(a) * 1.25); arrow.rotation.y = a; arrow.userData.m.opacity = 0.6; arrow.scale.setScalar(0.9); }
-    if (show && g.fp && d > 6) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(g.camYaw) * 2.4, 0.75, p.z + Math.cos(g.camYaw) * 2.4); arrow.rotation.y = a; arrow.userData.m.opacity = 0.8; arrow.scale.setScalar(0.8); }
+    // At the wheel the arrow rides over the roof, and the glow steps aside once you're close enough to see the lines
+    if (car) { glow.visible = d > 9; if (d > 8) { const a = Math.atan2(dx, dz), y = g.fp ? 1.9 : car.h + 0.75; arrow.visible = true; arrow.position.set(p.x + Math.sin(car.a) * (g.fp ? 5 : 0), y, p.z + Math.cos(car.a) * (g.fp ? 5 : 0)); arrow.rotation.y = a; arrow.userData.m.opacity = 0.9; arrow.scale.setScalar(1.7); } }
+    else if (show && d > (g.outside ? 7 : 3.5) && !g.fp) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(a) * 1.25, p.y + 0.5 + Math.sin(now * 4) * 0.05, p.z + Math.cos(a) * 1.25); arrow.rotation.y = a; arrow.userData.m.opacity = 0.6; arrow.scale.setScalar(0.9); }
+    if (show && !car && g.fp && d > 6) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(g.camYaw) * 2.4, 0.75, p.z + Math.cos(g.camYaw) * 2.4); arrow.rotation.y = a; arrow.userData.m.opacity = 0.8; arrow.scale.setScalar(0.8); }
     if (g.control && !g.air && g.reachR && D(o) < g.reachR.r) { const r = g.reachR; g.reachR = null; r.res(); }
   }
 }
@@ -177,9 +180,9 @@ function tickGame(dt) {
   if (g.ready) {
     for (const t of [...g.timers]) { t.t -= dt; if (t.t < 0) { g.timers.splice(g.timers.indexOf(t), 1); t.fn(); } } for (const f of [...g.everyFrame]) f(dt);
     g.grace = Math.max(0, (g.grace || 0) - dt);
-    if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
+    if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
     if (g.outside && !g.world) g.npcs.update(dt, g); if (g.world) g.world.update(dt);
-    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting; document.body.classList.toggle('play', playing); lookMode(busyUI() ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
+    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); lookMode(busyUI() ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
     const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z); g.street.sky.position.set(camera.position.x, 0, camera.position.z);
   }
   const host = g.world?.scene || scene; if (camera.parent !== host) host.add(camera); camera.updateProjectionMatrix();
@@ -189,17 +192,18 @@ function tickGame(dt) {
 function parkedCars() {
   // The Lucky's valet line-up, nose in, gaps to weave through
   const line = [['gwagon', '#17181b', -18.2], ['jaguar', '#1d4a33', -14.6], ['benz', '#c9ced2', -11.1], ['f8', '#d3202a', -5.4], ['rolls', '#1c2a4a', -1.8], ['targa', '#f3eee2', 1.8], ['corvette', '#2b3542', 19], ['lambo', '#8fc31f', 22.8]];
-  const all = [], put = (t, c, x, z, r, o) => { const m = makeCar(t, c, { parked: true, ...o }); m.group.position.set(x, 0, z); m.group.rotation.y = r; scene.add(m.group); all.push(m.group); const n = 3, top = new THREE.Box3().setFromObject(m.group).max.y; for (let i = 0; i < n; i++) { const k = (i / (n - 1) - 0.5) * (m.half * 2 - 1.6); addCircle(x + Math.sin(r) * k, z + Math.cos(r) * k, m.hw * 0.92).top = top * (i === 2 ? 0.66 : 0.96); } };
+  const all = [], put = (t, c, x, z, r, o) => { const m = makeCar(t, c, { parked: true, ...o }); m.group.position.set(x, 0, z); m.group.rotation.y = r; scene.add(m.group); all.push(m.group); const n = 3, top = new THREE.Box3().setFromObject(m.group).max.y; for (let i = 0; i < n; i++) { const k = (i / (n - 1) - 0.5) * (m.half * 2 - 1.6); addCircle(x + Math.sin(r) * k, z + Math.cos(r) * k, m.hw * 0.92).top = top * (i === 2 ? 0.66 : 0.96); } parked(m, x, z, r); };
   for (const [t, c, x] of line) { const q = g.street.road.at(g.street.near(x), 6.5); put(t, c, x, q.z, 0.12, { s: t === 'gwagon' ? 1.08 : 1 }); }
   const R = g.street.road; const cols = ['#e9e6df', '#1d1f22', '#8e9aa5', '#27466b', '#6b2a30', '#cfd3d0', '#3f5a4a']; let i = 0;
-  for (let s = R.project(-36, 6).s; s < R.length - 90; s += 10.8) for (const d of [6.5, -6.5]) { i++; if ((i * 7) % 5 > 2 || (s > DIG.s - 24 && s < DIG.s + 30)) continue; const q = R.at(s + (d > 0 ? 0 : 4), d), c = g.street.circle.project(q.x, q.z); if (Math.abs(c.d) < 9 || (d > 0 && Math.abs(s - R.project(g.street.places.honorDoor.x, g.street.places.honorDoor.z).s) < 10)) continue; const a = Math.atan2(q.tx, q.tz) + (d > 0 ? 1 : -1) * 1.05; const [t, hue] = i % 9 === 4 ? ['corvette', '#2b3542'] : i % 9 === 7 ? ['targa', '#f3eee2'] : i % 11 === 8 ? ['f8', '#d3202a'] : i % 13 === 6 ? ['pagoda', '#b9cdd1'] : [['benz', 'audi', 'gwagon', 'x5m', 'benz', 'range', 'm4', 'audi', 'x5m', 'maserati', 'range'][(i * 4) % 11], cols[(i * 5) % 7]]; put(t, hue, q.x, q.z, a); }
+  for (let s = R.project(-36, 6).s; s < R.length - 90; s += 10.8) for (const d of [6.5, -6.5]) { i++; if ((i * 7) % 5 > 2 || (s > DIG.s - 24 && s < DIG.s + 30)) continue; const q = R.at(s + (d > 0 ? 0 : 4), d), c = g.street.circle.project(q.x, q.z); if (Math.abs(c.d) < 9 || (d > 0 && Math.abs(s - R.project(g.street.places.honorDoor.x, g.street.places.honorDoor.z).s) < 10)) continue; const P = stall(R, stallAt(R.project(q.x, q.z).s), Math.sign(d)); const [t, hue] = i % 9 === 4 ? ['corvette', '#2b3542'] : i % 9 === 7 ? ['targa', '#f3eee2'] : i % 11 === 8 ? ['f8', '#d3202a'] : i % 13 === 6 ? ['pagoda', '#b9cdd1'] : [['benz', 'audi', 'gwagon', 'x5m', 'benz', 'range', 'm4', 'audi', 'x5m', 'maserati', 'range'][(i * 4) % 11], cols[(i * 5) % 7]]; put(t, hue, P.x, P.z, P.a); }
   for (const c of g.street.village.cars) put(...c);
   // Fold the whole line-up into a few big meshes, one lot per stretch of road, so forty parked cars cost about as much to draw as four
   const lots = new Map(), bake = (o) => { const q = o.geometry.clone().applyMatrix4(o.matrixWorld); if (q.index) return null; for (const k in q.attributes) if (!['position', 'normal', 'color'].includes(k)) q.deleteAttribute(k); return q.attributes.color && q.attributes.normal ? q : null; };
   for (const c of all) { c.updateMatrixWorld(true); const lot = Math.floor(c.position.x / 55), gone = []; c.traverse((o) => { if (!o.isMesh || (o.material !== MAT_SHINY && o.material !== MAT_GLOW)) return; const q = bake(o); if (!q) return; const k = lot + (o.material === MAT_GLOW ? 'g' : ''); if (!lots.has(k)) lots.set(k, []); lots.get(k).push(q); gone.push(o); }); for (const o of gone) { o.geometry.dispose(); o.removeFromParent(); } }
   for (const [k, l] of lots) scene.add(mesh(l, k.endsWith('g') ? MAT_GLOW : MAT_SHINY, !k.endsWith('g'), !k.endsWith('g')));
-  // Valets, either side of the red carpet
-  for (const [x, z, r] of [[-6.3, 12.1, 2.6], [-9.95, 13.05, -2.4]]) { const v = makePerson({ skin: r > 0 ? '#b9805a' : '#e8b48c', hair: 'fade', hairColor: '#241a17', topColor: '#fdfaf2', vest: '#b8322c', bottomColor: '#17171a', shoeColor: '#111', tie: '#111', smile: true }); v.pos.set(x, 0, z); v.group.rotation.y = r; v.pose(r > 0 ? 'wave' : 'hold', 1); scene.add(v.group); g.everyFrame.add((dt) => { if (g.outside && g.player.pos.x > -60) v.update(dt, 0); }); addCircle(x, z, 0.32); }
+  // Valets, either side of the red carpet. Enzo, by the stand, runs the show
+  g.valets = [];
+  for (const [x, z, r] of [[-6.3, 12.1, 2.6], [-9.95, 13.05, -2.4]]) { const v = makePerson({ skin: r > 0 ? '#b9805a' : '#e8b48c', hair: 'fade', hairColor: '#241a17', topColor: '#fdfaf2', vest: '#b8322c', bottomColor: '#17171a', shoeColor: '#111', tie: '#111', smile: true }); v.pos.set(x, 0, z); v.group.rotation.y = r; v.pose(r > 0 ? 'wave' : 'hold', 1); scene.add(v.group); g.valets.push(v); g.everyFrame.add((dt) => { if (g.outside && g.player.pos.x > -60) v.update(dt, 0); }); addCircle(x, z, 0.32); }
 }
 
 async function boot() {

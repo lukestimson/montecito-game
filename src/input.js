@@ -5,7 +5,7 @@ const MAP = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', Arr
 let sx = 0, sy = 0;
 function calc() {
   const kx = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), ky = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0);
-  input.x = kx || sx; input.y = ky || sy; const m = Math.hypot(input.x, input.y); if (m > 1) { input.x /= m; input.y /= m; }
+  input.stick = !kx && !ky; input.x = kx || sx; input.y = ky || sy; const m = Math.hypot(input.x, input.y); if (m > 1) { input.x /= m; input.y /= m; }
 }
 const cv = document.querySelector('#c');
 addEventListener('keydown', (e) => { input.run = e.shiftKey; if (MAP[e.code]) { keys.add(MAP[e.code]); calc(); e.preventDefault(); if (!freed) grab(); } if (e.code === 'KeyV') input.onView?.(); if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { if (!e.repeat) input.jump = true; e.preventDefault(); } });

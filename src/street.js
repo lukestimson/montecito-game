@@ -57,6 +57,10 @@ export class Path {
   }
 }
 
+// The marked parking spaces along the road: which one is nearest, and one by its number. side: 1 south, -1 north. a: which way a car faces, nose to the curb
+export const stallAt = (s) => Math.round((s - 51) / 3.6);
+export const stall = (road, i, side) => { const s = 51 + i * 3.6, q = road.at(s, side * 6.4); return { i, side, s, x: q.x, z: q.z, a: Math.atan2(q.tx, q.tz) + (side > 0 ? Math.PI : 0) - 1.05 }; };
+
 // ---------- Diggable road ----------
 // The road crew tears out a grid of slabs centered at s. The road and ground shader skips any slab marked in uDug.
 export const DIG = { s: 222, NU: 5, NV: 3, CU: 3, CV: 4.8, uniforms: { uCut: { value: FREEWAY.map((p) => new THREE.Vector2(p[0], p[1])) }, uC: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2(1, 0) }, uDug: { value: new Array(15).fill(0) } } };
@@ -252,8 +256,9 @@ export function createStreet(scene) {
   flat.push(road.ribbon(3.95, 4.1, 0.07, '#f3efe4', 0, EAST), road.ribbon(-4.1, -3.95, 0.07, '#f3efe4', 0, EAST));
   // Dashed center line, angled parking stripes, crosswalks
   for (let s = 4; s < S; s += 7) { if (s < EAST + 3 || Math.abs(s - MEDIAN.s) < MEDIAN.half + 2) continue; const q = road.at(s); flat.push(xf(box(3, 0.02, 0.18, '#e9bf4a', 0), q.x, 0.07, q.z, Math.atan2(-q.tz, q.tx))); }
-  for (let s = 49.2; s < S - 20; s += 3.6) for (const d of [6.4, -6.4]) { const q = road.at(s, d); flat.push(xf(box(5.2, 0.02, 0.1, '#e9e5da', 0), q.x, 0.068, q.z, Math.atan2(-q.tz, q.tx) + (d > 0 ? -1 : 1) * 1.05)); }
-  for (const cx of [-52, 8, -160, -390, -560]) { const s = near(cx); for (let k = -7.5; k <= 7.5; k += 1.5) { const q = road.at(s, k); flat.push(xf(box(3.2, 0.02, 0.7, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
+  const WALKS = [-52, 8, -160, -390, -560], zebra = WALKS.map(near), valet = (x) => (x > -20.6 && x < 4.2) || (x > 17 && x < 25);
+  for (let s = 49.2; s < S - 20; s += 3.6) for (const d of [6.4, -6.4]) { const q = road.at(s, d), line = xf(box(5.2, 0.02, 0.1, '#e9e5da', 0), q.x, 0.068, q.z, Math.atan2(-q.tz, q.tx) - 1.05); if (zebra.some((z) => Math.abs(z - s) < 2.9) || (d > 0 && (valet(q.x) || Math.abs(circle.project(q.x, q.z).d) < 5.6))) continue; flat.push(line); }
+  for (const cx of WALKS) { const s = near(cx); for (let k = -7.5; k <= 7.5; k += 1.5) { const q = road.at(s, k); flat.push(xf(box(3.2, 0.02, 0.7, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
   { const s = circle.length - 16; for (let k = -4.2; k <= 4.2; k += 1.4) { const q = circle.at(s, k); flat.push(xf(box(3, 0.02, 0.65, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
   const fm = mesh(flat, ROAD_MAT, false, true); scene.add(fm);
 

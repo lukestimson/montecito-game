@@ -21,6 +21,7 @@ import { fahertyVisit, ownFaherty } from './faherty.js';
 import { homeVisit, SPOTS } from './homes.js';
 import { officeVisit } from './office.js';
 import { cash } from './money.js';
+import { createValet } from './valet.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -32,11 +33,12 @@ const wrap = (o, only) => new Proxy(o, { get(t, k) { const f = t[k]; return type
 const ui = wrap(base), wait = (ms) => guard(pause(ms)), own = (g) => wrap(g, ['shot', 'hold', 'reach']), per = (dt, f) => 1 - (1 - f) ** (dt * 60), card = document.querySelector('#task');
 const setCan = (v) => { can = v; card.classList.toggle('can', v); };
 
-async function newTask(text, label) { sfx.task(); await ui.task(text, label); setCan(!label); }
+let shown = []; async function newTask(text, label) { shown = [text, label]; sfx.task(); await ui.task(text, label); setCan(!label); }
 async function finish(g) { setCan(false); g.trip.mark(STEPS[STEPS.findIndex((s) => s.id === step.id) + 1]?.id || 'roam'); sfx.pen(); setTimeout(sfx.done, 500); await ui.taskDone(); }
 
 // Red X on the card, tidy up whatever was going on, then on to the next one
 async function skip(g) {
+  if (g.shift) { g.shift.quit(); return; } // on a shift the same button knocks off early
   if (!can || busy || !step || g.money.dying) return; busy = true; setCan(false); run++; const s = step, x = base.taskSkip(); sfx.pen(); sfx.nope();
   while (g.roadwork.state.busy) await pause(120);
   const inside = !!g.world || (!g.control && !g.flat && !g.sorry && !g.petting); if (inside) await base.fade(true, 260);
@@ -44,6 +46,9 @@ async function skip(g) {
   const pl = g.player; if (!g.flat && !g.sorry && !g.petting) pl.pose(null); pl.reach = null; pl.group.visible = true; pl.group.scale.setScalar(1); g.street.vaultDoor.rotation.y = 0; g.street.honor.door.rotation.y = g.street.honor.ry; g.street.arroyos.door.rotation.y = g.street.arroyos.ry; for (const e of [...g.npcs.list]) if (e.cameo === 'gene') g.npcs.remove(e);
   const v = g.doors?.drop(); if (v) g.exit(v.out.x, v.out.z, v.out.yaw); else if (inside) s.out?.(g); if (!g.flat && !g.sorry && !g.petting) g.control = !s.stay; g.snap = true; await x; if (inside && !s.stay) base.fade(false); busy = false; s.done();
 }
+// A shift borrows the task card, and gives it back with whatever you were in the middle of
+const quitBtn = (on) => { const b = card.querySelector('#nexttask'), t = on ? 'Quit the shift (X)' : 'Skip this task (X)'; b.firstChild.nodeValue = on ? 'Quit ' : 'Skip '; b.title = t; b.setAttribute('aria-label', t); };
+const board = { async start(text, label) { sfx.task(); quitBtn(true); setCan(false); await base.task(text, label); setCan(true); }, text(t) { card.querySelector('b').textContent = t; }, label(t) { const e = card.querySelector('small'); if (e.textContent !== t) e.textContent = t; }, async end() { setCan(false); sfx.pen(); setTimeout(sfx.done, 500); await base.taskDone(); quitBtn(false); }, async back() { if (!shown[0]) return; await base.task(...shown); setCan(!shown[1]); } };
 // Play one step until it finishes or gets skipped
 const play = (g, s) => new Promise((done) => { step = { ...s, done }; const r = run; s.run(own(g)).then(() => { if (r === run) done(); }); });
 
@@ -353,7 +358,8 @@ export async function runTasks(g, from = 0, back) {
   else { ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await pause(1500); ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD to walk, Shift to run, Space to jump, move the mouse to look around', 6500); g.after(10, () => ui.hint(g.input.touch ? 'Tap a text box to hide it' : 'Esc brings the cursor back. Click to hide a text box', 4500)); }
   // Every door you can go through stays open, any time you feel like it. A task that's on its way to one gets there first
   const HS = g.street.stores.homer, SP = g.street.stores.spots, homer = { out: { x: SP.homerOut[0], z: SP.homerOut[1], yaw: SP.homerRy }, run: () => homerVisit(own(g), ui) };
-  g.offers = () => (HS.inside(g.player.pos) && !g.doors.visit && !g.air && !g.ride && (g.objective || g.roaming) ? [{ label: 'Shop Homer', icon: 'bag', run: () => g.doors.go(homer) }] : []);
+  const valet = (g.valet = createValet(g));
+  g.offers = () => (HS.inside(g.player.pos) && !g.doors.visit && !g.air && !g.ride && (g.objective || g.roaming) ? [{ label: 'Shop Homer', icon: 'bag', run: () => g.doors.go(homer) }] : valet.near() && !g.doors.visit && !g.air && !g.ride && (g.roaming || (g.objective && !['enter', 'drink'].includes(step?.id))) ? [{ label: 'Work a valet shift', icon: 'key', run: () => g.doors.go({ out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => valet.shift(board) }) }] : []);
   g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }, { at: O.luckysDoor, r: 1.5, out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => luckysVisit(own(g)) }, { at: O.vaultDoor, r: 1.15, out: { ...O.vaultGate, yaw: Math.PI / 2 }, busy: () => step?.id === 'vault', run: () => vaultVisit(own(g)) }, { at: O.fahertyDoor, r: 1.15, out: O.fahertyOut, run: () => fahertyVisit(own(g), ui, when, true) },
     { at: O.officeDoor, r: 1, out: O.officeOut, run: () => officeVisit(own(g), ui, when, true) }, ...HOMES.map((h) => ({ at: SPOTS[h.id].door, r: 0.95, out: SPOTS[h.id].out, shut: () => !g.money.own(h.id) && `Not your door yet. ${h.short}: ${cash(h.down)} down at The Keaty Team`, run: () => homeVisit(own(g), ui, when, h.id) }))]); g.everyFrame.add(() => g.doors.update());
   for (const s of list) { if (s.need && !s.need(g)) continue; g.trip.mark(s.id); await play(g, s); if (s.id === 'faherty') g.fahertyDone = true; } g.trip.mark('roam'); roam(g);
