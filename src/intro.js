@@ -10,7 +10,7 @@ import { makeBridge, makeDesk } from './shots.js';
 import { ui, el } from './ui.js';
 import { load, score, setHome } from './audio.js';
 
-const BPM = { KENYA: 124, KOREA: 104, INDIA: 112 };
+const BPM = { KENYA: 124, KOREA: 104, INDIA: 112, LA: 100 };
 
 export async function playIntro(g) {
   const { T, name, look, renderer } = g; const S = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 400);
@@ -52,7 +52,7 @@ export async function playIntro(g) {
   await shot(g3, 16, (k, b, dt) => { const z = trav.pos.z = -1.1 - (b - 12) * 0.95, e = smooth(clamp((k - 0.12) / 0.7, 0, 1)); trav.pos.x = tall ? e * 0.12 : 0.26; bag.position.set(trav.pos.x + 0.36, 0.02, z + 0.74); bag.rotation.x = -0.5 + Math.sin(b * Math.PI * 2) * 0.012; bag.updateMatrixWorld(true); trav.reach = { [side]: bag.localToWorld(new THREE.Vector3(0, 1, 0)) }; stride(trav, b, dt); bridge.crew.update(dt, 0); hemi.intensity = 1.5; cam.position.set(-0.5 + e * 0.28, 0.26 + e * 1.5, z + 1.7 + e * 0.85); cam.lookAt(0.32 - e * 0.32, 0.3 + e * 0.95, z - 0.4 - e * 4); light(-2, 7, 5, 0, z - 2); }, '#f0b27c', '');
   // A new sky on every beat: day, sunset, night, dawn
   await shot(g4, 20, (k, b, dt) => cabin.update(clamp(b - 16, 0, 3.99), tt, dt, cam, { sun, hemi, fog: S.fog }), '#7fc0e8', '');
-  await shot(g5, 23.5, (k, b) => { earth.update(smooth(clamp((b - 20) / 3, 0, 1)), b - 20, cam, tall); hemi.color.set('#cfe0ff'); hemi.groundColor.set('#40507a'); hemi.intensity = 0.42; sun.color.set('#fff0d8'); sun.intensity = 3.6; sun.position.copy(earth.light).multiplyScalar(10); }, '#070a18', `${T.country[0] + T.country.slice(1).toLowerCase()} to<br>Santa Barbara`, true);
+  await shot(g5, 23.5, (k, b) => { earth.update(smooth(clamp((b - 20) / 3, 0, 1)), b - 20, cam, tall); hemi.color.set('#cfe0ff'); hemi.groundColor.set('#40507a'); hemi.intensity = 0.42; sun.color.set('#fff0d8'); sun.intensity = 3.6; sun.position.copy(earth.light).multiplyScalar(10); }, '#070a18', `${T.place || T.country[0] + T.country.slice(1).toLowerCase()} to<br>Santa Barbara${T.loop ? '<small>Still faster than the 101</small>' : ''}`, true);
   await shot(g6, 28, (k, b) => desk.update(b, cam, tall), '#5a3826', '');
   if (skip) music.stop(0.35); ui.marker(''); el.skip.style.display = 'none'; g.renderOverride = null; photo.dispose(); sun.dispose(); S.traverse((o) => { o.geometry?.dispose?.(); const m = o.material; if (m && m !== MAT && m !== MAT_SHINY && m !== MAT_GLOW) { m.map?.dispose?.(); m.dispose?.(); } }); return skip;
 }

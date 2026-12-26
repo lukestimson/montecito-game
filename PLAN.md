@@ -13,7 +13,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Style | Angular, faceted 3D. Big heads and eyes, tapered limbs, exaggerated signs and cars | Your reference image |
 | Intro | Animated in-engine, about 13 s, cut to the beat of a score written for each origin. Starts with a tap, because browsers block sound until then | You |
 | Sound | Quiet and comical. Every character has their own recorded voice; the device's built-in voices are gone | You |
-| Character | Random for every new trip: Kenya / Korea / India, man or woman, with a typical name. No pick screen | You |
+| Character | Random for every new trip: Kenya / Korea / India / Los Angeles, man or woman, with a typical name. Or pick one: Esc (or the menu button), Select character | You |
 | Leaving the page | The trip is saved in the browser (task, spot, cap, bag, jeans) and picks up where you left off. Only "Start over" clears it | You |
 | Text boxes | Slightly see-through. Tap one to put it away; the task card folds down to its checkbox | You |
 | Getting hit | Vehicles and strollers flatten you completely, like paper, then you pop back up | You |
@@ -74,6 +74,8 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `tools/autoplay.html` | Test page: with the dev server running, open it and run `go({ v: 1, country: 'KENYA', fem: false, step: 'enter', p: [2, 8, 0], via: null })` in the console to play every task to the end |
 | `src/homesick.js` | Comments comparing Montecito with home |
 | `src/intro.js` | Travel montage: the beat map, camera moves and light |
+| `src/menu.js`, `src/picker.js` | The Esc menu, which stops everything while it's open, and the Select character wall: eight travelers in tiled niches |
+| `tools/looks.html` | Test page for looking a traveler over from every side |
 | `src/map.js`, `src/mapart.js` | The live paper map: the scrap in the corner, unfolding it in your hands, who is where; and the drawing itself (streets, logos, name ribbons) |
 | `src/home.js`, `src/gate.js`, `src/shots.js`, `src/cabin.js`, `src/earth.js` | Its scenes: home city, ticket handover, jet bridge and passport desk, window seat, Earth from space |
 | `src/airliner.js`, `src/hand.js`, `src/data/world.js` | The plane and its close-up wing, five-finger hands, hand-drawn coastlines and mountains |

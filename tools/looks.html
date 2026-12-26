@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Test page: with the dev server running, open /tools/looks.html?who=LA:m,LA:f&turn=0,0.8,1.57,3.14&pose=spin&zoom=1 to look a traveler over from every side -->
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #dcd2c0; } canvas { width: 100%; height: 100%; display: block; }</style>
+<canvas></canvas>
+<script type="module">
+  import * as THREE from 'three';
+  import { makePerson, TRAVELER_LOOKS } from '/src/people.js';
+  const q = new URLSearchParams(location.search), who = (q.get('who') || 'LA:m,LA:f').split(','), turn = (q.get('turn') || '0,0.8,1.57,3.14').split(',').map(Number), pose = q.get('pose'), zoom = +q.get('zoom') || 1, y = +q.get('y') || 1, extra = JSON.parse(q.get('o') || '{}');
+  const r = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true }), S = new THREE.Scene(); r.setPixelRatio(2); r.setSize(innerWidth, innerHeight, false); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; S.background = new THREE.Color('#dcd2c0');
+  S.add(new THREE.HemisphereLight('#ffeedd', '#b3968a', 2.15)); const sun = new THREE.DirectionalLight('#ffc588', 2.9); sun.position.set(-3, 5, 6); sun.castShadow = true; S.add(sun);
+  const n = who.length * turn.length, gap = pose === 'spin' ? 1.8 : 1.15, H = 2.3 / zoom, W = H * innerWidth / innerHeight, cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 0.1, 40), at = +q.get('x') || 0; cam.position.set(at, y + 0.6, 12); cam.lookAt(at, y, 0);
+  who.forEach((w, i) => turn.forEach((a, j) => { const [c, m] = w.split(':'), p = makePerson({ ...TRAVELER_LOOKS[c][m], ...extra }); p.pos.x = (i * turn.length + j - (n - 1) / 2) * gap; p.group.rotation.y = a; p.pose(pose, true); p.blink = 9; p.update(0.016); S.add(p.group); }));
+  r.render(S, cam); window.ready = true;
+</script>

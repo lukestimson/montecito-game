@@ -6,6 +6,7 @@ import { HOMES, OFFICE } from './config.js';
 import { createOutlook } from './outlook.js';
 import { makeBoard } from './board.js';
 import { sfx } from './audio.js';
+import { wait } from './ui.js';
 
 export const R = (a, b) => a + (b - a) * Math.random(), P = (a) => a[Math.floor(Math.random() * a.length)];
 const V2 = (p) => p.map((q) => new THREE.Vector2(...q)), BLK = '#1d1e21', WHITE = '#fbf8f0', LINEN = '#f4efe3', LEAF = ['#4f8a4a', '#5f9c52', '#417a40'];
@@ -158,7 +159,7 @@ export async function homeVisit(g, ui, when, id, first, home) {
     if (window_) return [{ label: 'Step back', icon: 'eye', run() { window_ = false; g.setView(false); } }]; const l = [];
     if (near(room.bed, room.bed.r)) l.push({ label: 'Sleep', icon: 'bed', run: nap }); if (near(room.glass, 1.35)) l.push({ label: 'Look outside', icon: 'eye', run() { window_ = true; p.x = room.glass.x; p.z = room.glass.z; g.camYaw = pl.group.rotation.y = Math.PI; g.camPitch = 0.42; g.vel = 0; g.setView(true); } }); return l;
   };
-  const nap = async () => { g.control = false; sfx.rustle(); await ui.fade(true, 900); ui.marker('Good nap<small>All three hearts back</small>'); g.money.rest(); await new Promise((r) => setTimeout(r, 1900)); ui.marker(''); g.vel = 0; if (g.world === room) g.control = true; await ui.fade(false, 700); };
+  const nap = async () => { g.control = false; sfx.rustle(); await ui.fade(true, 900); ui.marker('Good nap<small>All three hearts back</small>'); g.money.rest(); await wait(1900); ui.marker(''); g.vel = 0; if (g.world === room) g.control = true; await ui.fade(false, 700); };
   await when(g, () => { if (window_ && (!g.fp || !near(room.glass, 0.6))) { window_ = false; if (g.fp) g.setView(false); } return g.control && room.atDoor(p); });
   g.control = false; ui.hint('', 1); sfx.door(); await ui.fade(true); g.temp.splice(g.temp.indexOf(shut), 1); shut(); g.exit(out.x, out.z, out.yaw); await ui.fade(false); g.control = true;
 }

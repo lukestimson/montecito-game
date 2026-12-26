@@ -3,8 +3,11 @@ import { speak, spokenTime, speaking, quiet } from './voices.js';
 import { SHOP } from './config.js';
 import { fit } from './fit.js';
 const $ = (s) => document.querySelector(s);
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export const el = { fade: $('#fade'), flash: $('#flash'), marker: $('#marker'), stamp: $('#stamp'), task: $('#task'), alert: $('#alert'), bubbles: $('#bubbles'), say: $('#say'), choices: $('#choices'), bars: $('#bars'), hint: $('#hint'), skip: $('#skip'), begin: $('#begin'), shop: $('#shop'), fresh: $('#fresh'), ask: $('#ask') };
+// Waits stand still while the menu is open, then carry on with whatever they had left
+const naps = new Set(); let held = false; const nap = (n) => { n.at = performance.now(); n.id = setTimeout(() => { naps.delete(n); n.r(); }, n.ms); };
+const wait = (ms) => new Promise((r) => { const n = { ms, r }; naps.add(n); if (!held) nap(n); });
+export function holdWaits(on) { if (on === held) return; held = on; for (const n of naps) if (on) { clearTimeout(n.id); n.ms = Math.max(0, n.ms - performance.now() + n.at); } else nap(n); }
+export const el = { fade: $('#fade'), flash: $('#flash'), marker: $('#marker'), stamp: $('#stamp'), task: $('#task'), alert: $('#alert'), bubbles: $('#bubbles'), say: $('#say'), choices: $('#choices'), bars: $('#bars'), hint: $('#hint'), skip: $('#skip'), begin: $('#begin'), shop: $('#shop'), more: $('#more'), who: $('#who'), fresh: $('#fresh'), ask: $('#ask') };
 
 let sayT = 0, alertAt = 0, said = [];
 export const ui = {
@@ -12,10 +15,10 @@ export const ui = {
   flash() { el.flash.style.transition = 'none'; el.flash.style.opacity = 0.9; requestAnimationFrame(() => requestAnimationFrame(() => { el.flash.style.transition = 'opacity .25s'; el.flash.style.opacity = 0; })); },
   marker(t, low) { el.marker.innerHTML = t ? `<div>${t}</div>` : ''; el.marker.className = low ? 'low' : ''; },
   // Sound needs one tap before a browser allows it, so the trip starts with one
-  // Pass `fresh` when there's a trip to come back to: it adds a Start over button
+  // Under it: Select character, and Start over when there's a trip to come back to (pass `fresh`)
   begin(name, sub, label = 'Tap to begin', fresh) {
-    const b = el.begin, f = el.fresh; [name, sub, label].forEach((t, i) => { b.children[i].textContent = t; }); b.classList.add('on'); f.classList.toggle('on', !!fresh); f.onclick = fresh || null; b.focus({ preventScroll: true });
-    return new Promise((res) => { const go = (e) => { if (e.type === 'keydown' && (e.target === f || e.code === 'KeyM' || e.code === 'Tab' || e.metaKey || e.ctrlKey || e.altKey)) return; removeEventListener('keydown', go); b.onclick = null; b.classList.remove('on'); f.classList.remove('on'); b.blur(); res(); }; b.onclick = go; addEventListener('keydown', go); });
+    const b = el.begin, f = el.fresh; [name, sub, label].forEach((t, i) => { b.children[i].textContent = t; }); b.classList.add('on'); el.more.classList.add('on'); f.hidden = !fresh; f.onclick = fresh || null; b.focus({ preventScroll: true });
+    return new Promise((res) => { const go = (e) => { if (e.type === 'keydown' && (el.more.contains(e.target) || e.code === 'Escape' || e.code === 'KeyM' || e.code === 'Tab' || e.metaKey || e.ctrlKey || e.altKey)) return; removeEventListener('keydown', go); b.onclick = null; b.classList.remove('on'); el.more.classList.remove('on'); b.blur(); res(); }; b.onclick = go; addEventListener('keydown', go); });
   },
   // Are you sure? Resolves true only on the first button
   ask() {
@@ -82,7 +85,7 @@ export function clearBubbles() { for (const b of live) b.d.remove(); live.clear(
 // Where a bubble goes: over the speaker's head if it can, otherwise to one side. It settles wherever it covers the least of what matters:
 // faces, whatever the scene is about (ui.keep), the other bubbles, the task card and the buttons.
 let fixed = [], fixedT = 0; const face = new THREE.Vector3(), lim = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
-const UI = [['#task.on', 4], ['#view', 3], ['#mute', 3], ['#again', 3], ['#cash', 3], ['#mini.on', 3], ['#say.on', 4], ['#choices button', 4], ['#pets .on', 3], ['#stick', 2], ['#jump', 2]];
+const UI = [['#task.on', 4], ['#view', 3], ['#mute', 3], ['#menu', 3], ['#cash', 3], ['#mini.on', 3], ['#say.on', 4], ['#choices button', 4], ['#pets .on', 3], ['#stick', 2], ['#jump', 2]];
 function covered(x, y, w, h, list) { let c = 0; for (const q of list) { const a = Math.min(x + w, q[2]) - Math.max(x, q[0]), b = Math.min(y + h, q[3]) - Math.max(y, q[1]); if (a > 0 && b > 0) c += a * b / Math.min(w * h, (q[2] - q[0]) * (q[3] - q[1])) * q[4]; } return c; }
 export function updateBubbles(cam, dt) {
   cam.getWorldPosition(eye); if (!live.size) return; const W = innerWidth, H = innerHeight, k = fit.k, m = 8 * k, gap = 13 * k, px = H / 2 / Math.tan(cam.fov * Math.PI / 360), again = (fixedT -= dt) < 0;

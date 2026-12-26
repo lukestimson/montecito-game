@@ -17,8 +17,12 @@ export const forget = (file) => bufs.delete(file);
 const zero = (b) => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.3) i++; return i < b.sampleRate * 0.5 ? i / b.sampleRate : 0; };
 const ready = Promise.all([load('snd/fx.mp3'), get('snd/fx.json').then((b) => JSON.parse(new TextDecoder().decode(b)))]).then(([b, j]) => { if (b) { fxBuf = b; fx0 = zero(b); FX = j; } }).catch(() => {});
 
+// While the menu is open everything stops mid-note, and the time it was open doesn't count
+let held = false, since = 0, lost = 0;
+export function hold(on) { if (on === held) return; held = on; if (on) since = performance.now(); else lost += performance.now() - since; if (ac) (held || document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); }
+
 export function unlock() {
-  if (ac) { if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); return; }
+  if (ac) { if (ac.state !== 'running' && !document.hidden && !held) ac.resume().catch(() => {}); return; }
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: play even when the ring switch is on silent, like a video would
     ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = muted ? 0 : VOL; const c = ac.createDynamicsCompressor(); c.threshold.value = -13; c.ratio.value = 5; c.attack.value = 0.004; c.release.value = 0.2; c.connect(out).connect(ac.destination);
@@ -26,7 +30,7 @@ export function unlock() {
   } catch { ac = null; }
 }
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { passive: true });
-document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (ac) (document.hidden || held ? ac.suspend() : ac.resume()).catch(() => {}); });
 const on = () => ac && ac.state === 'running';
 export const audible = () => !!on() && !muted;
 
@@ -63,8 +67,8 @@ export function duck(yes) { if (!ac) return; for (const [k, v] of [['amb', 0.4],
 // So this clock counts the screen's frames and leans toward the music very gently. Call tick(dt) once a frame, then read t().
 export async function score(file) {
   const b = await Promise.race([load(file), new Promise((r) => setTimeout(r, 4000, null))]); if (ac && !on()) await Promise.race([ac.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
-  const real = performance.now(); let h = null, t0 = 0; if (b && on()) { t0 = ac.currentTime + 0.08; h = play(b, { v: 0.8, at: 0.08, off: zero(b) + 0.1, to: 'music' }); }
-  const read = () => (h ? ac.currentTime - t0 - (ac.outputLatency || ac.baseLatency || 0) : (performance.now() - real) / 1000); let T = read(), seen = T, still = 0, lean = 0, alone = false;
+  const real = performance.now() - lost; let h = null, t0 = 0; if (b && on()) { t0 = ac.currentTime + 0.08; h = play(b, { v: 0.8, at: 0.08, off: zero(b) + 0.1, to: 'music' }); }
+  const read = () => (h ? ac.currentTime - t0 - (ac.outputLatency || ac.baseLatency || 0) : (performance.now() - lost - real) / 1000); let T = read(), seen = T, still = 0, lean = 0, alone = false;
   const tick = (dt) => {
     if (alone) { T += dt; return; } const r = read(); if (r !== seen) { seen = r; still = 0; } else still += dt;
     if (still > 0.8) { alone = true; return; } // the sound stopped (a phone call, headphones pulled out): carry on without it

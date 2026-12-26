@@ -92,9 +92,11 @@ export const HOMES = [
   { id: 'townhouse', short: 'Townhouse', name: 'The Townhouse', address: '1284 Coast Village Circle', price: 2950000, down: 295000, note: 'Fireplace, beams, a courtyard with its own fountain', line: 'The townhouse at 1284. Courtyard, fountain, and a neighbor with a lot of blue caps.' },
 ];
 
-// One of these is picked at random for every new trip.
+// Who can land in Montecito. A new trip starts as one of them at random, or as whoever you pick under Esc > Select character.
+// loop: takes the long way round the planet. miles: how far, by their own count. place: how the globe names it, if not by country. bio: one line for the pick screen.
 export const TRAVELERS = [
-  { country: 'KENYA', city: 'Nairobi', code: 'NBO', lon: 36.8, lat: -1.3, hello: 'Sasa', names: { m: 'Kevin Otieno', f: 'Wanjiku Kamau' }, flag: ['#1a1a1a', '#b3282d', '#2f7a43'] },
-  { country: 'KOREA', city: 'Seoul', code: 'ICN', lon: 127, lat: 37.5, hello: 'Annyeong', names: { m: 'Min-jun Kim', f: 'Ji-woo Park' }, flag: ['#f5f5f2', '#c8343c', '#2a4d8f'] },
-  { country: 'INDIA', city: 'Mumbai', code: 'BOM', lon: 72.9, lat: 19.1, hello: 'Namaste', names: { m: 'Arjun Sharma', f: 'Priya Patel' }, flag: ['#f0913a', '#faf6ea', '#2f8a4a'] },
+  { country: 'KENYA', city: 'Nairobi', code: 'NBO', lon: 36.8, lat: -1.3, hello: 'Sasa', names: { m: 'Kevin Otieno', f: 'Wanjiku Kamau' }, bio: { m: 'Learned to cross the road in Nairobi. Fears nothing.', f: 'Nine cousins, one suitcase, no patience.' }, flag: ['#1a1a1a', '#b3282d', '#2f7a43'] },
+  { country: 'KOREA', city: 'Seoul', code: 'ICN', lon: 127, lat: 37.5, hello: 'Annyeong', names: { m: 'Min-jun Kim', f: 'Ji-woo Park' }, bio: { m: 'Has never been late. Has never relaxed.', f: 'Packed four sunscreens and a backup.' }, flag: ['#f5f5f2', '#c8343c', '#2a4d8f'] },
+  { country: 'INDIA', city: 'Mumbai', code: 'BOM', lon: 72.9, lat: 19.1, hello: 'Namaste', names: { m: 'Arjun Sharma', f: 'Priya Patel' }, bio: { m: 'Would bargain with a parking meter.', f: 'Rates every cup of tea out of ten.' }, flag: ['#f0913a', '#faf6ea', '#2f8a4a'] },
+  { country: 'LA', place: 'Los Angeles', city: 'Los Angeles', code: 'LAX', lon: -118.4, lat: 33.9, loop: true, miles: '25,000', hello: 'Heyyy', names: { m: 'Chad Remington', f: 'Crystal Monroe' }, bio: { m: 'The chin arrives first. Chad is right behind it.', f: 'Named after the crystals. Charged by the moon.' }, flag: ['#2f8a4a', '#f2c14e', '#c8343c'] },
 ];

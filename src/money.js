@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { box, cyl, xf, mesh, clamp, MAT } from './geo.js';
 import { collide, hitsBuilding } from './street.js';
 import { HOMES, MONEY } from './config.js';
-import { ui } from './ui.js';
+import { ui, wait } from './ui.js';
 import { sfx } from './audio.js';
 
 export const cash = (n) => '$' + Math.round(n).toLocaleString('en-US');
@@ -65,7 +65,7 @@ export function createMoney(g, old) {
     // Out of hearts. Cottage Urgent Care puts you back together, for a price. Mid-task they come to you, so you never lose your place
     async die() {
       if (M.dying) return; M.dying = true; g.control = false; g.npcs.clearHazards(); await ui.fade(true, 650); const n = Math.round(Math.min(M.cash * 0.25, 40000)), far = g.roaming && !g.world; sfx.alarm(); ui.marker(`You died<small>${far ? 'A little. Cottage Urgent Care put you back together.' : 'A little. Cottage Urgent Care came to you.'}<br>${n ? `That’ll be ${cash(n)}.` : 'They felt bad and didn’t charge you.'}</small>`);
-      M.hearts = 3; heal = 0; if (far) g.exit(...MONEY.clinic); await new Promise((r) => setTimeout(r, 3400)); ui.marker(''); if (n) { change(-n); sfx.coin(); } g.grace = 4; g.vel = 0; g.snap = true; g.control = true; M.dying = false; g.trip.write?.(); await ui.fade(false, 600);
+      M.hearts = 3; heal = 0; if (far) g.exit(...MONEY.clinic); await wait(3400); ui.marker(''); if (n) { change(-n); sfx.coin(); } g.grace = 4; g.vel = 0; g.snap = true; g.control = true; M.dying = false; g.trip.write?.(); await ui.fade(false, 600);
     },
     rest() { M.hearts = 3; heal = 0; },
     save: () => ({ cash: M.cash, hearts: M.hearts, homes: M.homes, pick: M.pick, found: M.found, shifts: M.shifts, best: M.best }),

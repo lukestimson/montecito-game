@@ -24,8 +24,8 @@ export function woven(rings, section, W) {
 }
 
 // The front and back of a shirt with its collar, buttons and pocket. d: the body it goes on. tuck: hem in under a belt. flat: on a hanger, nobody in it
-export function shirtBody(kind, { sh, ch, wa, hi, w = 1, belly = 0 }, { tuck, flat } = {}) {
-  const W = CLOTHS[kind], z = flat ? 0.5 : 1, R = [...(tuck ? [{ y: 0.925, x: hi, z: 0.105 * w + belly * 0.9, oz: belly * 0.36 }] : [{ y: 0.842, x: hi * 1.2, z: 0.13 * w + belly, oz: belly * 0.4 }, { y: 0.93, x: hi * 1.13, z: 0.121 * w + belly, oz: belly * 0.4 }]), { y: 1.02, x: wa * 1.16, z: 0.106 * w + belly, oz: belly * 0.5 }, { y: 1.18, x: ch * 1.05, z: 0.122 * w + belly * 0.3, oz: 0.008 }, { y: 1.31, x: sh * 1.03, z: 0.091 }, { y: 1.365, x: 0.083, z: 0.067 }].map((r) => ({ ...r, z: r.z * z, oz: (r.oz || 0) * z }));
+export function shirtBody(kind, { sh, ch, wa, hi, w = 1, belly = 0, bust = 0 }, { tuck, flat } = {}) {
+  const W = CLOTHS[kind], z = flat ? 0.5 : 1, R = [...(tuck ? [{ y: 0.925, x: hi, z: 0.105 * w + belly * 0.9, oz: belly * 0.36 }] : [{ y: 0.842, x: hi * 1.2, z: 0.13 * w + belly, oz: belly * 0.4 }, { y: 0.93, x: hi * 1.13, z: 0.121 * w + belly, oz: belly * 0.4 }]), { y: 1.02, x: wa * 1.16, z: 0.106 * w + belly, oz: belly * 0.5 }, { y: 1.18, x: ch * 1.05, z: 0.122 * w + belly * 0.3 + bust * 0.5, oz: 0.008 + bust * 0.5 }, { y: 1.31, x: sh * 1.03, z: 0.091 }, { y: 1.365, x: 0.083, z: 0.067 }].map((r) => ({ ...r, z: r.z * z, oz: (r.oz || 0) * z }));
   const zf = (y) => { let i = 0; while (i < R.length - 2 && y > R[i + 1].y) i++; const a = R[i], b = R[i + 1], t = clamp((y - a.y) / (b.y - a.y), 0, 1); return lerp(a.z + a.oz, b.z + b.oz, t); }, o = [woven(R, OCT, W)], y0 = R[0].y + 0.004, top = flat ? 1.325 : 1.25;
   o.push(loft([y0, 0.93, 1.02, 1.18, top].filter((y, i) => !i || y > y0 + 0.01).map((y) => ({ y, x: 0.014, z: 0.004, oz: zf(y) })), W.dark, [[-1, 1], [1, 1], [1, -1], [-1, -1]], 0.03));
   for (let y = y0 + 0.05; y < top; y += 0.074) o.push(xf(cyl(0.0075, 0.0075, 0.005, 6, W.button, 0), 0, y, zf(y) + 0.0055, 0, Math.PI / 2));

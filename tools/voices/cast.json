@@ -173,6 +173,18 @@
   150,
   300
  ],
+ "LA m": [
+  "A man in his late twenties from Los Angeles. Deep, chesty, very relaxed surfer bro voice with a lazy California drawl. Hugely confident, friendly, a little slow, delighted with himself.",
+  "Dude, okay, so I just got here, and it is so chill. Like, where is everybody? I have not seen one single line outside a juice place.",
+  85,
+  175
+ ],
+ "LA f": [
+  "A woman of about thirty from Los Angeles. Low, husky, breathy voice with heavy vocal fry and a slow, dramatic, glamorous California drawl, letting the ends of her sentences rise like questions. Warm, funny, unbothered, completely sure of herself.",
+  "Oh my God, okay, so I just got here, and it is so cute? Like, where is everybody? I have not seen one single line outside a juice place.",
+  165,
+  260
+ ],
  "KENYA m": [
   "A young Kenyan man from Nairobi speaking English with a natural, light Kenyan accent. Warm, clear, relaxed baritone, witty and curious, amused by what he sees.",
   "Good evening! I have just arrived, and already I have so many questions. The first one is, where is everybody?",

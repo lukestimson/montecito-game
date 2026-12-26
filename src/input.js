@@ -8,6 +8,8 @@ function calc() {
   input.stick = !kx && !ky; input.x = kx || sx; input.y = ky || sy; const m = Math.hypot(input.x, input.y); if (m > 1) { input.x /= m; input.y /= m; }
 }
 const cv = document.querySelector('#c');
+// The menu is opening or closing: let go of everything. After it closes the mouse can be tucked away again
+input.rest = (over) => { keys.clear(); sid = lid = null; sx = sy = 0; knob.style.transform = ''; calc(); input.run = input.jump = false; input.lookX = input.lookY = 0; if (over) freed = false; };
 addEventListener('keydown', (e) => { input.run = e.shiftKey; if (MAP[e.code]) { keys.add(MAP[e.code]); calc(); e.preventDefault(); if (!freed) grab(); } if (e.code === 'KeyV') input.onView?.(); if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { if (!e.repeat) input.jump = true; e.preventDefault(); } });
 document.querySelector('#jump').addEventListener('pointerdown', (e) => { input.jump = true; e.preventDefault(); e.stopPropagation(); });
 addEventListener('keyup', (e) => { input.run = e.shiftKey; if (MAP[e.code]) { keys.delete(MAP[e.code]); calc(); } });
@@ -28,7 +30,7 @@ const up = (e) => { if (e.pointerId === sid) { sid = null; sx = sy = 0; knob.sty
 stick.addEventListener('pointerup', up); stick.addEventListener('pointercancel', up);
 
 // ---------- Mouse look ----------
-// While you walk the cursor is tucked away and every nudge of the mouse turns the view. It comes back by itself whenever there's something to click, and Esc frees it any time.
+// While you walk the cursor is tucked away and every nudge of the mouse turns the view. It comes back by itself whenever there's something to click, and Esc frees it any time, which also opens the menu.
 // 'play': walking around. 'hold': a scene is playing, leave things be. 'free': there's something to click.
 let mode = 'free', had = false, freed = false, mine = false, retry = 0; const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches, locked = () => document.pointerLockElement === cv;
 function grab() { if (!mouse || mode !== 'play' || locked() || !cv.requestPointerLock || performance.now() < retry) return; retry = performance.now() + 1400; try { cv.requestPointerLock()?.catch?.(() => {}); } catch { /* not allowed here: the mouse still turns the view, it just stops at the edge of the window */ } }

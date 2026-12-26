@@ -41,6 +41,7 @@ if only != 'loops':
     fx['bird'] = [birds(.9, 1, 2600, 4300, s) for s in (11, 12, 13, 14)]; fx['gull'] = [lay(1.3, *[(k * .3, norm(bp(np.tanh(2 * sweep(1150, 760, .24)), 700, 3200)) * env(.24, .03, .1), 1 - k * .2) for k in range(4)])]
     fx['brake'] = [norm(sweep(2350, 2050, .4, ((1, 1), (1.02, .5)), .1, .2) * .25 + bp(noise(.4), 200, 1200) * env(.4, .05, .3) * .9)]
     fx['task_kenya'] = [run(gtr, 'G4 B4 D5', .085)]; fx['done_kenya'] = [run(gtr, 'D5 G5 E5 D5 B4 G5', .1)]; fx['task_korea'] = [run(gaya, 'C4 E4 G4', .09)]; fx['done_korea'] = [run(gaya, 'C4 D4 E4 G4 A4 C5', .1)]; fx['task_india'] = [run(sit, 'D4 F#4 A4', .09)]; fx['done_india'] = [run(sit, 'A4 G4 F#4 Eb4 D4', .11)]
+    keys = lambda n, d=.7: norm(np.sin(2 * np.pi * hz(n) * T(d) + 1.6 * np.exp(-T(d) * 8) * np.sin(2 * np.pi * hz(n) * T(d) * 2)) + .16 * np.sin(2 * np.pi * hz(n) * T(d) * 3)) * np.exp(-T(d) * 4) * env(d, .005, .08); fx['task_la'] = [run(keys, 'E4 G4 B4', .09)]; fx['done_la'] = [run(keys, 'B4 D5 E5 G5 F#5 B5', .09)]
     # a tick at the very start marks time zero, because mp3 files pick up a little silence on the way
     y = [np.r_[np.full(40, .9), np.zeros(int(.1 * SR) - 40)]]; at = .1; where = {}
     for n, takes in fx.items():

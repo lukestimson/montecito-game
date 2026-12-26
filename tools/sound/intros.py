@@ -1,7 +1,8 @@
-# The three opening scores. One music bar-line per cut: home 8 beats, passport scan 4, jet bridge 4, plane window 4, globe 3.5, passport stamp (lands on beat 24), then it rings out.
+# The four opening scores. One music bar-line per cut: home 8 beats, passport scan 4, jet bridge 4, plane window 4, globe 3.5, passport stamp (lands on beat 24), then it rings out.
 # Kenya: benga, the Luo guitar music that runs through Nairobi, over a nyatiti lyre with its ankle-ring taps and a kayamba shaker.
 # Korea: gayageum zither, daegeum flute and janggu drum playing jajinmori (12/8), with a modern Seoul beat underneath and a jing gong at the end.
 # India: a sitar in Ahir Bhairav, a raga for the hour around dawn, bansuri flute, tanpura drone and tabla in keherwa; the last bar is a tihai, a phrase said three times to land on the one.
+# Los Angeles: lowrider synth funk, an electric piano, a round sliding bass, claps on two and four and a thin whistling lead, with the freeway already awake behind it.
 import sys, json, pathlib, subprocess, soundfile as sf
 from synth import *
 OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); LEAD = .05; CUTS = [0, 8, 12, 16, 20, 23.5, 26]
@@ -106,8 +107,35 @@ def india():
     for i, n in enumerate(('D3', 'A3', 'D4', 'A4', 'D5')): m.add(b(24) + .02 + i * .03, sit(n, 3.4), .3, -.4 + i * .2, .5)
     m.add(b(24), ban('D5', 3.2 * s, 'C5'), .22, .3, 1); return m, s
 
+def la():
+    s = 60 / 100; b = lambda x: LEAD + x * s + (s * .045 if abs(x * 4 % 2 - 1) < .01 else 0); m = Mix(b(26) + 2.8); W = b(8)
+    ep = lambda n, d: norm(np.sin(2 * np.pi * hz(n) * T(d) + 1.5 * np.exp(-T(d) * 6) * np.sin(2 * np.pi * hz(n) * T(d) * 2) + .25 * np.exp(-T(d) * 14) * np.sin(2 * np.pi * hz(n) * T(d) * 7))) * np.exp(-T(d) * 1.7) * env(d, .006, .12)
+    bass = lambda n, d, frm=None: norm(np.tanh(1.8 * lp((lambda p: np.sin(p) + .5 * np.sin(2 * p) + .22 * np.sin(3 * p))(2 * np.pi * np.cumsum(glide([(0, hz(frm or n)), (.07, hz(n)), (d, hz(n))], d)) / SR), 900))) * env(d, .006, .05)
+    def lead(notes):  # one long whistle that slides from note to note: (beat, note, length)
+        a0 = notes[0][0]; end = notes[-1][0] + notes[-1][2]; d = (end - a0) * s; pts = []
+        for i, (at, n, l) in enumerate(notes): u = (at - a0) * s; pts += [(u + (.075 if i else 0), hz(n)), (u + max(.09, l * s - .02), hz(n))]
+        t = T(d); f = glide(pts, d) * (1 + .007 * np.sin(2 * np.pi * 5.6 * t) * np.clip(t * 3, 0, 1)); p = 2 * np.pi * np.cumsum(f) / SR; return a0, norm(np.sin(p) + .3 * np.sin(2 * p) + .16 * np.sin(3 * p) + .05 * np.sin(5 * p)) * env(d, .02, .09)
+    dawn = norm(rumble(W, 60, 900) + .3 * norm(birds(W, 7, 2300, 4600, 6)) + .25 * norm(bp(noise(W), 1200, 5200) * (.4 + .6 * np.sin(2 * np.pi * .21 * T(W)) ** 2))) * env(W, .05, .5)
+    for at, f in ((2.3, (392, 494)), (2.62, (392, 494))): i = int(at * s * SR); q = horn(f, .13); dawn[i:i + len(q)] += .13 * q  # somebody, somewhere, is already honking
+    scenes(m, b, s, 'stone', 'pavement', dawn)
+    ch = ('E3 B3 D4 F#4 G4', 'A2 G3 C#4 F#4', 'C3 G3 B3 D4 E4', 'B2 A3 D#4 F#4'); full = ('E3 B3 D4 F#4 B4', 'A2 G3 C#4 F#4 B4', 'C3 G3 B3 E4 G4', 'B2 A3 D#4 F#4 C5')
+    for k, c in enumerate(ch[:2]): [m.add(b(k * 4 + q) + i * .014, ep(n, d * s), .17 * v, -.25 + .12 * i, .5) for i, n in enumerate(c.split()) for q, d, v in ((0, 3.2, 1), (2.75, 1.2, .55))]
+    for k, c in enumerate(full): [m.add(b(8 + k * 4 + q) + i * .006, ep(n, d * s), .13 * v, -.25 + .12 * i, .4) for i, n in enumerate(c.split()) for q, d, v in ((0, 1.6, 1), (1.75, .7, .7), (2.5, 1.3, .8))]
+    for ns, v in ((((0.5, 'B4', .5), (1, 'E5', 1.5), (2.5, 'D5', .5), (3, 'B4', 1)), .13), (((4.5, 'A4', .5), (5, 'C#5', 1), (6, 'E5', .75), (6.75, 'F#5', 1.25)), .14)): a, y = lead(ns); m.add(b(a), y, v, .22, .7)
+    for ns in (((8, 'B5', 1.5), (9.5, 'A5', .25), (9.75, 'G5', .25), (10, 'E5', 1.5)), ((12, 'F#5', .75), (12.75, 'G5', .25), (13, 'F#5', .5), (13.5, 'E5', .5), (14, 'C#5', 1.6)), ((16, 'E5', .5), (16.5, 'G5', .5), (17, 'B5', 1.25), (18.25, 'A5', .25), (18.5, 'G5', 1.25)), ((20, 'F#5', .75), (20.75, 'A5', .25), (21, 'C6', .75), (21.75, 'B5', .25), (22, 'A5', .5), (22.5, 'F#5', .5), (23, 'D#5', .9))): a, y = lead(ns); m.add(b(a), y, .2, .22, .55)
+    for k, (r, f, o) in enumerate((('E1', 'B1', 'E2'), ('A1', 'E2', 'A2'), ('C2', 'G1', 'C3'), ('B1', 'F#1', 'B2'))):
+        for q, n, d, fr in ((0, r, .7, None), (.75, r, .22, None), (1.5, o, .3, None), (1.75, f, .22, None), (2.25, r, .5, None), (3, o, .3, f), (3.5, f, .4, None)): m.add(b(8 + k * 4 + q), bass(n, d * s, fr), .5)
+        for q in (0, .75, 2.25, 2.5): m.add(b(8 + k * 4 + q), kick(), .62)
+        for q in (1, 3): m.add(b(8 + k * 4 + q), clap(), .42, .04, .3); m.add(b(8 + k * 4 + q), snare(), .2, 0, .1)
+        for q in range(16): m.add(b(8 + k * 4 + q / 4), hat(.03 if q % 4 != 2 else .09), (.13 if q % 2 == 0 else .07), .25)
+        for q in (1.5, 3.25, 3.75): m.add(b(8 + k * 4 + q), rim(), .1, -.35, .2)
+    for q in (7, 7.5, 7.75): m.add(b(q), clap(), .26, 0, .25)
+    m.duck([b(8 + k * 4 + q) for k in range(4) for q in (0, .75, 2.25, 2.5)], .3, .12)
+    for i in range(4): m.add(b(23 + i / 4), snare(), .14 + i * .05, 0, .15)
+    m.add(b(24), kick(), .85); m.add(b(24), hat(.6), .2, .2, .4); m.add(b(24), bass('E1', 3.4 * s), .5); [m.add(b(24) + i * .028, ep(n, 3), .2, -.35 + i * .14, .6) for i, n in enumerate(('E3', 'B3', 'D4', 'F#4', 'G4', 'B4'))]; a, y = lead(((24, 'E5', .5), (24.5, 'G5', .5), (25, 'B5', 2.2))); m.add(b(a), y, .17, .22, 1); return m, s
+
 info = {}
-for name, fn in (('kenya', kenya), ('korea', korea), ('india', india)):
+for name, fn in (('kenya', kenya), ('korea', korea), ('india', india), ('la', la)):
     if len(sys.argv) > 2 and name not in sys.argv[2:]: continue
     m, s = fn(); y = m.out(1.5, 1); mark = np.zeros((int(.1 * SR), 2)); mark[:40] = .9; y = np.r_[mark, y];  # a click marks time zero, the score starts 0.1 s later
     wav = OUT / f'intro-{name}.wav'; sf.write(wav, y, SR); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libmp3lame', '-b:a', '128k', str(pathlib.Path(__file__).parents[2] / 'public' / 'snd' / f'intro-{name}.mp3')], check=True); info[name] = dict(beat=round(s, 5), lead=LEAD, cuts=CUTS, sec=round(len(y) / SR, 2)); print(name, info[name], 'rms', round(20 * np.log10(np.sqrt(np.mean(y ** 2))), 1), flush=True)

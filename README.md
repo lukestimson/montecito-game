@@ -8,7 +8,8 @@ A low-poly walk down Coast Village Road, Montecito. Saturday, 5pm.
 |---|---|---|
 | Walk | WASD or arrows | Joystick |
 | Sprint | Hold Shift | – |
-| Look | Mouse or trackpad (click once to start, Esc to stop) | Drag |
+| Look | Mouse or trackpad (click once to start) | Drag |
+| Menu, Select character | Esc | The button with three lines |
 | Jump | Space | Orange button |
 | First person | V | Eye button |
 

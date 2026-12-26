@@ -29,6 +29,14 @@ const LINES = {
     copper: ['~Everyone here has a wealth manager. Copper has Brenda. I’d take Brenda.'],
     ride: ['Still more personal space than the 8:40 to Churchgate.'], flat: ['A lifetime of Mumbai traffic without a scratch. And then, Montecito.'], dog: ['~Cows, I go around. Dogs here, I apologise to.'], hat: ['~Those hats have a bigger room than I did in Andheri.'],
   },
+  LA: {
+    walk: ['I’m not in LA anymore.', '~I parked in forty seconds. For free. I don’t feel safe.', 'Eighteen dollars for a smoothie? Finally, somewhere affordable.', '~Nobody has asked what I’m working on. What AM I working on?', 'Does anyone here know my trainer? Everyone knows my trainer.', '~The celebrities here buy their own groceries. With their own hands.', 'Is that the real ocean? With no filter on it?', '~I should journal about this. I should hire someone to journal about this.', 'I’ve never seen a town like this. The valet said hi FIRST.', '~They’re not gonna believe this back home.', 'I made eye contact with a stranger, and nobody pitched anybody.', '~Everyone here is retired. How did they get out?'],
+    luckys: ['A red carpet, and nobody’s even premiering anything.', '~Steak AND the fries. Somewhere, my nutritionist just felt a chill.'],
+    honor: ['~They all ordered it with the bun. The BUN.'], market: ['$340 for a china dog? My juice cleanse was more than that.'], alley: ['~A dark alley, no sign, no line. This has to be the best club in town.'], road: ['Freeway construction! Okay, NOW I feel at home.'],
+    home: ['~My building has a fountain too. The landlord calls it a leak.'], homer: ['~Four thousand dollars for a bag. That’s a month of parking.'], gallery: ['“Not for sale (it is for sale).” That’s how I feel about my screenplay.'], trelune: ['~Pasta. In public. In daylight.'], deli: ['A sandwich with bread on both sides. Bold.'],
+    copper: ['~That dog has better hair than me. I need the name of his guy.'],
+    ride: ['Still faster than the 405.'], flat: ['Ten years of crossing Sunset, and THIS is the street that gets me.'], dog: ['~I just apologized to a poodle. My therapist is going to be so proud.'], hat: ['~This hat is about to get so many likes.'],
+  },
 };
 
 export function createHomesick(g) {

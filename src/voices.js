@@ -9,7 +9,7 @@ const id = (who, text) => { const k = lineKey(you.names.includes(who) ? you.id :
 export const setPlayerVoice = (names, fem, country) => { you.names = names; you.id = `${country} ${fem ? 'f' : 'm'}`; };
 // Fetch what this trip can use in the background, a few small files at a time, so lines start the moment they're said
 export async function warmVoices() {
-  await known; if (navigator.connection?.saveData) return; const q = Object.keys(cast).filter((w) => w === you.id || !/^(KENYA|KOREA|INDIA) /.test(w)).sort((a, b) => (b === you.id) - (a === you.id)).flatMap((w) => Object.keys(cast[w]));
+  await known; if (navigator.connection?.saveData) return; const q = Object.keys(cast).filter((w) => w === you.id || !/^(KENYA|KOREA|INDIA|LA) /.test(w)).sort((a, b) => (b === you.id) - (a === you.id)).flatMap((w) => Object.keys(cast[w]));
   const lane = async () => { for (let k; (k = q.shift());) if (!raw.has(k)) await get(`voices/${k}.mp3`).then((b) => raw.set(k, b)).catch(() => {}); }; await Promise.all([lane(), lane(), lane()]);
 }
 // How long a line takes, so bubbles stay up until it's finished: the real length if it's recorded, a reading guess if not
