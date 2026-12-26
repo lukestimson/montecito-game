@@ -122,7 +122,7 @@ export function createRoadwork(g) {
     kit.visible = cast.visible = true; S.dropT = 0; await g.shot(1.9, (k) => cam(11 - k * 1.5, 2.6, EAST - 10.5, -1, 1.7, EAST));
     say('ray', LINES[0][1], 3.1); S.go = true; await g.shot(3.1, (k) => cam(1 + k * 0.4, 1.75, EAST - 1.7 + k * 0.3, 2.4, 2.3 - k * 0.2, EAST + 5, 58));
     say('margot', LINES[1][1], 2.6); await g.shot(2.6, (k) => cam(0.4 - k * 0.5, 1.6, EAST + 1.3, 1.6, 1.5, EAST - 3, 58));
-    S.line = 2; S.talkT = 1.2; ui.bars(false); g.setObjective(obj, via); g.snap = true; g.control = true; S.busy = false;
+    S.line = 2; S.talkT = 1.2; ui.bars(false); if (!g.objective) g.setObjective(obj, via); /* unless a new task gave you somewhere to be meanwhile */ g.snap = true; g.control = true; S.busy = false;
   }
 
   function update(dt) {

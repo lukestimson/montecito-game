@@ -20,6 +20,7 @@ export function createVisits(npcs, old) {
   V.tick = (dt, g) => { if (!g.control && !g.world && !g.petting && !g.flat) return; for (const k of ALL) age[k] += dt; away += dt; }; // runs indoors too
   V.save = () => Object.fromEntries(ALL.map((k) => [k, Math.round(age[k])]));
   V.update = (dt, g, pr) => {
+    if (g.ghost) return; // somebody looking out of a window
     const S = npcs.star, ps = pr.s, back = away > 6; away = 0; out = back ? 2.5 : Math.max(0, out - dt); if (Math.abs(ps - at) > 6) { at = ps; still = 0; } else still += dt;
     // Somebody you've met who's well on their way keeps walking off, while the next one sets out. Catch up with them and they're yours again
     V.tails = V.tails.filter((T) => { const W = npcs.guests[T.k].walk, on = (W.s - ps) * W.dir; if (!g.petting && (back || on > 85 || on < -90 || W.s < 48 || W.s > R.length - 12 || (Math.abs(on) > 42 && hidden(g, W.s, W.side * 11.3)))) { npcs.guests[T.k].show(false); return false; } if (!npcs.star && !g.petting && Math.abs(on) < 16) { npcs.star = T.k; npcs.bend = T.bend; met = true; plan(T.k); return false; } if (Math.abs(on) < 16) age[T.k] = 0; return true; });

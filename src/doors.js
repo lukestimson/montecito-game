@@ -1,5 +1,8 @@
 // Doors that stay open all evening. Walk up to one whenever you're free to walk and you're in. Whatever you were on your way to do waits for you outside.
+// shut: () => why you can't come in yet, if you can't
 // Each door: { at: {x, z}, r: how close, out: where you come back out, run: async () => the visit, busy: () => a task is using it right now }
+import { ui } from './ui.js';
+
 export function createDoors(g, list) {
   const ready = new Set(list), far = (d, r) => Math.hypot(g.player.pos.x - d.at.x, g.player.pos.z - d.at.z) > r; let visit = null, kept = null;
   const go = (d) => {
@@ -13,6 +16,7 @@ export function createDoors(g, list) {
       if (!g.outside || g.world) { ready.clear(); return; } if (visit || !g.control || g.air || g.ride || (!g.objective && !g.roaming)) return; // after any visit you walk away from a door before it takes you again
       for (const d of list) {
         if (far(d, 2.6)) { ready.add(d); continue; } if (!ready.has(d) || far(d, d.r) || d.busy?.()) continue;
+        const no = d.shut?.(); if (no) { ready.delete(d); ui.hint(no, 4200); continue; }
         const o = g.objective; if (o && Math.hypot(o.x - d.at.x, o.z - d.at.z) < 3) continue; // you were sent here: the task takes it from here
         go(d); return;
       }

@@ -34,5 +34,5 @@ for who, ls in by_who.items():
                 if k not in best or q[2] or q[0]['score'] > best[k][0]['score']: best[k] = q + (take + 1,)
     [keep(k, w, t, *best[k][:2], best[k][3]) for k, w, t in ls if k in best]; print(f'== {who}: {len(ls)} lines, {time.time() - t0:.0f}s', flush=True)
 want = {k for k, _, _ in lines}; [f.unlink() for f in OUT.glob('*.mp3') if f.stem not in want]
-old = json.load(open(OUT / 'lines.json')) if (OUT / 'lines.json').exists() else {}; dur = {k: d for v in old.values() for k, d in v.items()} | {k: v['dur'] for k, v in log.items()}
+old = json.load(open(OUT / 'lines.json')) if (OUT / 'lines.json').exists() else {}; new = {k for k, _, _ in todo}; dur = {k: v['dur'] for k, v in log.items()} | {k: d for v in old.values() for k, d in v.items()} | {k: v['dur'] for k, v in log.items() if k in new}  # only this run's takes replace a length that's already there
 by = {}; [by.setdefault(w, {}).__setitem__(k, dur[k]) for k, w, _ in lines if k in dur and (OUT / f'{k}.mp3').exists()]; json.dump(by, open(OUT / 'lines.json', 'w'), separators=(',', ':')); print('done', len(list(OUT.glob('*.mp3'))), 'clips')

@@ -26,6 +26,8 @@ import { savedTrip, createTrip } from './save.js';
 import { makeDoorway, spill } from './doorway.js';
 import { makeMarket } from './market.js';
 import { wearBelt } from './homer.js';
+import { createMoney } from './money.js';
+import { createSigns } from './homes.js';
 
 const params = new URLSearchParams(location.search); // ?from=india&f=1&skip=1 for testing
 // Come back to the trip you left, or land as someone new (never the same person twice in a row)
@@ -79,7 +81,7 @@ const g = {
   cut(seconds = 0.35) { draw(); dissolve.hold(seconds); },
   squashDog(pos) { if (this.sorry || this.flat) return; const p = this.player.pos, a = Math.atan2(pos.x - p.x, pos.z - p.z); this.control = false; ground(); const s = Math.sin(this.camYaw - a) > 0 ? -1 : 1; this.sorry = { t: 0, pos, yaw: a + s * 1.35 }; sfx.splat(); sfx.squeak(); this.lastAlert = 0; ui.alert(['PANCAKE POODLE', 'YOU FLATTENED A DOODLE', 'THAT DOG HAS AN AGENT'][(this.nDog = (this.nDog ?? -1) + 1) % 3]); },
   flatten(kind) {
-    if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); const l = HIT_LINES[kind]; setTimeout(() => { this.lastAlert = 0; ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
+    if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); this.money.hurt(); const l = HIT_LINES[kind]; setTimeout(() => { this.lastAlert = 0; ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
   },
 };
 input.onView = () => { if (g.control) g.setView(!g.fp); }; let ticks = 0;
@@ -89,7 +91,7 @@ const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { set
 ui.keep = () => { const p = g.player.group.getWorldPosition(new THREE.Vector3()), L = g.fp && g.control ? [] : [{ x: p.x, y: p.y + (g.petting ? 0.95 : 1.2), z: p.z, r: 0.42, w: g.control ? 1.2 : 2.5 }]; if (g.outside && !g.world) L.push(...g.npcs.keep(g)); return g.keep ? L.concat(g.keep) : L; };
 // Up to two things to do with whoever is standing there: E for the first, Q for the second
 let pets = []; const petBtns = [...document.querySelectorAll('#pets button')], doPet = (i) => { if (g.control) pets[i]?.run(g); }; petBtns.forEach((b, i) => { b.onclick = () => { b.blur(); doPet(i); }; }); addEventListener('keydown', (e) => { const i = ['KeyE', 'KeyQ'].indexOf(e.code); if (i >= 0 && !e.repeat) doPet(i); });
-const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.outside && !g.world && g.control ? [...g.npcs.pets(), ...(g.offers?.() || [])].slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
+const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.outside && !g.world && g.control ? [...g.npcs.pets(), ...(g.offers?.() || [])].slice(0, 2) : g.world?.offers && g.control ? g.world.offers(g).slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
 muteBtn.onclick = () => { toggleMute(!isMuted()); muteBtn.blur(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleMute(!isMuted()); }); toggleMute(isMuted());
 
 const againBtn = document.querySelector('#again'); againBtn.onclick = async () => { againBtn.blur(); if (await ui.ask()) g.trip.startOver(); };
@@ -145,7 +147,7 @@ function updateFlat(dt) {
   if (t < 1.9) { const k = clamp(t / 0.07, 0, 1), w = 1 + Math.exp(-t * 7) * Math.sin(t * 34) * 0.16; q.rotation.x = -Math.PI / 2; q.position.set(0, 0.1, 0.85); q.scale.set(1.16 * w, 1.1 / w, lerp(1, TH, k)); }
   else if (t < 2.7) { if (!f.up) { f.up = true; sfx.peel(); } const k = smooth((t - 1.9) / 0.8); q.rotation.x = -Math.PI / 2 * (1 - k); q.position.set(0, lerp(0.1, 0, k), lerp(0.85, 0, k)); q.rotation.y = Math.sin(t * 16) * 0.35 * k; }
   else if (t < 3.15) { if (f.up !== 2) { f.up = 2; sfx.pop(); p.pose(null); } const k = (t - 2.7) / 0.45, s = 1 + Math.exp(-k * 5) * Math.cos(k * 14) * -1; q.rotation.set(0, q.rotation.y * 0.8, 0); q.position.set(0, 0, 0); q.scale.set(lerp(1.16, 1, k), lerp(1.1, 1, k), Math.max(TH, s)); }
-  else { q.scale.set(1, 1, 1); q.rotation.set(0, 0, 0); q.position.set(0, 0, 0); g.flat = null; g.control = true; g.grace = 2.2; g.vel = 0; g.npcs.clearHazards(); }
+  else { q.scale.set(1, 1, 1); q.rotation.set(0, 0, 0); q.position.set(0, 0, 0); g.flat = null; g.control = true; g.grace = 2.2; g.vel = 0; g.npcs.clearHazards(); if (g.money.dead()) g.money.die(); }
   const T = g.camTarget(), hi = t < 1.9 ? smooth(t / 0.4) : 1 - smooth((t - 1.9) / 0.9); const top = new THREE.Vector3(p.pos.x - Math.sin(g.camYaw) * 1.7, 4.3, p.pos.z - Math.cos(g.camYaw) * 1.7); camera.position.lerp(T.pos.lerp(top, hi), 1 - Math.exp(-dt * 8)); g.lookAtV = (g.lookAtV || T.look.clone()).lerp(T.look.lerp(new THREE.Vector3(p.pos.x, 0.1, p.pos.z), hi), 1 - Math.exp(-dt * 10)); camera.lookAt(g.lookAtV);
 }
 
@@ -207,7 +209,7 @@ async function boot() {
   g.outfit = {}; g.player.wear = (o) => { Object.assign(g.outfit, o); const p = makePerson({ ...look, ...g.outfit, tuck: !!g.leather?.belt }); g.player.mesh.geometry.dispose(); g.player.mesh.geometry = p.mesh.geometry; if (g.leather?.belt) wearBelt(g); };
   g.player.recolorPants = (c) => g.player.wear({ bottom: 'pants', kurta: false, bottomColor: c });
   g.bill = new THREE.Group(); g.bill.position.set(0, 0.148, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
-  g.npcs = new NPCs(scene, g.street); g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.trip = createTrip(g, again ? old : {}); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, T.country); warmVoices(); g.player.pos.set(4, 0, 5);
+  g.npcs = new NPCs(scene, g.street); g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, T.country); warmVoices(); g.player.pos.set(4, 0, 5);
   // The market's doors stand open: picture the room behind them once, and keep it for the first time you walk in
   { const D = g.street.plaza.doorway, m = makeDoorway(renderer, g.shop = makeMarket(), { eye: [0.2, 1.55, 4.6], min: [-5.6, 0, -8], max: [5, 4.1, 7.15], door: [0.2, D.y, 7] }, D.w, D.h), l = spill(2.6, 2.4); m.position.set(D.x, D.y, D.z); m.rotation.y = l.rotation.y = D.ry; l.position.set(D.x, 0.075, D.z).add(new THREE.Vector3(0, 0, 1.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), D.ry)); scene.add(m, l); }
   // Upload the whole street behind the black screen so the cut from montage to cab doesn't hitch

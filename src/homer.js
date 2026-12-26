@@ -91,7 +91,7 @@ export async function homerVisit(g, ui) {
     const turn = (dt) => { spin += dt; const q = Math.max(0, spin - 1.4) * 0.6; aim(); it.g.position.copy(hold); it.g.position.y += Math.sin(spin * 1.6) * 0.005; it.g.rotation.set(o.kind === 'belt' ? 0.28 : 0.1, yaw + q - Math.sin(q) * 0.5, 0, 'YXZ'); };
     await g.shot(0.7, (k) => { const s = smooth(k); aim(); it.g.position.lerpVectors(it.home, hold, s); it.g.position.y += Math.sin(s * Math.PI) * 0.16; it.g.rotation.set((o.kind === 'belt' ? 0.28 : 0.1) * s, it.ry + Math.atan2(Math.sin(yaw - it.ry), Math.cos(yaw - it.ry)) * s, 0, 'YXZ'); });
     ui.shop(o, HOMER); say(o.line, 5); const take = await g.hold(ui.choose([{ label: 'I’ll take it' }, { label: 'Put it back' }]), turn), p0 = it.g.position.clone(), r0 = it.g.rotation.y; clearBubbles(); ui.shop(null);
-    if (take === 0) {
+    if (take === 0 && g.money.buy(o.price)) {
       sfx.coin(); const down = hold.clone().addScaledVector(up, -d * 0.95).addScaledVector(fw, -d * 0.25); await g.shot(0.5, (k) => { aim(); it.g.position.lerpVectors(p0, down, k * k); }); it.g.visible = false; own(g, o.kind); got++; sfx.snap();
       // A look at you with it on
       const at = S.at(1.76, -1.75), eye = S.at(1.62, -4.55), w = V3(eye[0], 1.42, eye[1]), l = V3(at[0], tall ? 0.95 : 0.98, at[1]), face = Math.atan2(w.x - at[0], w.z - at[1]), was = pl.pos.clone(), wy = pl.group.rotation.y, left = o.kind !== 'belt' && g.leather.L === o.kind; pl.group.visible = true; pl.pos.set(at[0], 0, at[1]); say(HOMER.sold, 3.6);

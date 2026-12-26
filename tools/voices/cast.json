@@ -334,5 +334,17 @@
   "Hey, how's it going? Yeah, take your time, look around. I was out in the water this morning, so honestly, I'm still kind of waking up.",
   78,
   155
+ ],
+ "Paige": [
+  "A polished American woman in her late thirties, a top real estate agent. Bright, warm, quick and confident, a smile in the voice with a dry wink underneath, crisp and natural, never robotic.",
+  "Hi, come on in! So, this one just hit the market, and honestly? It's going to be gone by lunch. Do you want to see the kitchen?",
+  165,
+  290
+ ],
+ "Warren": [
+  "An American man in his fifties, a smooth veteran salesman on the phone. Relaxed baritone, a little slick and a little tired, patient, slightly too confident, natural and conversational.",
+  "No, no, listen to me. I hear you. It's a lot of money. But you're not buying a house, you're buying a sunset.",
+  80,
+  165
  ]
 }

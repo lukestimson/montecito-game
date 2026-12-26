@@ -49,6 +49,27 @@ export const FAHERTY = {
   ],
 };
 
+// Money. start: what you land with. every: seconds between bundles of cash turning up on the sidewalk. heal: seconds to get a heart back.
+// clinic: where you wake up if you run out of hearts, and which way you face
+export const MONEY = { start: 300, every: [25, 45], heal: 75, clinic: [71, -17.6, 0] };
+
+// The realtor next to Honor Market. The office is real, Paige and Warren are made up, and so is every price.
+export const OFFICE = {
+  name: 'The Keaty Team',
+  hello: 'Welcome to The Keaty Team. Nothing here is cheap. That’s the good news.',
+  save: 'Come back with ten percent. I’ll pretend I have other offers.',
+  sold: 'Congratulations. You’re a local. Start complaining about parking.',
+  bye: 'Door’s always open. The listings aren’t.',
+  warren: ['It’s not small. It’s intimate.', 'No, the ocean view is implied.', 'Yes, that’s the price. No, that’s not the phone number.'],
+};
+
+// The homes you can buy. You pay `down`, ten percent, and the bank does the rest.
+export const HOMES = [
+  { id: 'studio', short: 'Studio', name: 'The Studio over Tre Lune', address: '1151 Coast Village Road', price: 895000, down: 89500, note: 'One room, three arched windows, a balcony for one', line: 'The studio over Tre Lune. You’ll never cook again. You’ll smell it, but you won’t cook.' },
+  { id: 'flat', short: 'Apartment', name: 'The Village Apartment', address: '1220 Coast Village Road', price: 1450000, down: 145000, note: 'Up the twin stairs. Big glass, marble island, wall for a surfboard', line: 'The village apartment. Walk to coffee, walk to dinner, valet to both.' },
+  { id: 'townhouse', short: 'Townhouse', name: 'The Townhouse', address: '1284 Coast Village Circle', price: 2950000, down: 295000, note: 'Fireplace, beams, a courtyard with its own fountain', line: 'The townhouse at 1284. Courtyard, fountain, and a neighbor with a lot of blue caps.' },
+];
+
 // One of these is picked at random for every new trip.
 export const TRAVELERS = [
   { country: 'KENYA', city: 'Nairobi', code: 'NBO', lon: 36.8, lat: -1.3, hello: 'Sasa', names: { m: 'Kevin Otieno', f: 'Wanjiku Kamau' }, flag: ['#1a1a1a', '#b3282d', '#2f7a43'] },

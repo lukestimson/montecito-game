@@ -61,7 +61,7 @@ export function createMoney(g, old) {
     buy(n, { story, least = n } = {}) { if (M.cash >= n) { change(-n); return true; } if (story && M.cash < least) { ui.alert('ON THE HOUSE'); return true; } sfx.nope(); ui.alert(`${cash(M.short(n))} SHORT`); return false; },
     // Run over: some of it goes flying, and a heart with it
     hurt() { M.hearts = Math.max(0, M.hearts - 1); heal = 0; const n = Math.min(M.cash, Math.round(clamp(M.cash * 0.1, 20, 5000))); g.after(0.35, () => { if (n) { change(-n); burst(g.player.pos, 18, true); sfx.rustle(); } }); },
-    get dead() { return M.hearts <= 0; },
+    dead: () => M.hearts <= 0,
     // Out of hearts. Cottage Urgent Care puts you back together, for a price. Mid-task they come to you, so you never lose your place
     async die() {
       if (M.dying) return; M.dying = true; g.control = false; g.npcs.clearHazards(); await ui.fade(true, 650); const n = Math.round(Math.min(M.cash * 0.25, 40000)), far = g.roaming && !g.world; sfx.alarm(); ui.marker(`You died<small>${far ? 'A little. Cottage Urgent Care put you back together.' : 'A little. Cottage Urgent Care came to you.'}<br>${n ? `That’ll be ${cash(n)}.` : 'They felt bad and didn’t charge you.'}</small>`);

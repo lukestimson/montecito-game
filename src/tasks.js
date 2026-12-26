@@ -8,7 +8,7 @@ import { makeArroyosBar, makeTacos } from './arroyosbar.js';
 import { makeLuckys } from './luckysbar.js';
 import { makeDrink, makeSandwich, makeCocktail, LIPS } from './interiors.js';
 import { makeVault } from './vault.js';
-import { SHOP } from './config.js';
+import { SHOP, HOMES } from './config.js';
 import { makePerson, seatY } from './people.js';
 import { makeMarket, makeTote, dogStatue, fancyBook, miniPorsche } from './market.js';
 import { makeKid, makeCone } from './kid.js';
@@ -18,6 +18,9 @@ import { carryBag } from './carry.js';
 import { homerVisit, own as wear } from './homer.js';
 import { input } from './input.js';
 import { fahertyVisit, ownFaherty } from './faherty.js';
+import { homeVisit, SPOTS } from './homes.js';
+import { officeVisit } from './office.js';
+import { cash } from './money.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -34,7 +37,7 @@ async function finish(g) { setCan(false); g.trip.mark(STEPS[STEPS.findIndex((s) 
 
 // Red X on the card, tidy up whatever was going on, then on to the next one
 async function skip(g) {
-  if (!can || busy || !step) return; busy = true; setCan(false); run++; const s = step, x = base.taskSkip(); sfx.pen(); sfx.nope();
+  if (!can || busy || !step || g.money.dying) return; busy = true; setCan(false); run++; const s = step, x = base.taskSkip(); sfx.pen(); sfx.nope();
   while (g.roadwork.state.busy) await pause(120);
   const inside = !!g.world || (!g.control && !g.flat && !g.sorry && !g.petting); if (inside) await base.fade(true, 260);
   g.shotFn = g.reachR = null; g.timers = []; base.cancelChoice(); base.say('', '', 1); base.bars(false); g.setObjective(null); hush(); clearBubbles(); for (const f of g.temp.splice(0)) f();
@@ -45,6 +48,8 @@ async function skip(g) {
 const play = (g, s) => new Promise((done) => { step = { ...s, done }; const r = run; s.run(own(g)).then(() => { if (r === run) done(); }); });
 
 // ---------- Sit at a bar, get served ----------
+// The bill. Nobody gets thrown out over a drink: if you can't cover it, it's on the house
+const tab = (g, n) => { sfx.coin(); g.money.buy(n, { story: true }); };
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, AT_BAR = -4.72;
 async function barScene(g, room, o) {
   const { player } = g, cam = g.camera, seat = room.seat, tn = room.tender, st = room.swivel, sy = seatY(player, seat.top);
@@ -95,7 +100,7 @@ async function luckysVisit(g) {
 async function round(g, room) {
   const pick = await barScene(g, room, { tenderName: 'Bartender', greet: 'Welcome to Lucky’s. What are we drinking?', options: DRINKS });
   const tn = room.tender, cam = g.camera; ui.say('Bartender', ['Salt? Honey, of course salt.', 'Shaken. I don’t care what James Bond’s doing.', 'Vacation in a glass. Coming right up.'][pick], 2300);
-  const dr = makeDrink(pick), lip = V3(0, ...[[0.18, 0.088], [0.215, 0.098], [0.25, 0.062]][pick]).multiplyScalar(1.25); await shaken(g, room, dr); ui.say('Bartender', 'That’ll be $38. The view of the parking lot is free.', 2300);
+  const dr = makeDrink(pick), lip = V3(0, ...[[0.18, 0.088], [0.215, 0.098], [0.25, 0.062]][pick]).multiplyScalar(1.25); await shaken(g, room, dr); ui.say('Bartender', 'That’ll be $38. The view of the parking lot is free.', 2300); tab(g, 38);
   // Hand to the stem, up to the lips, tip, and back down. Still sitting.
   const sip = sipper(g, dr, lip, room.seat.top + 0.345); let wet = false;
   await g.shot(2.5, (k, t) => { sip(smooth((t - 0.35) / 0.65) * (1 - smooth((t - 2) / 0.5) * 0.45), smooth((t - 0.95) / 0.35) * (1 - smooth((t - 1.75) / 0.3)), t / 0.35); if (!wet && t > 1.1) { wet = true; sfx.sip(); } cam.position.set(1.2, 1.72, -4.35); cam.lookAt(0, 1.45, -3.1); }); g.player.reach = null;
@@ -136,7 +141,7 @@ async function honorVisit(g) {
   const s = makeSandwich(); s.scale.setScalar(1.7); room.scene.add(s); pl.reach = null; dr.visible = true; dr.rotation.set(0, 0, 0); dr.position.set(0.46, top, -3.62); let down = false;
   await g.shot(1.7, (k) => { const u = smooth(k / 0.4), q = 1 - (1 - clamp((k - 0.4) / 0.6, 0, 1)) ** 3; if (!down && k > 0.42) { down = true; sfx.setdown(); } s.position.set(0, lerp(0.8, 1.2, u) - 0.075 * smooth((k - 0.36) / 0.12), lerp(-4.42, -3.72, q)); s.rotation.y = -0.6 + q * 0.9; cam.position.set(0.1, 1.78, -2.75); cam.lookAt(0.03, 1.2, -3.78); });
   for (let b = 0; b < 3; b++) { sfx.bite(); s.userData.slices[2 - b].visible = false; await g.shot(0.5, (k) => { const p = Math.sin(k * Math.PI); cam.position.set(0.1, 1.78 - p * 0.05, -2.75 - p * 0.12); cam.lookAt(0.03, 1.2, -3.78); }); }
-  pl.group.visible = true; pl.pose('stool'); ui.say(g.name, 'Worth the 9,000 miles.', 1900); await g.shot(1.6, () => { cam.position.set(1.2, 1.85, -4.6); cam.lookAt(0, 1.7, -3); });
+  pl.group.visible = true; pl.pose('stool'); tab(g, 56); ui.say(g.name, 'Worth the 9,000 miles.', 1900); await g.shot(1.6, () => { cam.position.set(1.2, 1.85, -4.6); cam.lookAt(0, 1.7, -3); });
   await ui.fade(true); pl.pose(null); const d = H.W(0, H.a + 0.9), o = P.honorOut; g.exit(d[0], d[1], H.ry); ui.bars(true); H.door.rotation.y = H.ry - 1.4; setTimeout(() => ui.fade(false), 80); const e = H.W(1.6, 14.2);
   await g.shot(3, (k, t, dt) => { const q = H.W(0, lerp(H.a + 0.9, 9, k)); pl.pos.set(q[0], street.groundY(q[0], q[1]), q[1]); pl.group.rotation.y = H.ry; pl.update(dt, 2); H.door.rotation.y = H.ry - 1.4 * (1 - smooth(k * 2)); cam.position.set(e[0], 1.7 + k * 0.2, e[1]); const l = H.W(0, 3 + k * 5); cam.lookAt(l[0], lerp(5.4, 1.5, smooth(k)), l[1]); });
   pl.pos.set(o.x, 0, o.z); g.camYaw = 1.85; pl.group.rotation.y = 1.85; g.snap = true; ui.bars(false);
@@ -173,7 +178,7 @@ async function arroyosVisit(g) {
     const breath = mesh([0, 1, 2, 3, 4].flatMap((n) => { const a = n * 1.257, r = n ? 0.035 : 0; return [xf(cone(0.055 - (n ? 0.012 : 0), 0.5 - (n % 2) * 0.12, 5, ['#ff5a06', '#ff8a14', '#f53d00', '#ffb020', '#ff6a0a'][n], 0.05), Math.sin(a) * r, Math.cos(a) * r, 0.26, 0, Math.PI / 2)]; }), MAT_GLOW, false, false), glow = new THREE.PointLight('#ff8a30', 0, 4, 1.5), head = pl.bone('head'); breath.position.set(0, 0.07, 0.14); glow.position.set(0, 0.1, 0.5); head.add(breath, glow); g.temp.push(() => { breath.removeFromParent(); glow.removeFromParent(); }); pl.pose('stool'); let roar = 0;
     await g.shot(2.6, (k, t, dt) => { const f = smooth((t - 0.45) / 0.12) * (1 - smooth((t - 2.05) / 0.3)); if (t > 0.45 + roar * 0.75 && roar < 2) { roar++; sfx.whoosh(); } breath.scale.set(f * (1 + Math.sin(t * 31) * 0.18), f * (1 + Math.cos(t * 27) * 0.18), Math.max(0.01, f * (1.15 + Math.sin(t * 22) * 0.2))); breath.rotation.z = t * 9; glow.intensity = f * 9; head.rotation.x = -0.12 * f + Math.sin(t * 38) * 0.03 * f; cam.position.set(tall ? 2.1 : 1.7, 1.75, -4.1); cam.lookAt(-0.05, 1.5, tall ? -3.12 : -3.35); cam.rotation.z += Math.sin(t * 43) * 0.006 * f; }); breath.removeFromParent(); glow.removeFromParent(); }
   for (const n of [0, 2]) { const s = plate.userData.tacos[n].userData.segs; for (let b = 0; b < 3; b += 1) { sfx.bite(); s[b].visible = false; if (b === 1) s[2].visible = false; pl.group.visible = false; await g.shot(0.36, (k) => { const p = Math.sin(k * Math.PI); cam.position.set(0.12, 1.69 - p * 0.04, -2.86 - p * 0.1); cam.lookAt(0.02, 1.14, -3.76); }); if (b === 1) break; } }
-  pl.group.visible = true; pl.pose('stool'); const end = 'Worth every hour in the middle seat.', E = spokenTime(end, g.name); ui.say(g.name, end, (E + 0.2) * 1000); await g.shot(Math.max(1.8, E), (k) => { cam.position.set(1.15 - k * 0.1, 1.78, -4.45); cam.lookAt(0, 1.62, -3); });
+  pl.group.visible = true; pl.pose('stool'); tab(g, 24); const end = 'Worth every hour in the middle seat.', E = spokenTime(end, g.name); ui.say(g.name, end, (E + 0.2) * 1000); await g.shot(Math.max(1.8, E), (k) => { cam.position.set(1.15 - k * 0.1, 1.78, -4.45); cam.lookAt(0, 1.62, -3); });
   await ui.fade(true); for (const f of g.temp.splice(mine)) f(); pl.pose(null); const o = P.arroyosOut, w0 = at(-6.4, 2.0), w1 = at(-10.2, 2.6), w2 = V3(o.x, 0, o.z), eye = at(-13.7, 9.2, 2.35); g.exit(w0.x, w0.z, R.ry); ui.bars(true); R.door.rotation.y = R.ry + 1.45; setTimeout(() => ui.fade(false), 80);
   await g.shot(3.2, (k, t, dt) => { const s = k * 1.02, h = 0.62; s < h ? pl.pos.lerpVectors(w0, w1, s / h) : pl.pos.lerpVectors(w1, w2, Math.min(1, (s - h) / (1 - h))); const a = s < h ? Math.atan2(w1.x - w0.x, w1.z - w0.z) : Math.atan2(w2.x - w1.x, w2.z - w1.z); pl.group.rotation.y = t < 0.05 ? a : turn(pl.group.rotation.y, a, per(dt, 0.14)); pl.update(dt, 2); R.door.rotation.y = R.ry + 1.45 * (1 - smooth(k * 2)); cam.position.copy(eye); const l = at(lerp(-6.4, -11, smooth(k)), 1.8); cam.lookAt(l.x, lerp(4.6, 1.3, smooth(k * 1.2)), l.z); });
   pl.pos.set(o.x, 0, o.z); g.camYaw = pl.group.rotation.y = o.yaw; g.snap = true; ui.bars(false);
@@ -232,8 +237,8 @@ async function vaultVisit(g) {
     // Front first, then a slow turn past the script, the clasp and the other side
     const turn = (dt) => { spin += dt; const q = Math.max(0, spin - 1.6) * 0.62; stay(); hat.position.copy(hold); hat.position.y += Math.sin(spin * 1.6) * 0.006; hat.rotation.set(0.2, yaw + q - Math.sin(q) * 0.55, 0); };
     await g.shot(0.75, (k) => { const s = smooth(k); stay(); cam.quaternion.slerpQuaternions(qa, cq, s); hat.position.lerpVectors(from, hold, s); hat.position.y += Math.sin(s * Math.PI) * 0.12; hat.rotation.set(0.2 * s, lerp(h0, yaw, s), 0); });
-    ui.shop(o); chat(o.line, 4); const take = await g.hold(ui.choose([{ label: 'I’ll take it' }, { label: 'Put it back' }]), turn); clearBubbles();
-    if (take === 0) {
+    ui.shop(o); chat(o.line, 4); const take = await g.hold(ui.choose([{ label: 'I’ll take it' }, { label: 'Put it back' }]), turn); clearBubbles(); const deal = (p) => Math.round(p * (1 - SHOP.off / 100));
+    if (take === 0 && g.money.buy(deal(o.price), { story: step?.id === 'vault' && worn < 0, least: deal(Math.min(...SHOP.caps.map((q) => q.price))) })) {
       sfx.coin(); const r0 = hat.rotation.y % (Math.PI * 2), p0 = hat.position.clone(), top = cp.clone().addScaledVector(up, 0.26).addScaledVector(fw, 0.02), r1 = yaw + Math.PI + (r0 - yaw > Math.PI ? Math.PI * 2 : 0);
       await g.shot(0.75, (k) => { stay(); const s = smooth(k); hat.position.lerpVectors(p0, top, s); hat.position.addScaledVector(up, Math.sin(s * Math.PI) * 0.16); hat.rotation.set(0.2 * (1 - s), lerp(r0, r1, s), 0); });
       sfx.snap(); worn = c; g.giveHat(o.kind); g.bill.visible = true; hat.position.copy(home); hat.rotation.set(0, h0, 0); room.scene.remove(light); girl.pose('loungewave'); chat('Suits you. Tell no one where you got it.', 5); await g.shot(1.3, (k, t) => { stay(); cam.rotateX(Math.sin(t * 4) * 0.02 * (1 - k)); }); girl.pose('lounge'); ui.shop(o);
@@ -268,7 +273,7 @@ async function iceCream(g) {
 }
 
 // ---------- Honor Market ----------
-const GOODS = [{ label: 'Porcelain poodle', price: '$340', make: () => dogStatue('poodle'), line: 'Great choice. He’s from Portugal. He doesn’t like children.' }, { label: '“Beige: A Life”', price: '$195', make: () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), line: 'Stunning. Nobody has ever opened one.' }, { label: 'Mini Porsche', price: '$1,250', make: () => miniPorsche('#d3241d'), line: 'Smart. It’s the only one you can park on this street.' }];
+const BAG = 12, GOODS = [{ label: 'Porcelain poodle', price: '$340', cost: 340, make: () => dogStatue('poodle'), line: 'Great choice. He’s from Portugal. He doesn’t like children.' }, { label: '“Beige: A Life”', price: '$195', cost: 195, make: () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), line: 'Stunning. Nobody has ever opened one.' }, { label: 'Mini Porsche', price: '$1,250', cost: 1250, make: () => miniPorsche('#d3241d'), line: 'Smart. It’s the only one you can park on this street.' }];
 const PACK = [[[0, 0.35, 0], 0.64], [[Math.PI / 2, 0, 0], 0.95], [[Math.PI / 2, Math.PI, 0], 0.72]]; // how each one sits in the bag: turn, size
 // Back from a break: everything you had on you
 export function dress(g, o) {
@@ -307,6 +312,7 @@ async function shopTable(g, room, free) {
   if (!it) { ui.say('', '', 1); ui.bars(false); return false; }
   // It floats up for inspection, gets rung up, and goes in the bag
   const obj = room.hero[i], from = obj.position.clone(), up = V3(0.62, 1.52, 1.5), ry = obj.rotation.y; sfx.pop(); ui.say('Margaux', it.line, 3400); await g.shot(3.2, (k, t) => { const s = smooth(k * 3); obj.position.lerpVectors(from, up, s); obj.rotation.set(i === 1 ? 1.05 * s : 0, ry + t * (i === 1 ? 0 : 2.1), 0); if (i === 1) obj.rotation.set(1.1 * s, lerp(ry, -Math.PI / 2, s), 0, 'YXZ'); aim(); });
+  if (!g.money.buy(it.cost + BAG, { story: !free, least: 195 + BAG })) { const p1 = obj.position.clone(), e1 = obj.rotation.clone(); await g.shot(0.6, (k) => { const s = smooth(k); obj.position.lerpVectors(p1, from, s); obj.rotation.set(e1.x * (1 - s), lerp(e1.y, ry, s), 0, e1.order); aim(); }); obj.position.copy(from); obj.rotation.set(0, ry, 0, 'XYZ'); sfx.setdown(); ui.bars(false); return false; } // back on the table
   sfx.coin(); ui.say('Margaux', `That’s ${it.price}. The bag is another twelve.`, 2700);
   // A flat bag drops onto the empty spot and pops open, then the thing you bought is lowered in, right way round, with its top showing
   const tote = makeTote(), stand = V3(1.42, 1 + tote.H, from.z), s0 = obj.scale.x, e0 = obj.rotation.clone(), q0b = obj.quaternion.clone(), [rot, size] = PACK[i], keep = [obj.position.clone(), s0], at = tote.fit(obj, rot, size); obj.position.copy(keep[0]); obj.rotation.copy(e0); obj.scale.setScalar(s0);
@@ -329,30 +335,60 @@ const STEPS = [
   { id: 'market', run: market, out: outAt((P) => P.marketOut), start: (P) => P.honorOut },
   { id: 'vault', run: vault, out: outAt((P) => ({ ...P.vaultGate, yaw: Math.PI / 2 })), start: (P) => P.marketOut },
   { id: 'road', run: seeRoad, out: () => {}, start: (P) => P.vaultGate },
+  { id: 'house', run: house, out: outAt((P) => P.officeOut), start: (P) => P.alley[0] },
   { id: 'faherty', run: faherty, out: outAt((P) => P.fahertyOut), start: (P) => P.fahertyStart },
+  { id: 'buy', run: saveUp, need: (g) => !g.money.homes.length, out: outAt((P) => P.officeOut), start: (P) => P.officeOut },
+  { id: 'home', run: goHome, need: (g) => g.money.homes.length, out: (g) => { const o = SPOTS[g.money.homes.at(-1)].out; g.exit(o.x, o.z, o.yaw); }, start: (P) => P.officeOut },
 ];
 
 // back: the saved trip, when you're picking one up again
 export async function runTasks(g, from = 0, back) {
-  if (back) { const n = STEPS.findIndex((s) => s.id === back.step); from = back.step === 'roam' ? STEPS.length - !back.faherty : Math.max(0, n); /* finished before Faherty opened? It's your next stop */ g.npcs.enabled = from > 1; g.back = back; } g.dinner = new URLSearchParams(location.search).get('dinner') || back?.dinner || (Math.random() < 0.5 ? 'arroyos' : 'honor');
+  let list = STEPS.slice(from);
+  if (back) { // Trips saved before Faherty or the homes opened pick those up as their next stops
+    const n = Math.max(0, STEPS.findIndex((s) => s.id === back.step)), old = !back.money, done = back.step === 'roam', add = [done && !back.faherty && 'faherty', ...(old && done ? ['house', 'buy', 'home'] : []), old && back.step === 'faherty' && 'house'];
+    list = STEPS.filter((s, i) => (!done && i >= n) || add.includes(s.id)); g.npcs.enabled = done || n > 1; g.back = list[0]?.id === back.step || !list.length ? back : null;
+  } g.dinner = new URLSearchParams(location.search).get('dinner') || back?.dinner || (Math.random() < 0.5 ? 'arroyos' : 'honor');
   const O = g.street.places; g.temp = []; card.querySelector('#nexttask').onclick = (e) => { e.currentTarget.blur(); skip(g); }; addEventListener('keydown', (e) => { if (e.code === 'KeyX' && !e.repeat) skip(g); });
   if (back) g.control = true; else if (from) { const p = STEPS[from].start(O); g.player.pos.set(p.x, 0, p.z); g.control = true; } // ?skip=2&task=1..6 jumps ahead for testing
   else { ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await pause(1500); ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD to walk, Shift to run, Space to jump, move the mouse to look around', 6500); g.after(10, () => ui.hint(g.input.touch ? 'Tap a text box to hide it' : 'Esc brings the cursor back. Click to hide a text box', 4500)); }
   // Every door you can go through stays open, any time you feel like it. A task that's on its way to one gets there first
   const HS = g.street.stores.homer, SP = g.street.stores.spots, homer = { out: { x: SP.homerOut[0], z: SP.homerOut[1], yaw: SP.homerRy }, run: () => homerVisit(own(g), ui) };
   g.offers = () => (HS.inside(g.player.pos) && !g.doors.visit && !g.air && !g.ride && (g.objective || g.roaming) ? [{ label: 'Shop Homer', icon: 'bag', run: () => g.doors.go(homer) }] : []);
-  g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }, { at: O.luckysDoor, r: 1.5, out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => luckysVisit(own(g)) }, { at: O.vaultDoor, r: 1.15, out: { ...O.vaultGate, yaw: Math.PI / 2 }, busy: () => step?.id === 'vault', run: () => vaultVisit(own(g)) }, { at: O.fahertyDoor, r: 1.15, out: O.fahertyOut, run: () => fahertyVisit(own(g), ui, when, true) }]); g.everyFrame.add(() => g.doors.update());
-  for (const s of STEPS.slice(from)) { g.trip.mark(s.id); await play(g, s); if (s.id === 'faherty') g.fahertyDone = true; } g.trip.mark('roam'); roam(g);
+  g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }, { at: O.luckysDoor, r: 1.5, out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => luckysVisit(own(g)) }, { at: O.vaultDoor, r: 1.15, out: { ...O.vaultGate, yaw: Math.PI / 2 }, busy: () => step?.id === 'vault', run: () => vaultVisit(own(g)) }, { at: O.fahertyDoor, r: 1.15, out: O.fahertyOut, run: () => fahertyVisit(own(g), ui, when, true) },
+    { at: O.officeDoor, r: 1, out: O.officeOut, run: () => officeVisit(own(g), ui, when, true) }, ...HOMES.map((h) => ({ at: SPOTS[h.id].door, r: 0.95, out: SPOTS[h.id].out, shut: () => !g.money.own(h.id) && `Not your door yet. ${h.short}: ${cash(h.down)} down at The Keaty Team`, run: () => homeVisit(own(g), ui, when, h.id) }))]); g.everyFrame.add(() => g.doors.update());
+  for (const s of list) { if (s.need && !s.need(g)) continue; g.trip.mark(s.id); await play(g, s); if (s.id === 'faherty') g.fahertyDone = true; } g.trip.mark('roam'); roam(g);
 }
 
 async function seeRoad(g) {
   g.npcs.enabled = true; const rw = g.roadwork, P = g.street.places; g.control = true; await newTask('See what’s blocking the road');
-  g.setObjective(rw.spot(9.6, rw.east - 3.5), [{ ...P.vaultGate, r: 2 }, ...[...P.through].reverse(), ...P.alley]); await g.reach(4); g.setObjective(null); await finish(g);
+  g.setObjective(rw.spot(9.6, rw.east - 3.5), fromVault(P).map((w) => ({ r: 2, ...w }))); await g.reach(4); g.setObjective(null); await finish(g);
+}
+
+// Joins a path at whichever point is closest to you. If you're nowhere near it you don't need it
+const along = (p, W, r = 9) => { const d = W.map((w) => Math.hypot(w.x - p.x, w.z - p.z)), n = Math.min(...d); return n < r ? W.slice(d.indexOf(n)).map((w) => ({ r: 2, ...w })) : []; }, fromVault = (P) => [P.vaultGate, ...[...P.through].reverse(), ...P.alley];
+
+// ---------- A place of your own ----------
+async function house(g) {
+  g.npcs.enabled = true; g.control = true; const P = g.street.places; await newTask('Find a place to live'); g.setObjective(P.officeDoor, [...along(g.player.pos, fromVault(P)), ...P.officeVia]); await g.reach(1.1); await officeVisit(g, ui, when); await finish(g); g.control = true;
+}
+// Every door on the road stays open while the money comes in. The wallet keeps count, and once you've got the ten percent it's back to the office
+async function saveUp(g) {
+  const M = g.money, P = g.street.places, free = () => g.control && g.outside && !g.world && !g.doors.visit; g.npcs.enabled = g.roaming = true; g.control = true; M.pick ||= HOMES[0].id; await newTask('Save up for your new home'); ui.hint(M.cash < M.aim().down ? 'Cash keeps turning up on the sidewalk. Go for a walk' : '', 5000);
+  while (!M.homes.length) {
+    await when(g, () => free() && (M.homes.length || M.cash >= M.aim().down)); if (M.homes.length) break; ui.alert('YOU’VE GOT THE DOWN PAYMENT'); ui.hint('Back to The Keaty Team, next to Honor Market', 5500);
+    const o = P.officeDoor, p = g.player.pos; g.setObjective(o, Math.hypot(p.x - o.x, p.z - o.z) > 5 ? P.officeVia : []); await g.reach(1.1); await officeVisit(g, ui, when); g.control = true;
+  }
+  await finish(g);
+}
+async function goHome(g) {
+  const id = g.money.homes.at(-1), P = g.street.places, S = SPOTS[id], p = g.player.pos; g.npcs.enabled = g.roaming = true; g.control = true; await newTask('Go home'); const out = [...P.officeVia].reverse(), yard = [...P.alley, ...P.through.slice(0, 3), { x: -83.4, z: 60.4 }, { x: -87, z: 60.6 }, { x: -91, z: 61.2 }];
+  const via = id === 'townhouse' ? along(p, [...out, ...yard], 12) : along(p, out), last = via.at(-1) || p; if (id === 'studio') via.push(...P.fahertyVia(last)); if (id === 'flat') { const q = g.street.road.project(S.out.x, S.out.z), e = g.street.road.at(q.s, 11.2); via.push({ x: e.x, z: e.z, r: 4 }); }
+  g.setObjective(S.door, via.length ? via : id === 'townhouse' ? yard : []); if (!input.touch) ui.hint('Hold Shift to run', 4000); await g.reach(1); await homeVisit(g, ui, when, id, true, () => finish(g)); g.control = true;
 }
 
 async function faherty(g) {
-  g.npcs.enabled = true; g.control = true; const P = g.street.places; await newTask('Get a new look at Faherty'); const p = g.player.pos, W = [P.vaultGate, ...[...P.through].reverse(), ...P.alley], dist = W.map((w) => Math.hypot(w.x - p.x, w.z - p.z)), near = Math.min(...dist), lead = near < 9 ? W.slice(dist.indexOf(near)) : []; // from the Vault, out through the alley first
-  g.setObjective(P.fahertyDoor, [...lead.map((w) => ({ ...w, r: 2 })), ...P.fahertyVia(lead.at(-1) || p)]); if (!input.touch && Math.hypot(p.x - P.fahertyDoor.x, p.z - P.fahertyDoor.z) > 60) ui.hint('Hold Shift to run', 5000); await g.reach(1.25); await fahertyVisit(g, ui, when); await finish(g); g.control = true;
+  g.npcs.enabled = true; g.control = true; const P = g.street.places; await newTask('Get a new look at Faherty'); const p = g.player.pos, lead = along(p, fromVault(P));
+  g.setObjective(P.fahertyDoor, [...lead, ...P.fahertyVia(lead.at(-1) || p)]); if (!input.touch && Math.hypot(p.x - P.fahertyDoor.x, p.z - P.fahertyDoor.z) > 60) ui.hint('Hold Shift to run', 5000); await g.reach(1.25); await fahertyVisit(g, ui, when); await finish(g); g.control = true;
 }
 
 async function roam(g) {

@@ -1,6 +1,6 @@
 // Hand-built fronts from Street View and shop photos: Tre Lune and its neighbors, Homer (walk in), Montesano Market & Deli, Portico Gallery.
 import * as THREE from 'three';
-import { box, cyl, cone, ico, blob, loft, paint, xf, textPlane, rr, pick, rnd, srand, RECT, OCT } from './geo.js';
+import { box, cyl, cone, ico, blob, loft, paint, xf, textPlane, rr, pick, rnd, srand, dice, RECT, OCT } from './geo.js';
 import { makePerson } from './people.js';
 import { stockHomer } from './homer.js';
 import { bubble } from './ui.js';
@@ -67,8 +67,10 @@ export function buildStorefronts(k) {
     for (const [a, b] of [[-0.16, 0.16], [0.16, 0.16], [0, -0.16]]) { const m = []; for (let i = 0; i <= 8; i++) { const t = -1.3 + i / 8 * 2.6; m.push([Math.cos(t) * 0.12, Math.sin(t) * 0.12]); } for (let i = 8; i >= 0; i--) { const t = -1.2 + i / 8 * 2.4; m.push([Math.cos(t) * 0.105 - 0.05, Math.sin(t) * 0.115]); } f.H(xf(paint(new THREE.ExtrudeGeometry(new THREE.Shape(V2(m)), { depth: 0.03, bevelEnabled: false }), '#fff6dc', 0), 5.4 + a * 1.3, 4.44 + b * 1.3, 0.13, 0, 0, 0, 1.35), true); }
     // Photos of Italy, ivy, patio
     for (const [u, c] of [[7.15, '#d98a5a'], [11.9, '#5f8fae']]) { f.B(0.62, 0.5, 0.05, BLK, u, 2.2, 0.04); f.B(0.52, 0.4, 0.06, c, u, 2.2, 0.05); f.B(0.52, 0.14, 0.065, '#7a8a4a', u, 2.07, 0.05); } f.ivy(11.3, 12.4, 2.6, 7, 0.05, 36);
-    const s = []; for (const [u, n] of [[1.4, 2.3], [3.9, 3.1], [7.6, 2.3], [10.4, 3], [12.6, 2.1]]) s.push(...f.table(u, n)); f.heater(2.6, 1.3); f.heater(9, 1.4); f.shut(0.2, 1.2); f.shut(11.6, 1.2); f.pot(4.3, 0.75, 0.6); f.pot(6.2, 0.7, 0.6); f.B(0.04, 1.2, 0.04, BLK, 6.7, 0.6, 3.6); f.B(0.6, 0.42, 0.05, '#f7f3e8', 6.7, 1.25, 3.62, 0, -0.5); f.B(0.66, 0.48, 0.03, BLK, 6.7, 1.24, 3.6, 0, -0.5);
+    const s = []; for (const [u, n] of [[1.4, 2.3], [3.9, 3.1], [7.6, 2.3], [10.4, 3], [12.6, 2.1]]) s.push(...f.table(u, n)); f.heater(2.6, 1.3); f.heater(9, 1.4); f.shut(0.2, 1.2); f.shut(11.05, 1.2); f.pot(4.3, 0.75, 0.6); f.pot(6.2, 0.7, 0.6); f.B(0.04, 1.2, 0.04, BLK, 6.7, 0.6, 3.6); f.B(0.6, 0.42, 0.05, '#f7f3e8', 6.7, 1.25, 3.62, 0, -0.5); f.B(0.66, 0.48, 0.03, BLK, 6.7, 1.24, 3.6, 0, -0.5);
     for (const u of [-1.4, 13.4]) { const q = f.at(u, 5.1); palm(q[0], q[1], 9.5); for (let y = 0.4; y < 4.6; y += 0.3) { const a = y * 5; f.H(xf(ico(0.05, 0, '#ffe0a0'), u + Math.cos(a) * 0.36, y, 5.1 + Math.sin(a) * 0.36), true); } } f.fairy(0, 3, 1.08, W, 3, 1.08, 0.12, 26);
+    // The street door to the studio upstairs
+    { const s0 = dice(); f.archWin(12, 1.22, 1.12, 2.36, 0.02, '#e9e2d2', 1); f.B(0.86, 1.86, 0.08, '#3f5a4a', 12, 0.98, 0.12); for (const y of [0.55, 1.4]) f.B(0.6, 0.66, 0.05, '#4a6856', 12, y, 0.15); f.B(0.07, 0.07, 0.07, '#d9b45a', 12.3, 1, 0.2); f.B(1.2, 0.08, 0.5, '#d9c9ae', 12, 0.04, 0.25); f.sign('1151 ½', 0.17, { color: '#fbf6ea', bg: '#23344c', font: SER, pad: 16 }, 12, 1.62, 0.19); srand(s0); }
     const sit = (i, name, o, l) => person(f, name, s[i].u, s[i].n, s[i].face * Math.PI / 2, o, 'sit', l);
     sit(2, 'Delphine', { fem: true, hair: 'bob', hairColor: '#ecd592', topColor: '#f7f1e2', bottomColor: '#f4f1ea', glasses: '#26211f', earrings: '#f2c14e' }, ['Nobody look. Is everyone looking?', 'She ordered carbs. In public. Icon.', 'We come here to not be seen. By everyone.']); sit(3, 'Grant', { hair: 'swoop', hairColor: '#8d8a86', topColor: '#9fc3dd', under: '#ffffff', bottomColor: '#e8dcc2' }, ['The usual. No, the other usual.', 'I flew to Italy for this dish. Then I found out it’s here.', 'Is that parking spot anyone’s?']);
     sit(5, 'Bettina', { fem: true, hair: 'pony', hairColor: '#5a3a24', topColor: '#d9b8c4', bottomColor: '#2b2d3a', hat: ['#efe3c4', '#efe3c4'] }, ['The burrata has a publicist.', 'I said sparkling. This is merely bubbly.']); }

@@ -6,11 +6,12 @@ export function savedTrip() { if (testing) return {}; try { const o = JSON.parse
 
 export function createTrip(g, old) {
   const s = { v: 1, step: null, p: null, via: null, ...old, country: g.T.country, fem: g.fem }; let live = false, t = 0;
-  const write = () => { if (!live || testing || !s.step) return; Object.assign(s, { hat: g.hat, bag: g.bag, leather: g.leather && { ...g.leather }, jeans: g.jeans, shirt: g.shirt, board: g.board, faherty: g.fahertyDone, gene: g.metGene, dinner: g.dinner, said: g.homesick.count(), met: g.npcs.seen, ages: g.npcs.visits.save() }); put(s); };
+  const write = () => { if (!live || testing || !s.step) return; Object.assign(s, { hat: g.hat, bag: g.bag, leather: g.leather && { ...g.leather }, jeans: g.jeans, shirt: g.shirt, board: g.board, faherty: g.fahertyDone, gene: g.metGene, dinner: g.dinner, said: g.homesick.count(), met: g.npcs.seen, ages: g.npcs.visits.save(), money: g.money.save() }); put(s); };
   const spot = () => { const p = g.player.pos; if (g.outside && !g.world) { s.p = [p.x, p.z, g.camYaw].map((n) => Math.round(n * 100) / 100); s.via = g.objective ? g.via.length : null; } };
   addEventListener('pagehide', write); document.addEventListener('visibilitychange', () => { if (document.hidden) write(); });
   return {
     start() { live = true; },
+    write,
     // A new step begins from here
     mark(step) { s.step = step; spot(); s.via = null; write(); },
     // Every couple of seconds, while you're standing on the ground outside and free to walk

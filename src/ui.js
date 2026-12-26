@@ -32,9 +32,11 @@ export const ui = {
   hint(t, ms = 5000) { el.hint.textContent = t; el.hint.classList.toggle('on', !!t); clearTimeout(this._h); this._h = setTimeout(() => el.hint.classList.remove('on'), ms); },
   // Quiet product card with the real shop link. Pass nothing to hide it
   keep: null, // what bubbles should stay off besides faces: () => [{ x, y, z, r, w }] in the world, w is how much it matters
-  shop(o, S = SHOP) { // S: whose shop it is, from config.js
+  inside: null, // the room you're in, when the street outside its windows carries on: only people in the room get heard
+  shop(o, S = SHOP) { // S: whose shop it is, from config.js. Without a url it's just a card
     const s = el.shop; s.classList.toggle('on', !!o); if (!o) return; const cash = (n) => '$' + (n % 1 ? n.toFixed(2) : n.toLocaleString('en-US')), link = (page) => S.url + (S.code ? `/discount/${encodeURIComponent(S.code)}?redirect=${encodeURIComponent(page)}` : page);
     s.children[0].textContent = o.name; s.children[1].innerHTML = S.off ? `<s>${cash(o.price)}</s> ${cash(o.price * (1 - S.off / 100))}` : cash(o.price); s.children[2].textContent = o.note || S.note || `Friends & family, ${S.off}% off. ` + (S.code ? `Code ${S.code}` : 'Code coming soon');
+    s.children[3].hidden = s.children[4].hidden = !S.url; if (!S.url) return;
     s.children[3].textContent = S.url.replace(/^https:\/\/(www\.)?/, '') + ' ↗'; s.children[3].href = o.page || link(`/products/${o.handle}`); s.children[4].href = link(S.all);
   },
   cancelChoice() { this._done?.(-1); },
@@ -53,6 +55,7 @@ export const ui = {
 // Speech bubbles pinned above heads
 const live = new Set(), v = new THREE.Vector3(), eye = new THREE.Vector3();
 export function bubble(obj, text, o = {}) {
+  if (ui.inside) { let r = obj; while (r.parent) r = r.parent; if (r !== ui.inside) return { shut() {} }; }
   const d = document.createElement('div'); d.className = 'bubble' + (o.think ? ' think' : ''); d.innerHTML = (o.who ? `<b>${o.who}</b>` : '') + text; el.bubbles.append(d);
   // Out loud too, quieter with distance. Small talk waits for whoever is already speaking to finish; warnings and scripted lines don't
   obj.getWorldPosition(v); const far = document.body.classList.contains('play') ? v.distanceTo(eye) : 0; const talk = () => { obj.getWorldPosition(v); speak(o.voice || o.who, text, { p: { x: v.x, y: v.y + 1.5, z: v.z }, vol: o.think ? 0.8 : 1 }); }, hold = (o.wait ?? far > 6) && speaking() ? 6 : 0; if (far < 30 && !hold) talk(); if (hold) d.style.display = 'none';
@@ -79,7 +82,7 @@ export function clearBubbles() { for (const b of live) b.d.remove(); live.clear(
 // Where a bubble goes: over the speaker's head if it can, otherwise to one side. It settles wherever it covers the least of what matters:
 // faces, whatever the scene is about (ui.keep), the other bubbles, the task card and the buttons.
 let fixed = [], fixedT = 0; const face = new THREE.Vector3(), lim = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
-const UI = [['#task.on', 4], ['#view', 3], ['#mute', 3], ['#again', 3], ['#say.on', 4], ['#choices button', 4], ['#pets .on', 3], ['#stick', 2], ['#jump', 2]];
+const UI = [['#task.on', 4], ['#view', 3], ['#mute', 3], ['#again', 3], ['#cash', 3], ['#say.on', 4], ['#choices button', 4], ['#pets .on', 3], ['#stick', 2], ['#jump', 2]];
 function covered(x, y, w, h, list) { let c = 0; for (const q of list) { const a = Math.min(x + w, q[2]) - Math.max(x, q[0]), b = Math.min(y + h, q[3]) - Math.max(y, q[1]); if (a > 0 && b > 0) c += a * b / Math.min(w * h, (q[2] - q[0]) * (q[3] - q[1])) * q[4]; } return c; }
 export function updateBubbles(cam, dt) {
   cam.getWorldPosition(eye); if (!live.size) return; const W = innerWidth, H = innerHeight, k = fit.k, m = 8 * k, gap = 13 * k, px = H / 2 / Math.tan(cam.fov * Math.PI / 360), again = (fixedT -= dt) < 0;

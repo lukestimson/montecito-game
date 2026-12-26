@@ -136,7 +136,7 @@ async function atRail(g, ui, room, say, had, free) {
     const show = (dt) => { spin += dt; const q = Math.max(0, spin - 1.5) * 0.62; aim(); it.g.position.copy(hold); it.g.position.y += Math.sin(spin * 1.6) * 0.006; it.g.rotation.set(0, yaw + q - Math.sin(q) * 0.5, 0); };
     await g.shot(0.75, (k) => { const s = smooth(k); aim(); it.g.position.lerpVectors(it.home, hold, s); it.g.position.y += Math.sin(s * Math.PI) * 0.12; it.g.rotation.set(it.rx * (1 - s), yaw * s, 0); });
     ui.shop(o, FAHERTY); say(o.line, 5); const take = await g.hold(ui.choose([{ label: 'I’ll take it' }, { label: 'Put it back' }]), show), p0 = it.g.position.clone(), r0 = it.g.rotation.y; clearBubbles(); ui.shop(null);
-    if (take === 0) {
+    if (take === 0 && g.money.buy(o.price, { story: !free && !got, least: Math.min(...FAHERTY.items.map((q) => q.price)) })) {
       sfx.coin(); const down = hold.clone().addScaledVector(up, -d * 1.05).addScaledVector(fw, -d * 0.2); await g.shot(0.5, (k) => { aim(); it.g.position.lerpVectors(p0, down, k * k); }); it.g.visible = false; ownFaherty(g, o.kind); got++; sfx.snap();
       // Turn round and have a look at yourself
       const at = V3(0, 0, 0.1), w = V3(tall ? 0.25 : 0.55, 1.4, tall ? 3.5 : 2.85), l = V3(0, board ? 1 : 1.06, 0.1), was = pl.pos.clone(), face = Math.atan2(w.x - at.x, w.z - at.z), bs = pl.board?.side || 1; pl.group.visible = true; pl.pos.copy(at); if (pl.board) pl.board.show = board; say(board ? FAHERTY.wave : FAHERTY.sold, 3.6); kai.pose('wave'); g.after(1.5, () => { if (kai.poseName === 'wave') kai.pose(null); });

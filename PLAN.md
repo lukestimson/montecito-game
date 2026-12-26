@@ -127,7 +127,7 @@ The goal: a game you keep coming back to. You land with a few hundred dollars, m
 
 | Part | What it adds | Status |
 |---|---|---|
-| 3A. Money and homes | Wallet, cash on the ground, shops that charge you, hearts and hospital bills, the real estate office, three homes to buy and go home to | Building now |
+| 3A. Money and homes | Wallet, cash on the ground, shops that charge you, hearts and hospital bills, the real estate office, three homes to buy and go home to | Done, 25 December 2026 |
 | 3B. Jobs | Car valet at Lucky's, bartender at the Honor Bar, retail at Faherty | Next |
 | 3C. Upgrade your fit | A closet at home. More clothes to buy, change outfits, people react to what you wear | After 3B |
 | 3D. Buy a car | A dealer, five or six cars to own and drive, parking at home | After 3C |
@@ -138,8 +138,8 @@ The goal: a game you keep coming back to. You land with a few hundred dollars, m
 - **Start:** $300 in your wallet, always on screen. Saved with the trip.
 - **Cash on the ground:** a banded stack drops on the sidewalk near you every 25 to 45 seconds. Most are $10,000 to $14,000. About one in seven is a $20,000 duffel bag. Never more than three waiting at once.
 - **Prices are real:** Lucky's, the Honor Bar, Los Arroyos, Honor Market, the Vault, Homer and Faherty all take the money out of your wallet. Can't afford it? They say so. A story task never gets stuck: if you're broke, it's on the house.
-- **Getting flattened costs you:** cash flies out of your pockets (10%, up to $5,000). You have three hearts. Lose all three and you wake up at Cottage Urgent Care with a bill for a quarter of your cash. Hearts come back slowly, or all at once when you sleep at home. What you own and what's in the bank for your home stays yours.
-- **Buy a home:** a task right after the Vault. The Keaty Team's office is next to Honor Market. Three scale models on the table, each with a price. You pay the down payment and the bank does the rest, so it takes a few minutes of play for the studio and a good long while for the townhouse.
+- **Getting flattened costs you:** cash flies out of your pockets (10%, up to $5,000). You have three hearts. Lose all three and you wake up at Cottage Urgent Care with a bill for a quarter of your cash. Hearts come back slowly, or all at once when you sleep at home. The homes you own stay yours.
+- **Buy a home:** a task right after the Vault and the road crew. The Keaty Team's office is next to Honor Market. Three scale models on the table, each with a price. You pay the down payment and the bank does the rest, so it takes a few minutes of play for the studio and a good long while for the townhouse.
 
 | Home | Where | Price (made up) | Down payment |
 |---|---|---|---|
@@ -147,7 +147,7 @@ The goal: a game you keep coming back to. You land with a few hundred dollars, m
 | Village apartment | 1220 Coast Village Road | $1,450,000 | $145,000 |
 | Townhouse | 1284 Coast Village Circle, by the Baja Vault | $2,950,000 | $295,000 |
 
-- **Order of the story now:** Lucky's, a drink, the ice cream kid, dinner, Honor Market, Baja Vault, **pick a home**, the road crew, Faherty, **save up and buy it**, **go home**, free roam. You can buy the other two later.
+- **Order of the story now:** Lucky's, a drink, the ice cream kid, dinner, Honor Market, Baja Vault, the road crew, **pick a home**, Faherty, **save up and buy it**, **go home**, free roam. You can buy the other two later.
 - **Going home:** each one has its own rooms and windows that look out on the live street. Sleep to get your hearts back.
 
 ### 3B. Jobs
