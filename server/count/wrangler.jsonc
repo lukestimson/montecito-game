@@ -1,0 +1,19 @@
+{
+  // The counter. It has no address of its own: server/front passes check-ins to it.
+  // Deploy from the repo root: npx wrangler deploy -c server/count/wrangler.jsonc
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "montecito-game-count",
+  "main": "index.js",
+  "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "ORIGIN": "https://lukestimson.github.io" },
+  "d1_databases": [{ "binding": "DB", "database_name": "montecito-game-plays", "database_id": "2b0bd8a3-a747-4542-8d31-a89d027bad00" }],
+  "ratelimits": [
+    { "name": "OFTEN", "namespace_id": "5187", "simple": { "limit": 60, "period": 60 } }, // check-ins from one address, enough for a houseful of players
+    { "name": "NEW", "namespace_id": "5188", "simple": { "limit": 10, "period": 60 } } // new plays from one address
+  ],
+  // The whole request, address included, goes into Cloudflare's own invocation logs unless they're off. Only the errors written in index.js are kept
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } }
+}

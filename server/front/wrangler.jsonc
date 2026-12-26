@@ -1,0 +1,8 @@
+{
+  // The counter's public address, a Cloudflare Pages project that already exists. Copy this folder out of the repo and deploy there (npx wrangler pages deploy --branch main),
+  // because Cloudflare's tool rewrites the game's own project files when it runs in here
+  "name": "montecito-game",
+  "pages_build_output_dir": "site",
+  "compatibility_date": "2026-12-25",
+  "services": [{ "binding": "COUNT", "service": "montecito-game-count" }]
+}

@@ -14,6 +14,8 @@ A low-poly walk down Coast Village Road, Montecito. Saturday, 5pm.
 
 Your trip is saved in the browser, so you can leave and come back. The round arrow (top right) starts over as a new traveler.
 
+The live site counts plays: when a visit started, how long it lasted, phone or computer, and the furthest task reached. No names or addresses are kept. The code is in `src/count.js` and `server/`.
+
 ## Run it locally
 
 ```bash

@@ -1,0 +1,13 @@
+{
+  // The private page. Cloudflare Access guards this whole Worker; without it every request gets a 403.
+  // Deploy from the repo root: npx wrangler deploy -c server/players/wrangler.jsonc
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "montecito-game-players",
+  "main": "index.js",
+  "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "montecito-game-plays", "database_id": "2b0bd8a3-a747-4542-8d31-a89d027bad00" }],
+  "observability": { "enabled": true, "logs": { "enabled": true }, "traces": { "enabled": true, "head_sampling_rate": 0.1 } }
+}

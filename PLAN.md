@@ -81,6 +81,8 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/tasks.js` | Task sequence |
 | `src/ui.js`, `src/input.js` | HUD, controls |
 | `src/save.js` | Saved trip: picks up where you left off |
+| `src/count.js` | Tells the counter somebody's playing, on the live site only |
+| `server/` | The counter (`count`), its public address (`front`), the private player page (`players`) and the database layout, all on Cloudflare |
 
 ## Iteration 1 (this build)
 

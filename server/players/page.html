@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Montecito players</title>
+<style nonce="NONCE">
+:root { --bg: #fbf3e2; --card: #fffaf0; --ink: #1d1613; --soft: #6b5a4e; --line: #e6d8bf; --bar: #d9530a; --on: #1f8a4c; }
+@media (prefers-color-scheme: dark) { :root { --bg: #171310; --card: #211b17; --ink: #f6ecda; --soft: #b3a392; --line: #3a302a; --bar: #e8672a; --on: #3fbf77; } }
+* { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; } main { max-width: 860px; margin: 0 auto; padding: 28px 18px 60px; }
+h1 { font-size: 17px; margin: 0; } h2 { font-size: 17px; margin: 0 0 12px; } header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; } header a, .soft { color: var(--soft); font-size: 14px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.big { display: flex; align-items: center; gap: 16px; } #n { font-size: 84px; line-height: 1; font-weight: 750; letter-spacing: -2px; } .big b { font-size: 20px; display: block; } .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--line); margin-right: 8px; } .dot.on { background: var(--on); }
+#who { list-style: none; margin: 14px 0 0; padding: 0; } #who:empty { display: none; } #who li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 0; } dt { color: var(--soft); font-size: 14px; } dd { margin: 0; font-size: 28px; font-weight: 700; }
+#chart { position: relative; } svg { display: block; width: 100%; overflow: visible; } svg text { fill: var(--soft); font-size: 12px; } svg .cap { fill: var(--ink); font-weight: 650; } .grid { stroke: var(--line); } .col { fill: var(--bar); } .hit { fill: transparent; outline: none; } .hit:hover + .col, .hit:focus + .col { fill: var(--ink); }
+#tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 6px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -100%); } #tip b { display: block; font-size: 16px; } [hidden] { display: none !important; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } th { text-align: left; color: var(--soft); font-weight: 500; font-size: 14px; } th, td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); } td:last-child, th:last-child { padding-right: 0; } details { margin-top: 12px; } summary { cursor: pointer; color: var(--soft); font-size: 14px; }
+button { font: inherit; font-weight: 600; margin-top: 14px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; cursor: pointer; } #err { color: var(--ink); border-left: 4px solid var(--bar); padding: 8px 12px; margin: 0 0 16px; }
+@media (max-width: 560px) { dl { grid-template-columns: repeat(2, 1fr); } #n { font-size: 68px; } section { padding: 16px; } td, th { font-size: 14px; padding-right: 8px; } }
+</style>
+</head>
+<body><main>
+<header><h1>Montecito game players</h1><a href="https://lukestimson.github.io/montecito-game/">Open the game</a></header>
+<p id="err" role="alert" hidden></p>
+<section aria-live="polite"><div class="big"><span id="n">–</span><div><b><span class="dot" id="dot"></span>playing right now</b><span class="soft" id="fresh">Checking…</span></div></div><ul id="who"></ul></section>
+<section><dl><div><dt>Plays today</dt><dd id="d1">–</dd></div><div><dt>Last 7 days</dt><dd id="d7">–</dd></div><div><dt>All time</dt><dd id="all">–</dd></div><div><dt>Average play</dt><dd id="avg">–</dd></div></dl><p class="soft" id="full" hidden>The counter stops at 5,000 new plays in 24 hours, so there may be more than this shows.</p></section>
+<section><h2>Plays per day, last 30 days</h2><div id="chart"><div id="tip" hidden></div></div><details><summary>Show as a table</summary><table><thead><tr><th>Day</th><th>Plays</th></tr></thead><tbody id="days"></tbody></table></details></section>
+<section><h2>Every play</h2><table><thead><tr><th>Started</th><th>Played for</th><th>On a</th><th>Got as far as</th></tr></thead><tbody id="log"></tbody></table><p class="soft" id="none" hidden>No plays yet. The first one shows up here as soon as somebody starts.</p><button id="more" hidden>Show older plays</button></section>
+<p class="soft">One play is one visit, so somebody who comes back later counts again. No names or addresses are kept.</p>
+</main>
+<script nonce="NONCE">
+const $ = (q) => document.querySelector(q), el = (t, s, c) => { const e = document.createElement(t); if (s != null) e.textContent = s; if (c) e.className = c; return e; }, svg = (t, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const long = (s) => { const m = Math.round(s / 60); return s < 60 ? `${s} sec` : m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`; }, num = (n) => n.toLocaleString();
+const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()), when = (s) => { const d = new Date(s * 1000), ago = Math.round((day(new Date()) - day(d)) / 864e5), h = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return `${ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${h}`; };
+let older = [], edge = null, first = [], days = [];
+async function get(path) { const r = await fetch(path, { redirect: 'manual' }); if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403) throw new Error('You’ve been signed out. Reload the page to sign in again.'); if (!r.ok) throw new Error('Couldn’t reach the counter. Trying again shortly.'); return r.json(); }
+const oops = (e) => { $('#err').hidden = !e; if (e) $('#err').textContent = e instanceof TypeError ? 'Couldn’t reach the counter. Trying again shortly.' : e.message; };
+
+function rows() {
+  const seen = new Set(), all = [...first, ...older].filter((p) => !seen.has(p.key + p.started) && seen.add(p.key + p.started)); $('#log').replaceChildren(...all.map((p) => { const r = el('tr'), n = el('td', long(p.secs)); r.append(el('td', when(p.started)), n, el('td', p.device), el('td', p.got)); if (p.live) { n.textContent = `${long(p.secs)}, still playing`; } return r; })); $('#none').hidden = !!all.length;
+}
+async function now() {
+  const d = await get('/now'); $('#n').textContent = num(d.n); $('#dot').classList.toggle('on', d.n > 0); document.title = d.n ? `(${d.n}) Montecito players` : 'Montecito players'; $('#fresh').textContent = `Checked at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`;
+  $('#who').replaceChildren(...d.live.slice(0, 8).map((p) => { const l = el('li'); l.append(el('span', p.got), el('span', `${p.device}, ${long(p.secs)}`, 'soft')); return l; })); if (d.n > 8) $('#who').append(el('li', `and ${num(d.n - 8)} more`, 'soft')); first = d.log; if (!older.length) { edge = d.log.length === 50 ? [d.log.at(-1).started, d.last] : null; $('#more').hidden = !edge; } rows();
+}
+async function totals() {
+  const d = await get('/totals'), by = new Map(); for (const [h, n] of d.hours) { const k = +day(new Date(h * 3600e3)); by.set(k, (by.get(k) || 0) + n); }
+  days = Array.from({ length: 30 }, (_, i) => { const t = new Date(), q = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 29 + i); return { d: q, n: by.get(+q) || 0 }; }); $('#d1').textContent = num(days[29].n); $('#d7').textContent = num(days.slice(-7).reduce((a, q) => a + q.n, 0)); $('#all').textContent = num(d.all); $('#avg').textContent = d.mean == null ? '–' : long(Math.round(d.mean)); $('#full').hidden = d.hours.filter(([h]) => h > Math.floor(Date.now() / 3600e3) - 24).reduce((a, q) => a + q[1], 0) < 5000;
+  $('#days').replaceChildren(...[...days].reverse().map((q) => { const r = el('tr'); r.append(el('td', q.d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })), el('td', num(q.n))); return r; })); draw();
+}
+function draw() {
+  if (!days.length) return; const box = $('#chart'), W = box.clientWidth, H = 190, L = 34, B = 24, T = 20, top = Math.max(...days.map((q) => q.n)), step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].find((s) => top / s <= 4) || Math.ceil(top / 4), max = Math.max(step, Math.ceil(top / step) * step), y = (n) => H - B - (n / max) * (H - B - T), w = (W - L) / 30, bw = Math.min(24, w - 2), s = svg('svg', { height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Plays per day for the last 30 days' }), tip = $('#tip'); tip.hidden = true;
+  for (let n = 0; n <= max; n += step) { const t = svg('text', { x: L - 8, y: y(n) + 4, 'text-anchor': 'end' }); t.textContent = num(n); s.append(svg('line', { class: 'grid', x1: L, x2: W, y1: y(n) + 0.5, y2: y(n) + 0.5 }), t); }
+  const best = top ? days.findLastIndex((q) => q.n === top) : -1; days.forEach((q, i) => { const x = L + w * i, cx = x + w / 2, a = y(q.n), h = H - B - a, r = Math.min(4, h, bw / 2), name = q.d.toLocaleDateString([], { month: 'short', day: 'numeric' }), hit = svg('rect', { class: 'hit', x, y: T, width: w, height: H - B - T, tabindex: q.n ? 0 : -1, 'aria-label': `${name}: ${q.n}` }), show = () => { tip.replaceChildren(el('b', `${num(q.n)} ${q.n === 1 ? 'play' : 'plays'}`), el('span', name)); tip.hidden = false; tip.style.left = `${Math.max(46, Math.min(W - 46, cx))}px`; tip.style.top = `${a - 8}px`; }, hide = () => { tip.hidden = true; }; hit.addEventListener('pointerenter', show); hit.addEventListener('focus', show); hit.addEventListener('pointerleave', hide); hit.addEventListener('blur', hide); s.append(hit);
+    if (q.n) s.append(svg('path', { class: 'col', 'pointer-events': 'none', d: `M${cx - bw / 2} ${H - B}V${a + r}q0 ${-r} ${r} ${-r}H${cx + bw / 2 - r}q${r} 0 ${r} ${r}V${H - B}Z` })); if (i === best) { const t = svg('text', { class: 'cap', x: cx, y: a - 6, 'text-anchor': 'middle' }); t.textContent = num(q.n); s.append(t); } if ((29 - i) % 7 === 0) { const t = svg('text', { x: cx, y: H - 6, 'text-anchor': i > 27 ? 'end' : 'middle' }); if (i > 27) t.setAttribute('x', W); t.textContent = i === 29 ? 'Today' : name; s.append(t); } });
+  box.querySelector('svg')?.remove(); box.prepend(s);
+}
+$('#more').onclick = async () => { const b = $('#more'); b.disabled = true; try { const d = await get(`/log?before=${edge[0]}&id=${encodeURIComponent(edge[1])}`); older.push(...d.log); edge = d.log.length === 50 ? [d.log.at(-1).started, d.last] : null; b.hidden = !edge; rows(); oops(); } catch (e) { oops(e); } b.disabled = false; };
+let turn = 0, busy = false; async function go() { if (document.hidden || busy) return; busy = true; try { await now(); if (turn++ % 6 === 0) await totals(); oops(); } catch (e) { turn = 0; oops(e); } busy = false; }
+go(); setInterval(go, 10000); document.addEventListener('visibilitychange', go); new ResizeObserver(draw).observe($('#chart'));
+</script>
+</body></html>

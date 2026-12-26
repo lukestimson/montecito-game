@@ -1,0 +1,2 @@
+// The tasks in order, as the game names them, and what the player page calls each one
+export const STEPS = [['intro', 'Flying in'], ['enter', 'Outside Lucky’s'], ['drink', 'Lucky’s bar'], ['icecream', 'Ice cream kid'], ['honor', 'Dinner'], ['market', 'Honor Market'], ['vault', 'Baja Vault'], ['road', 'Road crew'], ['house', 'The Keaty Team'], ['faherty', 'Faherty'], ['buy', 'Saving for a home'], ['home', 'First home'], ['roam', 'Free roam']];
