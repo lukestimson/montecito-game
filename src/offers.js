@@ -41,15 +41,20 @@ function makeVadim() {
 }
 
 // ---------- The part they share: walk up, stop, offer, wait for an answer, move on ----------
-function stroll(npcs, o) {
-  const R = npcs.st.road, p = o.p, S = { s: 0, dir: -1, side: 1, a: null, hold: 0 }, A = { S, off: new V3(), done: false, asked: false, near: 99, chat: false, wait: 0, ready: false }; npcs.scene.add(p.group);
-  A.say = (text, q) => bubble(p.group, text, { who: o.who, y: o.y, t: 4, ...q });
-  A.show = (on) => { p.group.visible = on; p.pose(null); S.hold = A.wait = 0; A.done = A.asked = A.ready = A.chat = false; A.eyes = null; A.off.set(0, 0, 0); o.reset?.(); };
+// A moment with somebody on the sidewalk: you stop, step up, and the camera swings round to watch. R: the road. p: who. A.ready: they're free to talk
+export function meet(R, p, A) {
   A.start = (g, run) => { if (g.petting || !g.control || !A.ready) return; const P = g.player.pos, a = Math.atan2(p.pos.x - P.x, p.pos.z - P.z), out = (s) => { const b = a + s * 1.35; return Math.abs(R.project((P.x + p.pos.x) / 2 + Math.sin(b) * 4, (P.z + p.pos.z) / 2 + Math.cos(b) * 4).d); }; g.control = false; g.vel = 0; A.ready = false; A.asked = true; const f = g.petting = { t: 0, n: 0, side: out(1) < out(-1) ? 1 : -1, run: (dt) => { f.t += dt; const step = (at) => f.t > at && f.n === step.i++ && (f.n++, true); step.i = 0; run(g, dt, f, step); } }; };
   A.end = (g) => { const P = g.player; P.reach = null; P.pose(null); g.petting = null; g.control = true; g.grace = 2.5; g.vel = 0; A.done = true; A.wait = 1.1; };
   // Step up to arm's length and look each other in the eye
   A.face = (g, dt, want) => { const P = g.player, dx = p.pos.x - P.pos.x, dz = p.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, mv = clamp(l - want, -dt * 1.7, dt * 1.9); P.group.rotation.y += angDiff(P.group.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 9); if (Math.abs(l - want) > 0.02) { P.pos.x += dx / l * mv; P.pos.z += dz / l * mv; } return Math.abs(mv) > 0.004 ? 1.4 : 0; };
   A.film = (g, dt, f, end, r = 2.9, h = 1.62, at = 1.18) => { const P = g.player.pos, dx = p.pos.x - P.x, dz = p.pos.z - P.z, T = g.camTarget(), mx = (P.x + p.pos.x) / 2, mz = (P.z + p.pos.z) / 2, a = Math.atan2(dx, dz) + f.side * 1.22, tall = g.camera.aspect < 0.8 ? 1.25 : 1, pos = end ? T.pos : new V3(mx + Math.sin(a) * r * tall, h, mz + Math.cos(a) * r * tall), look = end ? T.look : new V3(mx, at, mz), k = 1 - Math.exp(-dt * (end ? 8 : 5)), cam = g.camera; cam.position.lerp(pos, k); cam.fov = lerp(cam.fov, g.fov, k); g.lookAtV = (g.lookAtV || look.clone()).lerp(look, k); cam.lookAt(g.lookAtV); };
+  return A;
+}
+function stroll(npcs, o) {
+  const R = npcs.st.road, p = o.p, S = { s: 0, dir: -1, side: 1, a: null, hold: 0 }, A = { S, off: new V3(), done: false, asked: false, near: 99, chat: false, wait: 0, ready: false }; npcs.scene.add(p.group);
+  A.say = (text, q) => bubble(p.group, text, { who: o.who, y: o.y, t: 4, ...q });
+  A.show = (on) => { p.group.visible = on; p.pose(null); S.hold = A.wait = 0; A.done = A.asked = A.ready = A.chat = false; A.eyes = null; A.off.set(0, 0, 0); o.reset?.(); };
+  meet(R, p, A);
   A.walk = (dt, g, pl) => {
     A.near = S.a === null ? 99 : Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z); A.wait -= dt; const was = A.chat, pause = A.done && A.wait > 0; let bye = false; A.chat = linger(S, dt, A.near, !!g.petting, g.control && !A.done, 4.4); if (was && !A.chat && !A.done && S.rest) bye = true; if (A.done && !pause) { A.done = false; S.rest = 4; bye = true; } if (A.near > 9) A.asked = false; if (!A.chat && !pause) S.s += S.dir * o.v * dt; const h = npcs.heading(R, S.s, S.side * o.d, S.dir); if (S.a === null) S.a = h.a; p.pos.set(h.x + A.off.x, 0, h.z + A.off.z); S.a += angDiff(S.a, A.chat ? Math.atan2((A.eyes || pl).x - p.pos.x, (A.eyes || pl).z - p.pos.z) : h.a) * (A.eyes ? 1 : Math.min(1, dt * 5)); p.group.rotation.y = S.a; const still = A.chat || pause;
     A.ready = !!(g.control && !pause && !g.petting && !g.air && !g.ride && pl.y < 0.6 && A.near < 3.2); if (g.control && pl.y < 1.2) { const ex = pl.x - p.pos.x, ez = pl.z - p.pos.z, d = Math.hypot(ex, ez) || 1; if (d < 0.7) { pl.x += ex / d * (0.7 - d); pl.z += ez / d * (0.7 - d); } }

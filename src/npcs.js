@@ -20,6 +20,7 @@ import { createPickle } from './pickle.js';
 import { createVolley } from './volley.js';
 import { createBrothers } from './brothers.js';
 import { createJason } from './jason.js';
+import { createHarrison, HYPE } from './harrison.js';
 import { createStars } from './stars.js';
 import { createCrowd } from './crowd.js';
 import { createVisits } from './visits.js';
@@ -52,7 +53,7 @@ export class NPCs {
   }
   // Everyone who gets a scripted part is made up front, so nobody has to be built in the middle of a scene
   cast(ages) { this.tanto = { ...makeTantoAndPavo(), s: 0, dir: -1, side: 1, i: 0, wait: 0, a: null }; this.scene.add(this.tanto.group); this.tanto.group.visible = false; this.copper = createCopper(this);
-    const T = this.tanto; T.walk = T; T.show = (on) => { T.group.visible = on; }; T.roll = T.update; this.guests = { brenda: this.copper, tanto: { walk: T, show: T.show, update: (dt, g, pl) => this.rollTanto(dt, g, pl) }, wayne: createSkiers(this), andreas: createAndreas(this), tino: createTino(this), janet: createCouple(this), julie: createJulie(this), vadim: createVadim(this), doodle: createDoodle(this), ryan: createPickle(this), nicolie: createVolley(this), nicholas: createBrothers(this), jason: createJason(this), star: createStars(this) }; for (const k in this.guests) this.guests[k].show(false); this.tbone = createTbone(this); this.visits = createVisits(this, ages); }
+    const T = this.tanto; T.walk = T; T.show = (on) => { T.group.visible = on; }; T.roll = T.update; this.guests = { brenda: this.copper, tanto: { walk: T, show: T.show, update: (dt, g, pl) => this.rollTanto(dt, g, pl) }, wayne: createSkiers(this), andreas: createAndreas(this), tino: createTino(this), janet: createCouple(this), julie: createJulie(this), vadim: createVadim(this), doodle: createDoodle(this), ryan: createPickle(this), nicolie: createVolley(this), nicholas: createBrothers(this), jason: createJason(this), harrison: createHarrison(this), star: createStars(this) }; for (const k in this.guests) this.guests[k].show(false); this.tbone = createTbone(this); this.visits = createVisits(this, ages); }
   // What E (and Q) would do right now, and what speech bubbles must not cover
   get about() { const l = this.visits.tails.map((T) => T.k); if (this.star) l.unshift(this.star); return l; } // the regulars out right now
   pets() { return this.about.flatMap((k) => this.guests[k].pets?.() || []); }
@@ -135,6 +136,8 @@ export class NPCs {
       const { h, dist } = this.crowd.settle(w, dt, g, ps); w.p.group.visible = dist < 90 && !(busy && (dist < 4.4 || Math.hypot(h.x - g.camera.position.x, h.z - g.camera.position.z) < 2.6)); w.p.mesh.castShadow = dist < 28;
       if (dist < 0.72 && g.control && pl.y < 1.2) { pl.x += (pl.x - h.x) / (dist || 1) * (0.72 - dist); pl.z += (pl.z - h.z) / (dist || 1) * (0.72 - dist); }
     }
+    // Every few minutes somebody walking by has seen Harrison. Not while he's right there
+    if (g.control && !ride && (this.hype = (this.hype ?? rr(70, 130)) - dt) < 0 && !this.about.includes('harrison')) { const f = g.travelDir(), w = this.walkers.find((q) => !q.st && !q.rush && q.p.group.visible && q.side * pr.d > 0 && (q.s - ps) * f > 1 && Math.hypot(q.p.pos.x - pl.x, q.p.pos.z - pl.z) < 6); if (w) { const k = w.p.o.fem ? 'f' : 'm', n = (this.hyped = (this.hyped || 0) + 1); bubble(w.p.group, HYPE[k][n % 3 ? 0 : 1], { who: 'A local', voice: `Local ${k}`, y: 2.05, t: 4, wait: true }); this.hype = rr(280, 400); } }
     let hit = null; this.tbone.update(dt, g, pl, pr); if (g.control && !g.grace && !ride && this.tbone.hit(pl)) hit = 'tbone';
     for (const t of this.traffic) {
       const X = t.sk || t.tr; if (X) { if (t.wait > 0) { if (g.control) t.wait -= dt; if (t.wait > 0) { t.car.group.visible = false; t.s = -9999; continue; } t.s = ps - t.dir * 105; const full = this.traffic.some((o) => o !== t && o.dir === t.dir && o.car.group.visible && Math.abs(o.s - t.s) < 12); if (full || t.s < -140 || t.s > this.st.road.length - 4) { t.wait = full ? 0.7 : 5; t.s = -9999; continue; } t.car.group.visible = true; t.v = t.sp; t.tr?.start(); } X.update(dt, g, pl, t.s, ps, t.dir); if ((t.s - ps) * t.dir > 120 || t.s < -145 || t.s > this.st.road.length - 4) { t.way = undefined; t.wait = t.tr ? rr(45, 75) : rr(18, 34); if (t.tr) t.dir = Math.random() < 0.5 ? 1 : -1; continue; } }
