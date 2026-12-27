@@ -1,22 +1,22 @@
 // Who comes by, and when. One of the regulars at a time, and never the same person twice in a few minutes.
-// Tino, Julie, Nicolie, and Tanto & Pavo get a turn about every four minutes of play; everybody else takes the turns in between, whoever you haven't seen for longest first.
+// Tino, Julie, Nicolie, and Tanto & Pavo get a turn about every four minutes of play; somebody famous about as often, and everybody else takes the turns in between, whoever you haven't seen for longest first.
 // A turn only counts once you've really come across them, so ducking into a shop doesn't use it up.
 import { rr } from './geo.js';
 
-const OFTEN = ['tino', 'julie', 'nicolie', 'tanto'], OTHERS = ['brenda', 'andreas', 'wayne', 'janet', 'vadim', 'doodle', 'ryan', 'nicholas'], ALL = [...OFTEN, ...OTHERS];
+const OFTEN = ['tino', 'julie', 'nicolie', 'tanto'], OTHERS = ['brenda', 'andreas', 'wayne', 'janet', 'vadim', 'doodle', 'ryan', 'nicholas', 'star'], ALL = [...OFTEN, ...OTHERS];
 const FAR = 80, NEAR = 30; // metres: walking in from down the street, or from just out of sight
 
 export function createVisits(npcs, old) {
-  const R = npcs.st.road, age = {}, due = {}, mix = (l) => l.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), plan = (k) => { due[k] = OFTEN.includes(k) ? rr(190, 220) : rr(400, 520); };
+  const R = npcs.st.road, age = {}, due = {}, mix = (l) => l.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), plan = (k) => { due[k] = OFTEN.includes(k) ? rr(190, 220) : k === 'star' ? rr(230, 290) : rr(400, 520); };
   const V = { age, due, rest: 9, off: false, tails: [] }; let met = false, still = 0, at = 0, away = 0, out = 0; ALL.forEach(plan);
   // First time in town: a different order for everyone, with the four of them spread over the first few minutes. After that, carry on from where you left off
-  if (old && ALL.every((k) => old[k] >= 0)) for (const k of ALL) age[k] = old[k]; else { const A = mix(OFTEN), B = mix(OTHERS); [A[0], B[0], A[1], A[2], B[1], A[3], ...B.slice(2)].forEach((k, i) => { age[k] = Math.max(0, due[k] - i * 36); }); }
+  if (old && ALL.every((k) => k === 'star' || old[k] >= 0)) for (const k of ALL) age[k] = old[k] ?? due[k] - 40; else { const A = mix(OFTEN), B = ['star', ...mix(OTHERS.filter((k) => k !== 'star'))]; [A[0], B[0], A[1], A[2], B[1], A[3], ...B.slice(2)].forEach((k, i) => { age[k] = Math.max(0, due[k] - i * 36); }); }
   // How far to the side of where the camera points a spot on the sidewalk is, and whether that's well out of the picture
   const angle = (g, s, d) => { const q = R.at(s, d), e = g.camera.matrixWorld.elements, x = q.x - e[12], z = q.z - e[14]; return Math.acos(Math.max(-1, Math.min(1, -(x * e[8] + z * e[10]) / ((Math.hypot(x, z) || 1) * (Math.hypot(e[8], e[10]) || 1))))); };
   const half = (g) => Math.atan(Math.tan(g.camera.fov * Math.PI / 360) * g.camera.aspect), hidden = (g, s, d) => angle(g, s, d) > half(g) + 0.3;
   // Whoever is due: the four first, then the longest wait. Tino goes to the front of the line
   const late = (k) => age[k] - due[k] + (k === 'tino' ? 45 : 0);
-  const next = () => { for (const L of [OFTEN, OTHERS]) { const k = L.filter((q) => age[q] >= due[q] && !V.tails.some((T) => T.k === q)).sort((a, b) => late(b) - late(a))[0]; if (k) return k; } return null; };
+  const next = () => { for (const L of [[...OFTEN, 'star'], OTHERS]) { const k = L.filter((q) => age[q] >= due[q] && !V.tails.some((T) => T.k === q)).sort((a, b) => late(b) - late(a))[0]; if (k) return k; } return null; };
   V.tick = (dt, g) => { if (!g.control && !g.world && !g.petting && !g.flat) return; for (const k of ALL) age[k] += dt; away += dt; }; // runs indoors too
   V.save = () => Object.fromEntries(ALL.map((k) => [k, Math.round(age[k])]));
   V.update = (dt, g, pr) => {

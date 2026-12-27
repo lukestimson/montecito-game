@@ -2,6 +2,7 @@
 // Stairs on the right go down to the patio (fire table, pergola, cedar banquette, living wall); the dining room opens onto it under the lit letters.
 import * as THREE from 'three';
 import { box, cyl, cone, ico, blob, loft, xf, mesh, rr, pick, rnd, srand, dice, smooth, RECT, OCT, MAT, MAT_GLOW } from './geo.js';
+import { solid } from './climb.js';
 import { makePerson, randomLocal, fancy } from './people.js';
 import { frontage } from './storefronts.js';
 import { bubble } from './ui.js';
@@ -110,7 +111,7 @@ export function buildLocal(k) {
   const hu = 65.2, hn = 5.6; B(0.74, 1.02, 0.46, '#7b5337', hu, 0.51, hn); for (let i = 0; i < 7; i++) B(0.095, 0.9, 0.02, pick(CEDAR), hu - 0.31 + i * 0.103, 0.52, hn + 0.24); B(0.86, 0.05, 0.6, '#3d2a1e', hu, 1.06, hn, 0, 0.12); B(0.44, 0.02, 0.32, '#fbf8f1', hu - 0.08, 1.1, hn, 0, 0.12); B(0.02, 0.012, 0.18, BLK, hu + 0.24, 1.1, hn + 0.02, 0.4, 0.12); H(xf(cyl(0.012, 0.012, 0.3, 5, '#c9a05a'), hu + 0.33, 1.23, hn - 0.14)); H(xf(cone(0.09, 0.1, 8, '#c9a05a'), hu + 0.33, 1.42, hn - 0.14)); H(xf(ico(0.045, 0, '#ffe2a2'), hu + 0.33, 1.36, hn - 0.14), true); f.sign('LOCAL', 0.24, { color: '#fff6e2', font: SER, weight: 600, pad: 6 }, hu, 0.62, hn + 0.256); f.poly(hu - 0.42, hn - 0.3, hu + 0.42, hn + 0.3, true);
   { const u = hu - 0.6, n = hn - 1.1; H(xf(cyl(0.04, 0.04, 2.7, 7, '#b98652'), u, 1.35, n)); H(xf(cone(1.35, 0.5, 8, '#f3ead6', 0.05), u, 2.68, n)); H(xf(cyl(1.35, 1.35, 0.1, 8, '#fbf5e6'), u, 2.4, n)); H(xf(cyl(0.26, 0.3, 0.1, 8, '#4a4038'), u, 0.05, n)); f.circle(u, n, 0.14); const q = f.at(u, n); k.shades.push({ x: q[0], z: q[1], r: 1.35, y: 2.36 }); }
 
-  G.add(mesh(solidL), mesh(glowL, MAT_GLOW, false, false));
+  { const m = mesh(solidL); solid(solidL, m.geometry); G.add(m, mesh(glowL, MAT_GLOW, false, false)); }
   // Fire: two sets of flames that rise and fall against each other
   const fires = [0, 1].map((s) => { const l = []; for (let i = s; i < 27; i += 2) { const h = rr(0.2, 0.46), x = (i - 13) * 0.086 + rr(-0.02, 0.02), z = rr(-0.07, 0.07); l.push(xf(loft([{ y: 0, x: 0.035, z: 0.03 }, { y: h * 0.28, x: 0.058, z: 0.045 }, { y: h * 0.62, x: 0.032, z: 0.026, ox: rr(-0.03, 0.03) }, { y: h, x: 0.003, z: 0.003, ox: rr(-0.05, 0.05) }], pick(['#ff5a06', '#ff7d10', '#f53d00', '#ff9420']), OCT, 0.08), x, 0, z), xf(cone(0.03, h * 0.5, 5, '#ffc93a', 0), x, h * 0.25, z + 0.04)); } const m = mesh(l, MAT_GLOW, false, false), q = f.at(fu, fn); m.position.set(q[0], FL + 0.44, q[1]); m.rotation.y = f.ry; G.add(m); return m; }); k.scene.add(G);
 

@@ -30,9 +30,11 @@ export const ui = {
   async task(text, label = 'NEW TASK') { const t = el.task; t.classList.remove('on', 'done', 'skipped', 'can', 'tucked'); await wait(200); t.querySelector('b').textContent = text; t.querySelector('small').textContent = label; t.classList.add('on'); },
   async taskDone() { el.task.classList.remove('tucked'); el.task.classList.add('done'); await wait(1500); el.task.classList.remove('on'); await wait(400); },
   async taskSkip() { el.task.classList.remove('can', 'tucked'); el.task.classList.add('skipped'); await wait(950); el.task.classList.remove('on'); await wait(350); },
-  alert(text) { const n = performance.now(); if (n - alertAt < 1200) return; alertAt = n; const a = el.alert; a.classList.remove('on'); void a.offsetWidth; a.textContent = text; a.classList.add('on'); },
+  alert(text, now) { const n = performance.now(); if (!now && n - alertAt < 1200) return; alertAt = n; const a = el.alert; a.classList.remove('on'); void a.offsetWidth; a.textContent = text; a.classList.add('on'); },
   async say(who, text, ms) { const id = ++sayT, s = el.say; said = [who, text]; s.children[0].textContent = who || ''; s.children[1].textContent = text; s.classList.toggle('thought', who === null); s.classList.add('on'); if (who) speak(who, text); await wait(Math.max(ms || 1100 + text.length * 42, who ? spokenTime(text, who) * 1000 : 0)); if (id === sayT) s.classList.remove('on'); },
-  hint(t, ms = 5000) { el.hint.textContent = t; el.hint.classList.toggle('on', !!t); clearTimeout(this._h); this._h = setTimeout(() => el.hint.classList.remove('on'), ms); },
+  hint(t, ms = 5000) { // on a phone it shares its spot with whoever's talking, so it waits for them to finish
+    clearTimeout(this._h); el.hint.classList.remove('on'); if (!t) return; let n = 0; const show = () => { if (n++ < 40 && document.body.classList.contains('touch') && el.say.classList.contains('on')) { this._h = setTimeout(show, 250); return; } el.hint.textContent = t; el.hint.classList.add('on'); this._h = setTimeout(() => el.hint.classList.remove('on'), ms); }; show();
+  },
   // Quiet product card with the real shop link. Pass nothing to hide it
   keep: null, // what bubbles should stay off besides faces: () => [{ x, y, z, r, w }] in the world, w is how much it matters
   inside: null, // the room you're in, when the street outside its windows carries on: only people in the room get heard

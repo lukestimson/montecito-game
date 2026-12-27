@@ -19,6 +19,14 @@ function clear(q, r, b, a = b.a) { // pushes a circle out of a box
 }
 
 // A car standing still: people walk round it, and can jump up on it. Call what comes back to take it away again
+// Hold Shift for the turbo. It takes a moment to spool, whistles while it does, and lets the air out when you lift
+export function turbo(motor, on = {}) {
+  let k = 0, up = false, quiet = 0; return { get k() { return k; }, tick(dt, want, at) {
+    quiet -= dt; if (want && !up) { up = true; if (quiet <= 0) { quiet = 0.5; sfx.spool(at); navigator.vibrate?.(25); } } else if (!want && up) { up = false; if (k > 0.45) sfx.blowoff(at); }
+    k = lerp(k, want ? 1 : 0, ease(dt, want ? 2.6 : 4)); motor.boost = k; return k;
+  } };
+}
+
 export function solid(car) {
   const G = car.group, { r, at } = reach(car), top = new THREE.Box3().setFromObject(G).max.y, a = G.rotation.y;
   const l = at.map((o, i) => { const c = addCircle(G.position.x + Math.sin(a) * o, G.position.z + Math.cos(a) * o, r * 0.95); c.top = top * (i === 0 ? 0.66 : 0.96); return c; }), off = parked(car, G.position.x, G.position.z, a); return () => { off(); l.forEach(removeCircle); };
@@ -50,7 +58,7 @@ export function createDrive(g, car, o = {}) {
   const D = { car, x: G.position.x, z: G.position.z, a: G.rotation.y, v: 0, st: 0, dents: 0, goal: null, hold: false, honks: 0, h: new THREE.Box3().setFromObject(G).max.y }, motor = { g: G, v: 0.5 }, stops = [{ dir: -1, s: 0, off: true }, { dir: 1, s: 0, off: true }];
   // First person rides just in front of the windshield, clear of the hood whatever shape it is
   const nose = (() => { const z = car.half * 0.44, a = G.rotation.y; let y = 0.9; G.updateMatrixWorld(true); for (let k = -0.35; k <= 0.9; k += 0.25) for (const w of [-0.3, 0, 0.3]) { const l = z + k; ray.set(V3(G.position.x + Math.sin(a) * l + Math.cos(a) * w, 4, G.position.z + Math.cos(a) * l - Math.sin(a) * w), V3(0, -1, 0)); ray.far = 4; const h = ray.intersectObject(car.inner, true)[0]; if (h) y = Math.max(y, h.point.y); } return { z, y: y + 0.24 }; })();
-  let sore = 0, rev = 0, pv = 0, pitch = 0, roll = 0, told = 0, slow = 0, tn = 0;
+  const boost = turbo(motor); let sore = 0, rev = 0, pv = 0, pitch = 0, roll = 0, told = 0, slow = 0, tn = 0;
 
   // ---------- Bumping into things ----------
   const traffic = (q, r) => { for (const t of g.npcs.traffic) { const T = t.car.group; if (!T.visible || t.car === car || Math.hypot(T.position.x - q.x, T.position.z - q.z) > t.car.half + r + 1) continue; if (clear(q, r, { x: T.position.x, z: T.position.z, half: t.car.half * 0.98, hw: t.car.hw * 0.98 }, T.rotation.y)) { t.v = 0; return true; } } return false; };
@@ -60,8 +68,8 @@ export function createDrive(g, car, o = {}) {
     if (o.limits) { const s = clamp(p.s, ...o.limits); if (s !== p.s) { const e = R.at(p.s, 0), f = R.at(s, 0); q.x += f.x - e.x; q.z += f.z - e.z; hit = 'end'; if (told <= 0) { told = 6; ui.hint(o.far || '', 3500); } } } return hit;
   };
   function bump(kind, i, p, n, hard) {
-    if (kind === 'end' || hard < (kind === 'curb' ? 4.8 : 1.4) || sore > 0) return; sore = 1; D.dents++; sfx.crunch(G.position); navigator.vibrate?.(60); const l = o.dents?.[kind === 'curb' ? 'curb' : 'car'] || o.dents?.car; if (l) ui.alert(l[tn++ % l.length]);
-    patch(car, { x: -n.x, z: -n.z, at: p }); if (kind === 'traffic') setTimeout(() => sfx.honk(G.position), 350); o.onDent?.(D.dents);
+    if (kind === 'end' || hard < (kind === 'curb' ? 4.8 : 1.4) || sore > 0) return; sore = 1; D.dents++; sfx.crunch(G.position); navigator.vibrate?.(60); const l = o.dents?.[kind === 'curb' ? 'curb' : 'car'] || o.dents?.car; const off = o.onDent?.(D.dents); if (l) ui.alert(l[tn++ % l.length] + (off ? ` −${off}` : ''), !!off);
+    patch(car, { x: -n.x, z: -n.z, at: p }); if (kind === 'traffic') setTimeout(() => sfx.honk(G.position), 350);
   }
   function settle() {
     for (let k = 0; k < 2; k++) at.forEach(({ e, w, r }, i) => {
@@ -79,8 +87,8 @@ export function createDrive(g, car, o = {}) {
   // ---------- Every frame ----------
   D.tick = (dt) => {
     sore -= dt; told -= dt; const m = Math.min(1, Math.hypot(input.x, input.y)); let gas = input.y, turn = input.x;
-    if (input.stick) { gas = input.y < -0.42 ? -m : m > 0.14 ? m : 0; turn = clamp(input.x * 1.2, -1, 1); } if (D.hold) gas = turn = 0; if (input.jump) { input.jump = false; sfx.honk(G.position); D.honks++; }
-    if (gas > 0.05) { rev = 0; D.v = D.v < 0 ? Math.min(0, D.v + 17 * dt) : D.v < top * gas ? Math.min(top * gas, D.v + (o.quick || 7.5) * (1 - D.v / top * 0.55) * dt) : D.v - Math.min(4 * dt, D.v - top * gas); }
+    if (input.stick) { gas = input.y < -0.42 ? -m : m > 0.14 ? m : 0; turn = clamp(input.x * 1.2, -1, 1); } if (D.hold) gas = turn = 0; if (input.jump) { input.jump = false; sfx.honk(G.position); D.honks++; } const B = boost.tick(dt, input.run && gas > 0.4 && D.v > 0.5, G.position), lim0 = top + B * 7.5, pull = (o.quick || 7.5) + B * 9;
+    if (gas > 0.05) { rev = 0; D.v = D.v < 0 ? Math.min(0, D.v + 17 * dt) : D.v < lim0 * gas ? Math.min(lim0 * gas, D.v + pull * (1 - D.v / lim0 * 0.55) * dt) : D.v - Math.min(5 * dt, D.v - lim0 * gas); }
     else if (gas < -0.05) { if (D.v > 0.1) { if (D.v > 8 && slow <= 0) { slow = 1.6; sfx.brake(G.position); } D.v = Math.max(0, D.v - 17 * -gas * dt); rev = 0; } else if ((rev += dt) > 0.12) D.v = Math.max(-4.6, D.v - 6 * -gas * dt); }
     else { rev = 0; D.v -= Math.sign(D.v) * Math.min(Math.abs(D.v), (3.4 + Math.abs(D.v) * 0.25 + (D.hold ? 12 : 0)) * dt); } slow -= dt;
     const lim = Math.min(LOCK, Math.atan(BASE * 8.5 / Math.max(1, D.v * D.v))); D.st = lerp(D.st, turn * lim, ease(dt, 8.5));
@@ -97,9 +105,9 @@ export function createDrive(g, car, o = {}) {
   D.look = (dt, cut) => {
     const c = g.camera, S = D.goal, f = S && D.fit(S), e = (k) => (cut ? 1 : ease(dt, k)), tall = c.aspect < 1; cam.lx = clamp(cam.lx - input.lookX * 0.0052, -2.6, 2.6); cam.ly = clamp(cam.ly + input.lookY * 0.0044, -0.2, 0.55); input.lookX = input.lookY = 0; input.dragging = Math.max(0, input.dragging - dt); if (!input.dragging && Math.abs(D.v) > 1) { cam.lx *= 1 - ease(dt, 2.2); cam.ly *= 1 - ease(dt, 2.2); }
     cam.yaw = cut ? D.a : cam.yaw + angDiff(cam.yaw, D.a) * e(3.6 + Math.abs(D.v) * 0.12); cam.near = lerp(cam.near, f && f.far < 11 ? 1 : 0, e(2.4)); cam.v = lerp(cam.v || 0, D.v, e(3)); const y = cam.yaw + cam.lx, s = Math.sin(y), k = Math.cos(y);
-    if (g.fp) { const w = D.a + cam.lx, sx = Math.sin(D.a), sz = Math.cos(D.a); c.position.set(D.x + sx * nose.z, nose.y, D.z + sz * nose.z); (g.lookAtV ||= V3(0, 0, 0)).set(c.position.x + Math.sin(w) * 4, nose.y - lerp(0.35, 1.1, cam.near) - cam.ly * 3, c.position.z + Math.cos(w) * 4); c.fov = lerp(c.fov, g.fov + 8, e(8)); c.lookAt(g.lookAtV); return; }
+    if (g.fp) { const w = D.a + cam.lx, sx = Math.sin(D.a), sz = Math.cos(D.a); c.position.set(D.x + sx * nose.z, nose.y, D.z + sz * nose.z); (g.lookAtV ||= V3(0, 0, 0)).set(c.position.x + Math.sin(w) * 4, nose.y - lerp(0.35, 1.1, cam.near) - cam.ly * 3, c.position.z + Math.cos(w) * 4); c.fov = lerp(c.fov, g.fov + 8 + boost.k * 9, e(8)); c.lookAt(g.lookAtV); return; }
     const pitch0 = lerp(0.29, tall ? 0.78 : 0.66, cam.near) + cam.ly, D0 = (tall ? 8.2 : 7.2) + cam.near * (tall ? 2.6 : 1.4), on = lerp(1.5, tall ? -1.7 : input.touch ? -0.3 : 0.6, cam.near); let far = D0; for (let q = 2.5; q <= D0; q += 0.4) if (hitsBuilding(D.x - s * Math.cos(pitch0) * q, D.z - k * Math.cos(pitch0) * q)) { far = q - 0.7; break; } cam.D = cut ? far : lerp(cam.D, far, e(far < cam.D ? 9 : 3));
-    c.position.set(D.x - s * Math.cos(pitch0) * cam.D, 1.05 + Math.sin(pitch0) * cam.D, D.z - k * Math.cos(pitch0) * cam.D); (g.lookAtV ||= V3(0, 0, 0)).set(D.x + s * on, 0.95, D.z + k * on); c.fov = lerp(c.fov, g.fov + clamp(cam.v / top, 0, 1) * 7, e(5)); c.lookAt(g.lookAtV);
+    c.position.set(D.x - s * Math.cos(pitch0) * cam.D, 1.05 + Math.sin(pitch0) * cam.D, D.z - k * Math.cos(pitch0) * cam.D); (g.lookAtV ||= V3(0, 0, 0)).set(D.x + s * on, 0.95, D.z + k * on); c.fov = lerp(c.fov, g.fov + clamp(cam.v / top, 0, 1) * 7 + boost.k * 11, e(5)); c.lookAt(g.lookAtV);
   };
 
   D.start = () => { g.control = false; g.driving = D; g.npcs.clearHazards(); g.npcs.stops.push(...stops); g.motors.push(motor); g.player.group.visible = false; input.jump = false; input.lookX = input.lookY = 0; D.place(); D.look(0, true); };

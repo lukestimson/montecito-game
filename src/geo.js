@@ -53,7 +53,7 @@ export function blob(r, color, jitter = 0.18, detail = 1, vary = 0.08) {
     const s = seen.get(k);
     p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s);
   }
-  return paint(g, color, vary);
+  g.userData.soft = true; return paint(g, color, vary);
 }
 
 export const HEX = [[-0.55, 1], [0.55, 1], [1, 0.15], [0.72, -0.9], [-0.72, -0.9], [-1, 0.15]];

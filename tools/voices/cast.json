@@ -388,5 +388,59 @@
   "Okay, so soccer is at four, cello is at five, and somebody ate the permission slip. I'm fine. This is fine.",
   165,
   290
+ ],
+ "Kanye West": [
+  "A made-up voice: an American man in his forties, low and flat, certain and unhurried, every sentence delivered like an announcement in an art gallery. Dry and completely serious.",
+  "I looked at this street for a long time. It is a good street. It could be a better street. I have some notes.",
+  80,
+  175
+ ],
+ "Katy Perry": [
+  "A made-up voice: a relaxed American woman of forty with a warm, low, slightly husky alto voice, playful and dry, speaking calmly in a chest voice with a smile.",
+  "Look at this place. Everything is so cute I could eat it. Honestly, I might. Is that a real lemon?",
+  170,
+  330
+ ],
+ "Justin Bieber": [
+  "A made-up voice: a relaxed young man around thirty, light and sleepy tenor, casual and friendly, drawing out his words like he just woke up from a nap.",
+  "Yeah, nah, it's all good, bro. I just came out for a little walk, you know? It's super nice out here.",
+  100,
+  220
+ ],
+ "Adam Levine": [
+  "A made-up voice: an American man in his forties with a smooth, fairly high, slightly raspy voice, cool and amused, a little pleased with himself.",
+  "Yeah, I live around here. I walk, I hum, I get a coffee. It's a pretty good life, I'm not going to lie to you.",
+  110,
+  240
+ ],
+ "Scooter Braun": [
+  "A made-up voice: a fast-talking American businessman in his forties, warm, confident and distracted, always between two phone calls.",
+  "Hey, great to see you, one second. No, tell them Thursday. Sorry, hi. You look great. Hold on, it's ringing again.",
+  90,
+  200
+ ],
+ "Sydney Sweeney": [
+  "A made-up voice: a relaxed young American woman in her late twenties, slightly husky and low, dry, friendly and down to earth.",
+  "Yeah, I rebuilt the engine myself. It took about a year. It's not that hard, you just have to like being dirty.",
+  150,
+  290
+ ],
+ "Oprah Winfrey": [
+  "A made-up voice: a grand, warm, powerful American woman in her sixties, rich and resonant, building every sentence up to a joyful shout.",
+  "Good evening, everybody! What a beautiful night! I just want you to know, I am so happy to be on this sidewalk!",
+  130,
+  300
+ ],
+ "Jeff Bridges": [
+  "A made-up voice: a gravelly, mellow American man in his seventies, slow, kind and rambling, chuckling at his own thoughts.",
+  "Well, you know, man, I just took the long way round. And it turned out it was the same way. So, that's kind of beautiful.",
+  75,
+  170
+ ],
+ "Gwyneth Paltrow": [
+  "A made-up voice: a calm, airy American woman in her early fifties, soft and serene, precise and slightly amused, like a very expensive meditation class.",
+  "I woke up at five and I just listened to the light for a while. It was really nourishing. You should try it sometime.",
+  155,
+  290
  ]
 }

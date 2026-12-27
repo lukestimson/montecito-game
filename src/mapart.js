@@ -102,7 +102,7 @@ export function sights(g) {
     { k: 'market', at: P.marketDoor, w: [2, 78, 118], t: [8, 122, 128] },
     { k: 'keaty', at: P.officeDoor, w: [38, 68, 112], t: [56, 122, 124] },
     { k: 'vault', name: 'Baja Vault', at: P.vaultDoor, w: [-70, 122, 116], t: [-60, 196, 126] },
-    { k: 'works', name: 'Road crew', at: g.roadwork.spot(0, 0), w: [0, -116, 100], t: [0, -134, 112] },
+    ...(g.roadwork.state.done ? [] : [{ k: 'works', name: 'Road crew', at: g.roadwork.spot(0, 0), w: [0, -116, 100], t: [0, -134, 112] }]), // they've filled it in and gone
     { k: 'gallery', name: 'Portico Gallery', at: v(S.gallery), w: [-16, 66, 110], t: [-52, 118, 118] },
     { k: 'local', at: v(g.street.local.hostAt), w: [-6, 66, 116], t: [-44, 122, 130] },
     { k: 'faherty', at: P.fahertyDoor, w: [-34, 78, 122], t: [0, 122, 130] },

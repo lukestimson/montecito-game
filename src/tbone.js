@@ -40,15 +40,15 @@ export function makeTbone() {
   for (const [n, s] of [['legL', 1], ['legR', -1]]) p.bone(n).add(mesh([xf(box(0.01, 0.34, 0.026, satin), s * 0.083, -0.18, 0, 0, 0, s * -0.05)])); return p;
 }
 
-const SAY = ['T-bone, coming through!', 'On your left! Now your right! Left again!', 'They said black tie. I heard blue tie.', 'This thing does fifty! I’ve done fifty-two!'], HELLO = 'Just came all the way down from San Francisco!', SLOTS = [-5.1, 0, 5.1], sm = (k) => k * k * (3 - 2 * k);
+const SAY = ['T-bone, coming through!', 'On your left! Now your right! Left again!', 'They said black tie. I heard blue tie.', 'This thing does fifty! I’ve done fifty-two!'], AGAIN = ['Me again! Still street legal! Mostly!', 'You look like you need a ride! I only have the one seat!'], BACK = 'Found her! You parked very politely!', HELLO = 'Just came all the way down from San Francisco!', SLOTS = [-5.1, 0, 5.1], sm = (k) => k * k * (3 - 2 * k);
 
-// The first time by he pulls over to say hello: RIDE up, swing IN to the curb beside you, STAY for a wave and a word, swing OUT again. After that he only shouts
+// The first time by, and every other time after that, he pulls over to say hello: RIDE up, swing IN to the curb beside you, STAY for a wave and a word, swing OUT again. In between he only shouts. While he's stopped you can take the scooter off him (scooter.js)
 const RIDE = 0, IN = 1, STAY = 2, OUT = 3;
 
 export function createTbone(npcs) {
   const { scene, st } = npcs, R = st.road, group = new THREE.Group(), lean = new THREE.Group(), sc = makeScooter(), man = makeTbone(), pool = underglow('#ff1a0e'), beam = underglow('#8a7a55'), L = new THREE.Vector3(), Rr = new THREE.Vector3(), BARS = { L, R: Rr }; beam.position.set(0, 0.07, 2.2); beam.scale.set(0.8, 1, 1.15); pool.position.y = 0.075;
   man.group.position.set(0, 0.315, -0.13); man.pose('scoot', true); man.reach = BARS; lean.add(sc.group, man.group); group.add(lean, pool, beam); group.visible = false; scene.add(group);
-  let wait = rr(14, 20), s = 0, dir = 1, d = 0, vd = 0, slot = 1, hold = 0, v = 9, n = 0, runs = 0, said = false, passed = false, a = 0, m = RIDE, stop = null, t0 = 0, talk = -1, hi = false, slope = 0, foot = 0, lastPs = 0, pv = 0, T = null, look = 0, held = 0, tries = 0, idle = 0; const met = () => !!npcs.seen.tbone, on = () => group.visible, off = () => { group.visible = false; m = RIDE; wait = met() ? rr(75, 115) : 9; };
+  let wait = rr(14, 20), s = 0, dir = 1, d = 0, vd = 0, slot = 1, hold = 0, v = 9, n = 0, runs = 0, said = false, passed = false, a = 0, m = RIDE, stop = null, t0 = 0, talk = -1, hi = false, slope = 0, foot = 0, lastPs = 0, pv = 0, T = null, look = 0, held = 0, tries = 0, idle = 0; const met = () => !!npcs.seen.tbone, on = () => group.visible, off = () => { group.visible = false; m = RIDE; wait = met() ? rr(100, 160) : 9; }; let line = HELLO, gone = false, found = false, stops = 0;
   // Would crossing that lane right now put him through a car?
   const clear = (side, sp = v, until = 1.15) => { for (const t of npcs.traffic) { if (!t.car.group.visible || (t.dir > 0 ? -1 : 1) !== side) continue; const k = (t.s - s) * dir, rel = sp - t.v * (t.dir === dir ? 1 : -1); for (let u = 0.05; u < until; u += 0.15) if (Math.abs(k - rel * u) < 2.6 + t.car.half) return false; } return true; };
   // Is that bit of road empty of parked cars, lamps and trees? And a whole swing from one side to another?
@@ -61,15 +61,18 @@ export function createTbone(npcs) {
     return best;
   };
   const wave = (left) => { hi = true; foot = left ? 1 : -1; man.pose(left ? 'scoothiL' : 'scoothiR'); man.reach = left ? { R: Rr } : { L }; }, drive = () => { hi = false; man.pose('scoot'); man.reach = BARS; };
-  return { group, man, get on() { return on(); }, get s() { return s; }, get d() { return d; }, get mode() { return m; }, get stop() { return stop; }, send(ps, way) { dir = way; s = ps - dir * 95; d = 0; vd = slope = 0; slot = 1; hold = 0.6; v = 9; m = RIDE; stop = T = null; look = held = tries = idle = 0; said = passed = false; runs++; drive(); group.visible = true; }, hide: off,
+  return { group, man, get talked() { return talk >= 0; }, get stolen() { return gone; },
+    // Kicked off: hands him over, standing where he stood. And back on again once he's found it
+    lend() { group.updateMatrixWorld(true); scene.attach(man.group); man.reach = null; hi = false; gone = true; off(); return man; }, back() { gone = false; found = true; lean.add(man.group); man.group.visible = true; man.group.position.set(0, 0.315, -0.13); man.group.rotation.set(0, 0, 0); drive(); wait = rr(50, 80); },
+    get on() { return on(); }, get s() { return s; }, get d() { return d; }, get mode() { return m; }, get stop() { return stop; }, send(ps, way) { dir = way; s = ps - dir * 95; d = 0; vd = slope = 0; slot = 1; hold = 0.6; v = 9; m = RIDE; stop = T = null; look = held = tries = idle = 0; said = passed = false; runs++; drive(); group.visible = true; }, hide: off,
     hit(pl) { if (!on() || m) return false; const [x, z] = npcs.local(group, pl); return Math.abs(x) < 0.52 && Math.abs(z) < 0.95 && pl.y < 1.5; },
     update(dt, g, pl, pr) {
-      const ps = pr.s, B = npcs.block; pv = lerp(pv, clamp((ps - lastPs) / Math.max(dt, 1e-3), -9, 9), Math.min(1, dt * 3)); lastPs = ps;
-      if (!on()) { if (!g.control || g.shift || Math.abs(pr.d) > 22 || (met() && runs >= (g.roaming ? 4 : 2)) || (wait -= dt) > 0) return; const w0 = Math.random() < 0.6 ? -g.travelDir() : g.travelDir(), way = [w0, -w0].find((w) => { const a0 = ps - w * 95, b0 = ps + w * 110; return a0 >= 14 && a0 <= R.length - 14 && !(B && Math.min(a0, b0) < B.b + 12 && Math.max(a0, b0) > B.a - 12); }); if (!way) { wait = 4; return; } this.send(ps, way); }
+      if (gone) return; const ps = pr.s, B = npcs.block; pv = lerp(pv, clamp((ps - lastPs) / Math.max(dt, 1e-3), -9, 9), Math.min(1, dt * 3)); lastPs = ps;
+      if (!on()) { if (!g.control || g.shift || Math.abs(pr.d) > 22 || (wait -= dt) > 0) return; const w0 = Math.random() < 0.6 ? -g.travelDir() : g.travelDir(), way = [w0, -w0].find((w) => { const a0 = ps - w * 95, b0 = ps + w * 110; return a0 >= 14 && a0 <= R.length - 14 && !(B && Math.min(a0, b0) < B.b + 12 && Math.max(a0, b0) > B.a - 12); }); if (!way) { wait = 4; return; } this.send(ps, way); }
       const near = Math.hypot(group.position.x - pl.x, group.position.z - pl.z), k = (s - ps) * dir; if (!m && (k > 112 || s < 8 || s > R.length - 8 || (B && Math.abs(s - (B.a + B.b) / 2) < (B.b - B.a) / 2 + 9))) return off();
       const sign = Math.abs(s + dir * 9 - MEDIAN.s) < 15; let ad = 0; // that wooden sign in the divider doesn't move
       if (!m) {
-        const hail = !met() && tries < 1 && g.control && g.outside && Math.abs(pr.d) < 16 && k < -4 && k > -52, find = hail && !sign, left = (x) => (x.s - s) * dir - x.len;
+        const hail = (!met() || found || runs % 2 === 0) && tries < 1 && g.control && g.outside && Math.abs(pr.d) < 16 && k < -4 && k > -52, find = hail && !sign, left = (x) => (x.s - s) * dir - x.len;
         if (!hail && !held) T = null; else if (find && (!T || left(T) > 5) && (look -= dt) < 0) { look = 0.3; T = gap(ps + clamp(pv * -k / 9, -9, 9), pr.d); }
         const far = T ? left(T) : 99, shut = !ahead(SLOTS[slot], 12), set = T && Math.abs(d) < 0.6 && Math.abs(vd) < 1.2 && clear(Math.sign(T.d), Math.max(v, 2.5), 2.2); held = T && far < 1 ? held + dt : 0; // at the turn, waiting for a gap in the traffic
         v = lerp(v, Math.min(T ? Math.min(9, Math.sqrt(6.4 * Math.max(0, far + (set ? T.len : -0.2)))) : near < 20 ? 7.4 : 10, !shut ? 99 : ahead(SLOTS[slot], 6) ? 3 : 0), Math.min(1, dt * (T || shut ? 7 : 1.6))); s += dir * v * dt; hold -= dt;
@@ -79,7 +82,7 @@ export function createTbone(npcs) {
         if (set && far < 0.35) { m = IN; stop = { ...T, s0: s, d0: d, len: (T.s - s) * dir }; T = null; held = t0 = 0; talk = -1; } else if (held > 9) { T = null; held = 0; tries++; }
       } else {
         t0 += dt; const was = m, go = m === OUT ? stop.out : stop.len, from = m === OUT ? stop.s : stop.s0, x = clamp((s - from) * dir / go, 0, 1), left = go * (1 - x), [lx, lz] = npcs.local(group, pl), blocked = Math.abs(lx) < 0.85 && lz > 0 && lz < 2.5 && pl.y < 1.2, lane = m === OUT && Math.abs(d) > 4 && Math.abs(d) < 5.6 && t0 < 9 && !clear(Math.sign(d), 5, 1.6);
-        if (m === STAY) { v = 0; if (talk < 0) { if (g.control && near < 14 && !g.flat && (!speaking() || t0 > 4)) { npcs.seen.tbone = 1; talk = 0; wave(lx > 0); bubble(group, HELLO, { who: 'T-bone', y: 2.45, t: 4, wait: false }); } else if (t0 > 7) { m = OUT; t0 = 0; } } else { talk += dt; if (hi && talk > Math.max(3.4, spokenTime(HELLO, 'T-bone') + 0.4)) drive(); if (!hi && talk > 4.2) { m = OUT; t0 = 0; } } }
+        if (m === STAY) { v = 0; if (talk < 0) { if (g.control && near < 14 && !g.flat && (!speaking() || t0 > 4)) { line = found ? BACK : met() ? AGAIN[stops++ % AGAIN.length] : HELLO; found = false; npcs.seen.tbone = 1; talk = 0; wave(lx > 0); bubble(group, line, { who: 'T-bone', y: 2.45, t: 4, wait: false }); } else if (t0 > 7) { m = OUT; t0 = 0; } } else { talk += dt; if (hi && talk > Math.max(3.4, spokenTime(line, 'T-bone') + 0.4)) drive(); if (!hi && talk > (near < 5 ? 11 : 4.2)) { m = OUT; t0 = 0; } } }
         else { v = blocked || lane ? lerp(v, 0, Math.min(1, dt * 12)) : m === IN ? Math.min(v + dt * 4, Math.max(0.35, Math.sqrt(6.4 * left))) : Math.min(8, v + dt * 5); s += dir * v * dt; }
         const y = clamp((s - from) * dir / go, 0, 1), o0 = m === OUT ? stop.d : stop.d0, o1 = m === OUT ? 0 : stop.d; if (was !== STAY) { d = o0 + (o1 - o0) * sm(y); slope = (o1 - o0) * 6 * y * (1 - y) / go; }
         if (m === IN && (y > 0.995 || (blocked && v < 0.3 && Math.abs(d) > 8.4))) { m = STAY; t0 = 0; sfx.brake(group.position); stop.s = s; stop.d = d; } else if (was === OUT && y >= 1) { m = RIDE; vd = 0; slot = 1; hold = 0.7; }

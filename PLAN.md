@@ -16,12 +16,15 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Character | Random for every new trip: Kenya / Korea / India / Los Angeles, man or woman, with a typical name. Or pick one: Esc (or the menu button), Select character | You |
 | Leaving the page | The trip is saved in the browser (task, spot, cap, bag, jeans) and picks up where you left off. Only "Start over" clears it | You |
 | Text boxes | Slightly see-through. Tap one to put it away; the task card folds down to its checkbox | You |
-| Getting hit | Vehicles and strollers flatten you completely, like paper, then you pop back up | You |
-| Dogs | Walking into one flattens the dog. You kneel and say sorry | You |
+| Getting hit | Vehicles and strollers flatten you completely, like paper, then you pop back up. It costs a heart and a $1,000 medical bill, or whatever you have if that's less | You |
+| Dogs | Walking into one flattens the dog. You kneel and say sorry, and pay a $1,000 vet bill | You |
 | Copper | Brenda walks him near the player all game. Walk up and press "Pet Copper" (E, or tap). He is the one dog that can't be flattened | You |
 | Riding | Land on a moving car or stroller and you ride it instead of getting flattened | You |
-| Skip | Every task has a skip button (X key) that crosses it off and moves on | You |
-| Jump | Space, or the orange button on phones. High enough to clear strollers and land on car roofs | You |
+| Skip | Every task has a skip button (X key) that crosses it off and moves on. A stop with more than one part goes all at once: Lucky’s and the drink, finding a home and saving for it | You |
+| Jump | Space, or the orange button on phones. High enough to clear strollers and land on car roofs. You can climb anything with open air above it: planters, umbrellas, walls, archways, roofs. Push towards a ledge or a roof edge just out of reach and you pull yourself up | You |
+| Road crew | Skip leaves the whole scene. They dig, wait a minute, put every slab back where it was and drive off, and the road is open for good | You |
+| Celebrities | Nine of them take turns walking the street, and you can stop them for a selfie. They also turn up at the valet stand with their own cars. Every voice is made up; nobody is imitated | You |
+| T-bone's scooter | When he stops to say hi you can kick him off and ride it. Leave it far enough behind and he finds it | You |
 | Regulars | One at a time. Tino, Julie, Nicolie, and Tanto and Pavo about every four to five minutes of play; the others take the turns in between, longest unseen first | You |
 | People | Nobody walks through anybody. Walk into someone and they stop, look at you and step around | You |
 | Dinner | A coin toss each trip between the Honor Bar and Los Arroyos. The other one stays open to walk in and order | You |
@@ -54,6 +57,9 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/storefronts.js` | Tre Lune, Homer, Montesano Market & Deli, Portico Gallery and neighbors, from Street View and photos |
 | `src/signs.js` | Corner street signs and the wooden Coast Village Road median sign |
 | `src/roadwork.js` | Freeway construction crew |
+| `src/climb.js` | What you can land on, bump your head on and climb, read from the same shapes that get drawn |
+| `src/stars.js` | Celebrities on the street, and the selfie |
+| `src/tbone.js`, `src/scooter.js` | T-bone, and taking his scooter |
 | `src/kid.js` | Hudson and the dropped ice cream |
 | `src/copper.js` | Copper, Brenda, and petting him |
 | `src/tanto.js` | Tanto and Pavo |
@@ -161,7 +167,7 @@ Walk up and ask. A shift is about two minutes, pays by how well you do, and you 
 
 | Job | Where | How it plays | Pay |
 |---|---|---|---|
-| Car valet | Lucky's | Drive a guest's car round to a marked space without scratching it, run back with the keys | $4,000 to $15,000 a shift, minus dents |
+| Car valet | Lucky's | Drive a guest's car round to a marked space without scratching it, run back with the keys | Usually $5,000 to $10,000 a car. Celebrities pay $40,000 to $100,000. Every hit costs $1,000, or a tenth of a celebrity's tip |
 | Bartender | Honor Bar, next to Luke | Read the ticket, pick the right glass, bottles and garnish, then shake on the beat | $3,000 to $12,000 with tips |
 | Retail | Faherty, with Kai | Customers describe what they want. Find it on the rails before they lose patience | $3,000 to $10,000 plus commission |
 

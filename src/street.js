@@ -9,6 +9,7 @@ import { buildLocal, isLocal, LOCAL_SHOPS, SUNK } from './local.js';
 import { buildSigns, MEDIAN, laneD } from './signs.js';
 import { buildRoundabout, EAST, FREEWAY, FREEWAY_CUT } from './roundabout.js';
 import { buildStorefronts, STORES, replaced } from './storefronts.js';
+import { solid, top, footing } from './climb.js';
 import { srand, rnd, rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, merge, textPlane, clamp, MAT, MAT_GLOW, OCT, RECT, ico } from './geo.js';
 
 const V = (x, z) => ({ x, z });
@@ -81,23 +82,26 @@ let mute = false; // on: things get placed as usual (same dice), but nothing is 
 export function addPoly(pts, low = false, top = 0) {
   if (mute) return;
   const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
-  polys.push({ pts, low, top, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) });
+  const b = { pts, low, top, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; polys.push(b); return b;
 }
 export const addRect = (x0, z0, x1, z1) => addPoly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
 // Umbrella canopies: the camera ducks under them instead of poking through
 export const shades = [];
 export const addCircle = (x, z, r) => { const c = { x, z, r }; if (!mute) circles.push(c); return c; };
 export const removeCircle = (c) => { const i = circles.indexOf(c); if (i >= 0) circles.splice(i, 1); };
+// geo: it's part of the street's own shapes, so once you're off the ground climb.js knows it better. edge: the end of the map, however high you jump. who: a person
+const HEAD = 1.7, passed = (c, y) => !c.edge && (c.geo || y >= (c.top || (c.r < 0.5 ? HEAD : 99)) - 0.3);
 // What you're standing on at height y: a car roof if you jumped onto one, else the ground.
-export function carTop(x, z, y) { let t = 0; for (const c of circles) if (c.top && c.top > t && y >= c.top - 0.3 && Math.hypot(x - c.x, z - c.z) < c.r + 0.25) t = c.top; return t; }
-export function collide(pos, r = 0.35) {
+export function carTop(x, z, y) { let t = 0; for (const c of circles) if (c.top && !c.geo && !c.who && c.top > t && y >= c.top - 0.3 && Math.hypot(x - c.x, z - c.z) < c.r + 0.25) t = c.top; return t; }
+// free: outlines to leave out. up: your feet are off the ground, so only what climb.js can't see still counts
+export function collide(pos, r = 0.35, free = null, up = false) {
   for (const c of circles) {
-    if (c.top && pos.y >= c.top - 0.3) continue;
+    if (up ? passed(c, pos.y) : (c.top && pos.y >= c.top - 0.3) || free?.has(c)) continue;
     const dx = pos.x - c.x, dz = pos.z - c.z, m = c.r + r, d2 = dx * dx + dz * dz;
     if (d2 < m * m && d2 > 1e-6) { const d = Math.sqrt(d2); pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; }
   }
   for (const b of polys) {
-    if (pos.x < b.x0 - r || pos.x > b.x1 + r || pos.z < b.z0 - r || pos.z > b.z1 + r || (b.top && pos.y >= b.top - 0.3)) continue;
+    if (pos.x < b.x0 - r || pos.x > b.x1 + r || pos.z < b.z0 - r || pos.z > b.z1 + r || (up ? passed(b, pos.y) : (b.top && pos.y >= b.top - 0.3) || free?.has(b))) continue;
     let inside = false, bd = 1e9, bx = 0, bz = 0;
     const P = b.pts, n = P.length;
     for (let i = 0, j = n - 1; i < n; j = i++) {
@@ -111,6 +115,15 @@ export function collide(pos, r = 0.35) {
     else if (bd < r) { const d = bd || 1e-3; pos.x = bx + (pos.x - bx) / d * r; pos.z = bz + (pos.z - bz) / d * r; }
   }
 }
+
+// The outlines you came down inside of, by jumping over their edge. They let you be until you've walked out again
+export function landedIn(x, z, r, was) {
+  const s = new Set(); for (const c of circles) if ((!was || was.has(c)) && Math.hypot(x - c.x, z - c.z) < c.r + r - 0.02) s.add(c);
+  for (const b of polys) { if ((was && !was.has(b)) || b.edge || x < b.x0 - r || x > b.x1 + r || z < b.z0 - r || z > b.z1 + r) continue; const q = { x, y: 0, z }, P = b.pts; let hit = inside(P, x, z); for (let i = 0, j = P.length - 1; i < P.length && !hit; j = i++) { const [ax, az] = P[j], vx = P[i][0] - ax, vz = P[i][1] - az, t = clamp(((q.x - ax) * vx + (q.z - az) * vz) / (vx * vx + vz * vz || 1), 0, 1); hit = Math.hypot(ax + vx * t - x, az + vz * t - z) < r - 0.02; } if (hit) s.add(b); }
+  return s.size ? s : null;
+}
+// Everything standing by the time the street is built is drawn in its shapes, except cars (they say so) and people, who have none
+function settle() { for (const c of circles) { if (c.car) continue; c.geo = c.r > 0.5 || [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].some(([a, b]) => top(c.x + a * c.r, c.z + b * c.r, 60, 0.35) > 0.35); if (!c.geo) c.who = true; } for (const b of polys) b.geo = !b.edge; }
 
 // ---------- Static batching, tiled so off-screen blocks get culled ----------
 const TILE = 90;
@@ -146,7 +159,7 @@ export function palm(x, z, h = 11, wrap = false) {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    put(xf(paint(g, pick(['#6f9a4c', '#5d8a44', '#84a957']), 0.12), x + lean, h, z + lz, a), x);
+    g.userData.soft = true; put(xf(paint(g, pick(['#6f9a4c', '#5d8a44', '#84a957']), 0.12), x + lean, h, z + lz, a), x);
   }
   addCircle(x, z, 0.4);
 }
@@ -334,8 +347,8 @@ export function createStreet(scene) {
   // ----- The storefronts from Lucky's to Portico Gallery, and Faherty -----
   const village = buildVillage({ ...kit, lamp });
 
-  for (const [k, l] of tiles) scene.add(mesh(l, k.endsWith('g') ? MAT_GLOW : MAT, !k.endsWith('g'), !k.endsWith('g')));
-  tiles.clear();
+  for (const [k, l] of tiles) { const m = mesh(l, k.endsWith('g') ? MAT_GLOW : MAT, !k.endsWith('g'), !k.endsWith('g')); solid(l, m.geometry); scene.add(m); }
+  tiles.clear(); settle();
 
   // ----- Santa Ynez Mountains to the north, sun low in the west -----
   const ridge = (z, h, c, n, amp) => {

@@ -12,7 +12,7 @@ import { fit } from './fit.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), part = (t, a, b) => smooth((t - a) / (b - a)), $ = (q) => document.querySelector(q);
 const OPEN = 1.35, SHUT = 0.75, UP = V3(0, 1, 0); // seconds to unfold it and to put it away
 // Everybody who has something to say. The ones on foot are wherever they've got to; the ones with a job are at work
-const REGULARS = { tino: 'Tino', julie: 'Julie', nicolie: 'Nicolie', tanto: 'Tanto & Pavo', brenda: 'Brenda & Copper', andreas: 'Andreas & Roscoe', wayne: 'Wayne & Sharol', janet: 'Janet & Brad', vadim: 'Vadim', doodle: 'Dog in a cap', ryan: 'Ryan & Angela', nicholas: 'Nicholas & Blake' };
+const REGULARS = { tino: 'Tino', julie: 'Julie', nicolie: 'Nicolie', tanto: 'Tanto & Pavo', brenda: 'Brenda & Copper', andreas: 'Andreas & Roscoe', wayne: 'Wayne & Sharol', janet: 'Janet & Brad', vadim: 'Vadim', doodle: 'Dog in a cap', ryan: 'Ryan & Angela', nicholas: 'Nicholas & Blake', star: 'Somebody famous' };
 const CAMEOS = { gene: 'Gene', terry: 'Terry Pillow', rob: 'Rob Lowe', ellen: 'Ellen' };
 const STAFF = { luckys: 'Bartender', arroyos: 'Diego', honorbar: 'Luke', market: 'Margaux', keaty: 'Paige & Warren', vault: 'Baja girl', local: 'The host', homer: 'Homer', faherty: 'Kai' };
 // Where the regulars are when they aren't on the road: skiing, surfing, up a hill with the dog. In faint ink, until they set off. [across, down] on the wide sheet and on the tall one
@@ -79,7 +79,7 @@ export function createMap(g, renderer) {
     const car = (c, me) => { const G = c.group.position, a = c.group.rotation.y, q = R.project(G.x, G.z), e = R.project(G.x + Math.sin(a) * 3, G.z + Math.cos(a) * 3), w = (d) => (Math.abs(d) < 4 ? d * 1.75 : d + Math.sign(d) * 3), p = C.at(q.s, w(q.d)), n = C.at(e.s, w(e.d)); if (q.s < 31) return null; out.push({ st: stamps.car(c.type, c.color || '#c9ced2'), x: p[0], y: p[1], r: dir(p, n), k: (me ? 1 : 0.86) * U, a: clamp((q.s - 31) / 8, 0, 1) }); return p; };
     for (const T of npcs.traffic) { if (!T.car.group.visible) continue; const p = car(T.car); if (p && (T.tr || T.sk)) tag(T.tr ? 'trolley' : 'skeleton', T.tr ? 'The trolley' : 'Skeleton', p, tags); }
     // The regulars, whoever is out
-    for (const k of npcs.about) { const W = npcs.guests[k].walk, p = C.at(W.s, W.side * 11.3); walk(k, p, out, { paw: k === 'doodle' }); tag(k, REGULARS[k] || k, p, tags); }
+    for (const k of npcs.about) { const W = npcs.guests[k].walk, p = C.at(W.s, W.side * 11.3); walk(k, p, out, { paw: k === 'doodle' }); tag(k, k === 'star' ? npcs.guests.star.who : REGULARS[k] || k, p, tags); }
     if (npcs.tbone.on) { const p = at(npcs.tbone.group.position); walk('tbone', p, out); tag('tbone', 'T-bone', p, tags); }
     for (const e of npcs.list) if (e.cameo) { const p = at(e.root.position); if (e.ro?.car) car(e.ro.car); else walk(e.cameo, p, out); tag(e.cameo, CAMEOS[e.cameo] || e.cameo, p, tags); }
     Object.entries(AWAY).forEach(([k, A], i) => { if (k === 'tbone' ? npcs.tbone.on : npcs.about.includes(k)) return; const w = g.now * 0.11 + i * 1.7, r = k === 'wayne' ? 74 : 40, p = [A[C.tall ? 2 : 0] + Math.sin(w) * r * U, A[C.tall ? 3 : 1] + Math.sin(w * 2 + i) * 9]; if (k === 'tino') out.push({ st: stamps.foil(), x: p[0], y: p[1] + 4, r: Math.cos(w) > 0 ? 0.08 : Math.PI + 0.08, k: U, a: 0.75 }); else walk('away ' + k, p, out, { a: 0.5, paw: k === 'doodle' }); tag('away ' + k, k === 'tbone' ? 'T-bone' : REGULARS[k], p, tags, false, 0.66); });
@@ -100,7 +100,7 @@ export function createMap(g, renderer) {
 
   // ---------- Opening and shutting ----------
   function draft() { // one sheet at a time, wide or tall to suit the screen
-    const tall = innerWidth < innerHeight; if (C && C.tall === tall) return; C = chart(R, tall); sheet = drawSheet(g, C, [4, 4]); trails.clear(); names.clear(); const T = new THREE.CanvasTexture(sheet), u = paper.material.uniforms; T.flipY = false; T.colorSpace = THREE.NoColorSpace; T.anisotropy = 8; T.minFilter = THREE.LinearMipmapLinearFilter; u.t.value?.dispose(); u.t.value = T; u.ar.value = C.W / C.H; renderer.initTexture(T); size.w = tall ? 0.56 : 1; size.h = size.w * C.H / C.W;
+    const tall = innerWidth < innerHeight; const clear = g.roadwork.state.done; if (C && C.tall === tall && C.clear === clear) return; C = chart(R, tall); C.clear = clear; sheet = drawSheet(g, C, [4, 4]); trails.clear(); names.clear(); const T = new THREE.CanvasTexture(sheet), u = paper.material.uniforms; T.flipY = false; T.colorSpace = THREE.NoColorSpace; T.anisotropy = 8; T.minFilter = THREE.LinearMipmapLinearFilter; u.t.value?.dispose(); u.t.value = T; u.ar.value = C.W / C.H; renderer.initTexture(T); size.w = tall ? 0.56 : 1; size.h = size.w * C.H / C.W;
   }
   const down = { p: V3(), q: new THREE.Quaternion(), f: 58 }, base = { p: V3(), q: new THREE.Quaternion(), f: 58 }, mat = new THREE.Matrix4(), keep = (o) => { const c = g.camera; o.p.copy(c.position); o.q.copy(c.quaternion); o.f = c.fov; };
   const can = () => !M.on && g.ready && g.outside && !g.world && !g.air && !g.ride && !g.flat && !g.sorry && !g.petting && !g.shotFn && !g.money.dying && (g.control || (g.driving && !g.driving.hold));

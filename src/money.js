@@ -59,8 +59,10 @@ export function createMoney(g, old) {
     live, drop, scatter, burst, home, aim, change, own: (id) => M.homes.includes(id), short: (n) => Math.max(0, n - M.cash),
     // Pay for something. story: a task sent you here, so if you can't afford a single thing on the shelf (least) it's a gift. Says so and returns false when you're short
     buy(n, { story, least = n } = {}) { if (M.cash >= n) { change(-n); return true; } if (story && M.cash < least) { ui.alert('ON THE HOUSE'); return true; } sfx.nope(); ui.alert(`${cash(M.short(n))} SHORT`); return false; },
-    // Run over: some of it goes flying, and a heart with it
-    hurt() { M.hearts = Math.max(0, M.hearts - 1); heal = 0; const n = Math.min(M.cash, Math.round(clamp(M.cash * 0.1, 20, 5000))); g.after(0.35, () => { if (n) { change(-n); burst(g.player.pos, 18, true); sfx.rustle(); } }); },
+    // A bill you can't argue with. Never takes more than you have
+    fee(n, what) { const k = Math.min(M.cash, n); if (k) { change(-k); burst(g.player.pos, 18, true); sfx.rustle(); g.trip.write?.(); } ui.hint(k === n ? `${what}: ${cash(n)}` : `${what}: ${cash(n)}. ${k ? `You had ${cash(k)}. They took it` : 'You’re broke. They let it go'}`, 4200); },
+    // Run over: a heart, and the medical bill
+    hurt() { M.hearts = Math.max(0, M.hearts - 1); heal = 0; g.after(0.35, () => M.fee(MONEY.medical, 'Medical bill')); },
     dead: () => M.hearts <= 0,
     // Out of hearts. Cottage Urgent Care puts you back together, for a price. Mid-task they come to you, so you never lose your place
     async die() {

@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { TRAVELERS } from './config.js';
+import { MONEY, TRAVELERS } from './config.js';
+import { createScooter } from './scooter.js';
 import { clamp, lerp, angDiff, smooth, mesh, xf, box, cone, loft, textPlane, MAT, MAT_SHINY, MAT_GLOW, OCT, paint } from './geo.js';
 import { setPlayerVoice, warmVoices, hush } from './voices.js';
 import { createSoundscape } from './soundscape.js';
 import { createGulls } from './gulls.js';
-import { createStreet, collide, addCircle, hitsBuilding, shades, carTop, stall, stallAt, DIG } from './street.js';
+import { createStreet, collide, addCircle, hitsBuilding, shades, carTop, landedIn, stall, stallAt, DIG } from './street.js';
+import { slide, footing, lid, top, fits, inside, BODY } from './climb.js';
 import { LIMIT } from './roundabout.js';
 import { createRoadwork } from './roadwork.js';
 import { createHomesick } from './homesick.js';
@@ -60,8 +62,8 @@ const g = {
   after(s, fn) { this.timers.push({ t: s, fn }); },
   setObjective(o, via = []) { this.objective = o; const n = o && this.back?.via; this.via = n != null && n < via.length ? via.slice(via.length - n) : [...via]; if (o) this.back = null; /* picked up mid-walk: skip the corners already turned */ },
   reach(r) { return new Promise((res) => { this.reachR = { r, res }; }); },
-  enter(room, x, z, yaw) { this.world = room; this.outside = false; clearBubbles(); room.scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.22; this.settle(); },
-  exit(x, z, yaw) { this.world = null; this.outside = true; clearBubbles(); scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.2; this.settle(); },
+  enter(room, x, z, yaw) { this.high = false; this.within = null; this.world = room; this.outside = false; clearBubbles(); room.scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.22; this.settle(); },
+  exit(x, z, yaw) { this.high = false; this.within = null; this.world = null; this.outside = true; clearBubbles(); scene.add(this.player.group); this.player.pos.set(x, 0, z); this.player.group.rotation.y = this.camYaw = yaw; this.camPitch = 0.2; this.settle(); },
   ps() { return this.street.road.project(this.player.pos.x, this.player.pos.z).s; }, pd() { return this.street.road.project(this.player.pos.x, this.player.pos.z).d; },
   travelDir() { return this._dir || 1; },
   // The camera goes with you through a door at once, even while a fade or a checklist has the controls
@@ -69,7 +71,7 @@ const g = {
   setView(fp) { this.fp = fp; this.snap = true; },
   giveHat(kind = 'cowboy') { this.hasHat = true; this.hat = kind; this.player.setCap(makeFineCap(kind)).scale.setScalar(1.12); this.bill.clear(); this.bill.add(makeFineBill(kind)); this.player.wear({ capped: true }); /* big hair lies flat under it */ },
   // Where the camera sits for a spot, a heading and a tilt. boom: how far back, or as far as there's room for
-  camTarget(p = this.player.pos, yaw = this.camYaw, pitch = this.camPitch, boom) { const cp = Math.cos(pitch), h = 1.45, D = this.outside ? 4.6 : 3.5; const s = 0.55, fx = Math.sin(yaw), fz = Math.cos(yaw); const look = new THREE.Vector3(p.x - fz * s * 0.6, p.y + h, p.z + fx * s * 0.6); let d = D; const low = this.outside && p.y < -0.25 && this.street?.local.sunk, blk = this.outside ? (x, z, y) => hitsBuilding(x, z) || (low && low(x, z, y)) : this.world?.blocked, hit = (q) => blk?.(look.x - fx * cp * q, look.z - fz * cp * q, p.y + h + Math.sin(pitch) * q + 0.25); for (let q = 0.6; q <= D; q += 0.35) if (hit(q)) { let a = q - 0.35, b = q; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; } d = Math.max(0.9, a - 0.3); break; } const room = d; d = boom ?? d; const pos = new THREE.Vector3(look.x - fx * cp * d - fz * s * 0.5, p.y + h + Math.sin(pitch) * d + 0.25, look.z - fz * cp * d + fx * s * 0.5), tn = this.outside && this.street?.plaza.tunnel(p.x, p.z);
+  camTarget(p = this.player.pos, yaw = this.camYaw, pitch = this.camPitch, boom) { const cp = Math.cos(pitch), h = 1.45, D = this.outside ? 4.6 : 3.5; const s = 0.55, fx = Math.sin(yaw), fz = Math.cos(yaw); const look = new THREE.Vector3(p.x - fz * s * 0.6, p.y + h, p.z + fx * s * 0.6); let d = D; const low = this.outside && p.y < -0.25 && this.street?.local.sunk, blk = this.outside ? (this.high || this.within ? inside : (x, z, y) => hitsBuilding(x, z) || (low && low(x, z, y))) : this.world?.blocked, hit = (q) => blk?.(look.x - fx * cp * q, look.z - fz * cp * q, p.y + h + Math.sin(pitch) * q + 0.25); for (let q = 0.6; q <= D; q += 0.35) if (hit(q)) { let a = q - 0.35, b = q; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; } d = Math.max(0.9, a - 0.3); break; } const room = d; d = boom ?? d; const pos = new THREE.Vector3(look.x - fx * cp * d - fz * s * 0.5, p.y + h + Math.sin(pitch) * d + 0.25, look.z - fz * cp * d + fx * s * 0.5), tn = this.outside && !this.high && this.street?.plaza.tunnel(p.x, p.z);
     if (tn) { const dir = fx > 0 ? 1 : -1, c = (v) => clamp(v, tn.z0, tn.z1), q = 3.1; look.lerp(new THREE.Vector3(p.x + dir * 0.6, p.y + 1.25, c(p.z)), tn.k); pos.lerp(new THREE.Vector3(Math.max(tn.x0, p.x - dir * q), tn.y, c(p.z - fz * q)), tn.k); } // down the Vault passage the camera stays between the walls, looking along it
     return { pos, look, room }; },
   // The spot, heading, tilt and distance are each eased on their own and the camera is worked out from those, so it stays steady while you walk and turn.
@@ -78,15 +80,15 @@ const g = {
     const p = this.player.pos, v = this.view ||= { p: new THREE.Vector3(), off: new THREE.Vector3(), aim: new THREE.Vector3(), at: -9 }, cut = this.snap || !this.lookAtV, fresh = cut || v.at < ticks - 1, e = (r) => (fresh ? 1 : ease(dt, r));
     v.p.lerp(p, e(11)); if (fresh) { v.yaw = this.camYaw; v.pitch = this.camPitch; } v.yaw += angDiff(v.yaw, this.camYaw) * e(24); v.pitch = lerp(v.pitch, this.camPitch, e(24));
     const room = this.camTarget(p, v.yaw, v.pitch).room; v.d = lerp(v.d ?? room, room, e(room < v.d ? 13 : 4)); const T = this.camTarget(v.p, v.yaw, v.pitch, v.d);
-    const y0 = T.pos.y, roof = this.outside && this.street.ceil(p.x, p.z); let y = y0; if (roof) y = Math.min(y, roof - 0.62); if (this.outside) for (const s of shades) if (Math.hypot(T.pos.x - s.x, T.pos.z - s.z) < s.r + 0.35 && y > s.y - 0.4 && y < s.y + 1.1) y = s.y - 0.4; v.dip = lerp(v.dip || 0, y - y0, e(9)); T.pos.y += v.dip; if (this.outside && p.y < -0.25) this.street.local.keep(T.pos);
+    const y0 = T.pos.y, roof = this.outside && !this.high && this.street.ceil(p.x, p.z); let y = y0; if (roof) y = Math.min(y, roof - 0.62); if (this.outside && !this.high) for (const s of shades) if (Math.hypot(T.pos.x - s.x, T.pos.z - s.z) < s.r + 0.35 && y > s.y - 0.4 && y < s.y + 1.1) y = s.y - 0.4; v.dip = lerp(v.dip || 0, y - y0, e(9)); T.pos.y += v.dip; if (this.outside && p.y < -0.25) this.street.local.keep(T.pos);
     if (cut) { v.off.set(0, 0, 0); v.aim.set(0, 0, 0); } else if (fresh) { v.off.copy(camera.position).sub(T.pos); v.aim.copy(this.lookAtV).sub(T.look); } const g0 = 1 - ease(dt, 5.5); if (!fresh) { v.off.multiplyScalar(g0); v.aim.multiplyScalar(g0); } this.snap = false; v.at = ticks;
     camera.position.copy(T.pos).add(v.off); this.lookAtV = T.look.add(v.aim); camera.fov = lerp(camera.fov, this.fov + (this.kick || 0), cut ? 1 : ease(dt, 8)); camera.lookAt(this.lookAtV);
   },
   // A soft cut: whatever is on screen now melts into the next shot
   cut(seconds = 0.35) { draw(); dissolve.hold(seconds); },
-  squashDog(pos) { if (this.sorry || this.flat) return; const p = this.player.pos, a = Math.atan2(pos.x - p.x, pos.z - p.z); this.control = false; ground(); const s = Math.sin(this.camYaw - a) > 0 ? -1 : 1; this.sorry = { t: 0, pos, yaw: a + s * 1.35 }; sfx.splat(); sfx.squeak(); this.lastAlert = 0; ui.alert(['PANCAKE POODLE', 'YOU FLATTENED A DOODLE', 'THAT DOG HAS AN AGENT'][(this.nDog = (this.nDog ?? -1) + 1) % 3]); },
+  squashDog(pos) { if (this.sorry || this.flat) return; const p = this.player.pos, a = Math.atan2(pos.x - p.x, pos.z - p.z); this.control = false; ground(); const s = Math.sin(this.camYaw - a) > 0 ? -1 : 1; this.sorry = { t: 0, pos, yaw: a + s * 1.35 }; sfx.splat(); sfx.squeak(); ui.alert(['PANCAKE POODLE', 'YOU FLATTENED A DOODLE', 'THAT DOG HAS AN AGENT'][(this.nDog = (this.nDog ?? -1) + 1) % 3]); this.after(0.7, () => this.money.fee(MONEY.vet, 'Vet bill')); },
   flatten(kind) {
-    if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); this.money.hurt(); const l = HIT_LINES[kind]; setTimeout(() => { this.lastAlert = 0; ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
+    if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); this.money.hurt(); const l = HIT_LINES[kind]; setTimeout(() => { ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
   },
 };
 input.onView = () => { if (g.control || g.driving) g.setView(!g.fp); }; let ticks = 0;
@@ -96,7 +98,7 @@ const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { set
 ui.keep = () => { const p = g.player.group.getWorldPosition(new THREE.Vector3()), L = g.fp && g.control ? [] : [{ x: p.x, y: p.y + (g.petting ? 0.95 : 1.2), z: p.z, r: 0.42, w: g.control ? 1.2 : 2.5 }]; if (g.outside && !g.world) L.push(...g.npcs.keep(g)); return g.keep ? L.concat(g.keep) : L; };
 // Up to two things to do with whoever is standing there: E for the first, Q for the second
 let pets = []; const petBtns = [...document.querySelectorAll('#pets button')], doPet = (i) => { if (g.control) pets[i]?.run(g); }; petBtns.forEach((b, i) => { b.onclick = () => { b.blur(); doPet(i); }; }); addEventListener('keydown', (e) => { const i = ['KeyE', 'KeyQ'].indexOf(e.code); if (i >= 0 && !e.repeat) doPet(i); });
-const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.outside && !g.world && g.control ? [...g.npcs.pets(), ...(g.offers?.() || [])].slice(0, 2) : g.world?.offers && g.control ? g.world.offers(g).slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
+const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.outside && !g.world && g.control ? [...g.scooter.offers(), ...g.npcs.pets(), ...(g.offers?.() || [])].slice(0, 2) : g.world?.offers && g.control ? g.world.offers(g).slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
 muteBtn.onclick = () => { toggleMute(!isMuted()); muteBtn.blur(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleMute(!isMuted()); }); toggleMute(isMuted());
 
 
@@ -112,25 +114,39 @@ const WALK = [5.6, 3.1], RUN = [9.6, 4.8]; // metres a second, outside and in
 function playerMove(dt) {
   const p = g.player, W = g.world, inX = input.x, inY = input.y, mag = Math.min(1, Math.hypot(inX, inY));
   g.camYaw -= input.lookX * 0.0052; g.camPitch = clamp(g.camPitch + input.lookY * 0.0044, g.fp ? -0.85 : -0.28, g.fp ? 1.25 : 1); input.lookX = input.lookY = 0; input.dragging = Math.max(0, input.dragging - dt);
-  const n0 = g.outside ? 0 : 1, sprint = input.run && mag > 0.4, max = (sprint ? RUN : WALK)[n0]; g.vel = lerp(g.vel || 0, mag * max, ease(dt, g.vel > WALK[n0] ? 5 : 9)); g.kick = lerp(g.kick || 0, clamp((g.vel - WALK[n0]) / (RUN[n0] - WALK[n0]), 0, 1) * 8, ease(dt, 6)); let moving = g.vel > 0.15;
-  if (mag > 0.05) { const a = g.camYaw + Math.atan2(-inX, inY); g.head = a; p.group.rotation.y += angDiff(p.group.rotation.y, a) * (1 - Math.exp(-dt * 12)); if (!input.dragging && inY > -0.35) g.camYaw += angDiff(g.camYaw, a) * (1 - Math.exp(-dt * 1.25)) * Math.min(1, Math.abs(inX) * 1.2 + 0.1); }
-  if (moving) { const a = g.head ?? p.group.rotation.y, n = Math.max(1, Math.ceil(g.vel * dt / 0.2)); for (let i = 0; i < n; i++) { const x0 = p.pos.x, z0 = p.pos.z; p.pos.x += Math.sin(a) * g.vel * dt / n; p.pos.z += Math.cos(a) * g.vel * dt / n; (W ? W.collide : collide)(p.pos, 0.32); if (!W) wallStop(p.pos, x0, z0); } }
+  const n0 = g.outside ? 0 : 1, sprint = input.run && mag > 0.4, SC = g.scoot, max = SC ? SC.top(dt, mag) : (sprint ? RUN : WALK)[n0]; g.vel = lerp(g.vel || 0, mag * max, ease(dt, SC ? (mag * max > g.vel ? 1.7 : 2.6) : g.vel > WALK[n0] ? 5 : 9)); g.kick = lerp(g.kick || 0, SC ? clamp(g.vel / 9.5, 0, 1) * 6 + SC.k * 9 : clamp((g.vel - WALK[n0]) / (RUN[n0] - WALK[n0]), 0, 1) * 8, ease(dt, 6)); const px = p.pos.x, pz = p.pos.z; let moving = g.vel > 0.15;
+  if (mag > 0.05) { const a = g.camYaw + Math.atan2(-inX, inY); if (SC) { g.head = (g.head ?? a) + clamp(angDiff(g.head ?? a, a) * (1 - Math.exp(-dt * 6)), -dt * 3.6, dt * 3.6); p.group.rotation.y = g.head; } else { g.head = a; p.group.rotation.y += angDiff(p.group.rotation.y, a) * (1 - Math.exp(-dt * 12)); } if (!input.dragging && inY > -0.35) g.camYaw += angDiff(g.camYaw, a) * (1 - Math.exp(-dt * (SC ? 2 : 1.25))) * Math.min(1, Math.abs(inX) * 1.2 + 0.1); }
+  // On the ground the street's simple outlines guide you. In the air or up on something, the real shapes do: over, onto or under whatever there's room for
+  const low = () => p.pos.y < g.street.groundY(p.pos.x, p.pos.z) + 0.35, up = !W && (g.air || !low()); let wall = false;
+  const bump = (x0, z0) => { if (W) return W.collide(p.pos, 0.32); collide(p.pos, 0.32, g.within, up); if (up || g.within) wall = slide(p.pos, x0, z0) || wall; wallStop(p.pos, x0, z0); };
+  if (g.kip) swing(dt, bump); else if (moving) { const a = g.head ?? p.group.rotation.y, n = Math.max(1, Math.ceil(g.vel * dt / 0.2)); for (let i = 0; i < n; i++) { const x0 = p.pos.x, z0 = p.pos.z; p.pos.x += Math.sin(a) * g.vel * dt / n; p.pos.z += Math.cos(a) * g.vel * dt / n; bump(x0, z0); } if (SC && Math.hypot(p.pos.x - px, p.pos.z - pz) < g.vel * dt * 0.6) g.vel *= 1 - Math.min(1, dt * 9); }
   if (g.outside) { const q = g.street.road.project(p.pos.x, p.pos.z); if (g._s !== undefined && Math.abs(q.s - g._s) > 1.2) { g._dir = Math.sign(q.s - g._s); g._s = q.s; } g._s ??= q.s; p.pos.x = clamp(p.pos.x, -1060, LIMIT.x); p.pos.z = p.pos.x > 60 ? clamp(p.pos.z, LIMIT.z0, LIMIT.z1) : clamp(p.pos.z, -150, 190); }
   // Moving cars and strollers: land on one and it carries you. Jump off and you keep its speed until you land.
-  if (g.air && g.drift) { p.pos.x += g.drift[0] * dt; p.pos.z += g.drift[1] * dt; collide(p.pos, 0.32); }
+  if (g.air && g.drift) { const x0 = p.pos.x, z0 = p.pos.z; p.pos.x += g.drift[0] * dt; p.pos.z += g.drift[1] * dt; bump(x0, z0); }
   const deck = g.outside && !W ? g.npcs.under(p.pos, g.ride) : null;
   // Jump: high enough to clear a G wagon, and you can land on parked cars
-  const gy = g.outside ? Math.max(g.street.groundY(p.pos.x, p.pos.z), carTop(p.pos.x, p.pos.z, p.pos.y) || -9, deck ? deck.y : -9) : 0;
-  if (input.jump && !g.air) { g.air = true; g.vy = g.outside ? 11.2 : 6; sfx.jump(); p.pose('jump'); } input.jump = false;
+  const earth = g.outside ? g.street.groundY(p.pos.x, p.pos.z) : 0, perch = up ? footing(p.pos.x, p.pos.z, p.pos.y + 0.32) : -99, gy = g.outside ? Math.max(earth, perch > earth + 0.35 ? perch : -9, carTop(p.pos.x, p.pos.z, p.pos.y) || -9, deck ? deck.y : -9) : 0;
+  // A ledge just out of reach: hands on it and up you go
+  if (up && g.air && !g.kip && wall && mag > 0.4 && g.vy < 3.5) { const a = g.head ?? p.group.rotation.y, x = p.pos.x + Math.sin(a) * 0.5, z = p.pos.z + Math.cos(a) * 0.5, h = top(x, z, p.pos.y + 1.15), v = Math.sqrt(44 * Math.max(0, h - p.pos.y + 0.12)); if (h > p.pos.y + 0.3 && v > g.vy && fits(x, z, h) && lid(p.pos.x, p.pos.z, p.pos.y + BODY, h + BODY) > 90) { g.vy = v; sfx.jump(); } }
+  if (input.jump && !g.air) { g.air = true; g.vy = g.outside ? 11.2 : 6; sfx.jump(); if (!SC) p.pose('jump'); } input.jump = false;
   if (!g.air && p.pos.y > gy + 0.35) { g.air = true; g.vy = 0; }
-  if (g.air) { g.vy -= 22 * dt; p.pos.y += g.vy * dt; if (g.vy <= 0 && p.pos.y <= gy) { p.pos.y = gy; land(); g.sq = 1; sfx.land(); if (deck && gy === deck.y) { if (g.rode !== deck.o) { g.rode = deck.o; const l = RIDE_LINES[deck.o.kind]; ui.alert(l[(g.nRide = (g.nRide ?? -1) + 1) % l.length]); } } else { if (g.drift) g.grace = Math.max(g.grace || 0, 0.9); g.drift = null; } } } else p.pos.y = lerp(p.pos.y, gy, 1 - Math.exp(-dt * 16));
+  if (g.air) { g.vy -= 22 * dt; let y = p.pos.y + g.vy * dt; if (up && g.vy > 0) { const over = lid(p.pos.x, p.pos.z, p.pos.y + BODY - 0.1, y + BODY); if (over < 90) { y = Math.min(y, Math.max(p.pos.y, over - BODY)); if (g.kip) g.vy += 22 * dt; else if (SC || mag < 0.4 || !eave(p.pos.x, y, p.pos.z, g.head ?? p.group.rotation.y)) g.vy = 0; } } p.pos.y = y; if (g.vy <= 0 && p.pos.y <= gy) { p.pos.y = gy; land(); g.within = !W && gy < earth + 0.35 ? landedIn(p.pos.x, p.pos.z, 0.32) : null; g.sq = 1; sfx.land(); if (deck && gy === deck.y) { if (g.rode !== deck.o) { g.rode = deck.o; const l = RIDE_LINES[deck.o.kind]; ui.alert(l[(g.nRide = (g.nRide ?? -1) + 1) % l.length]); } } else { if (g.drift) g.grace = Math.max(g.grace || 0, 0.9); g.drift = null; } } } else p.pos.y = lerp(p.pos.y, gy, 1 - Math.exp(-dt * 16));
+  if (!W && !up && g.within) g.within = landedIn(p.pos.x, p.pos.z, 0.32, g.within); if (W || (!g.air && gy < earth + 1)) g.high = false; else if (!g.air && perch >= gy) g.high = true;
   g.ride = !g.air && deck && deck.y >= gy - 0.001 ? deck.o : null; if (!g.air && !g.ride) g.drift = null;
   g.sq = Math.max(0, (g.sq || 0) - dt * 5); const q = Math.sin(g.sq * Math.PI) * 0.16, st = g.air ? clamp(g.vy * 0.012, -0.05, 0.12) : 0; p.flat.scale.set(1 + q * 0.7 - st * 0.5, 1 - q + st, 1 + q * 0.7 - st * 0.5);
-  p.update(dt, g.air ? 0 : g.vel);
+  SC?.ride(dt); p.update(dt, g.air || SC ? 0 : g.vel);
 }
-function land() { g.air = false; g.vy = 0; if (g.player.poseName === 'jump') g.player.pose(null); }
+// Head against the underside of a roof you're pushing towards: if its edge is close behind you, swing out from under it, up, and over
+function eave(x, y, z, a) {
+  const s = Math.sin(a), c = Math.cos(a); for (let d = 0.1; d < 1; d += 0.1) {
+    const ox = x - s * d, oz = z - c * d; if (!fits(ox, oz, y - 0.08)) return false; if (lid(ox, oz, y + BODY - 0.1, y + 4) < 90) continue;
+    for (let i = 0.3; i < 0.75; i += 0.15) { const h = top(ox + s * i, oz + c * i, y + 2.3); if (h < y + 0.5 || !fits(ox + s * i, oz + c * i, h, 0.2)) continue; const e = d + 0.12, q = fits(x - s * e, z - c * e, y - 0.08) ? e : d; g.kip = { x: x - s * q, z: z - c * q, h, s, c, t: 0 }; g.vy = Math.sqrt(44 * (h - y + 0.25)); sfx.jump(); return true; } return false;
+  } return false;
+}
+function swing(dt, bump) { const k = g.kip, q = g.player.pos, x0 = q.x, z0 = q.z; if (!g.air || (k.t += dt) > 1.6) { g.kip = null; return; } if (q.y < k.h + 0.02) { if (g.vy < 0) { g.kip = null; return; } const e = 1 - Math.exp(-dt * 16); q.x += (k.x - q.x) * e; q.z += (k.z - q.z) * e; } else { q.x += k.s * 3.4 * dt; q.z += k.c * 3.4 * dt; } bump(x0, z0); }
+function land() { g.kip = null; g.air = false; g.vy = 0; if (g.player.poseName === 'jump') g.player.pose(null); }
 const RIDE_LINES = { car: ['VALET SURFING', 'UBER POOL, ROOF SEAT', 'CARPOOL LANE UNLOCKED'], stroller: ['FREE RIDE. FIVE KIDS. NO BRAKES.', 'STROLLER SURFING'] };
-function ground() { const p = g.player; land(); g.ride = g.drift = null; p.flat.scale.set(1, 1, 1); if (!g.world) p.pos.y = g.street.groundY(p.pos.x, p.pos.z); }
+function ground() { const p = g.player, y = !g.world && g.street.groundY(p.pos.x, p.pos.z), h = g.high ? footing(p.pos.x, p.pos.z, p.pos.y + 0.32) : -99; land(); g.ride = g.drift = null; p.flat.scale.set(1, 1, 1); if (!g.world) p.pos.y = Math.max(y, h); }
 
 // Stepped on a dog: drop to one knee and apologize until it pops back into shape
 const SORRY = ['Oh no. Sorry! I’m so sorry, buddy.', 'Sorry, sorry, sorry. Who’s a good pancake?', 'I am SO sorry. You’re still very handsome.', 'Sorry, little guy! Didn’t see you down there.'];
@@ -142,7 +158,7 @@ function updateSorry(dt) {
 }
 function firstPerson(dt) {
   const p = g.player, e = g.eye || (g.eye = new THREE.Vector3()), v = (g.fpv ||= { at: -9 }), k = v.at < ticks - 1 ? 1 : ease(dt, 30); if (k === 1) { v.yaw = g.camYaw; v.pitch = g.camPitch; v.y = p.pos.y; } v.at = ticks; v.yaw += angDiff(v.yaw, g.camYaw) * k; v.pitch = lerp(v.pitch, g.camPitch, k); v.y = lerp(v.y, p.pos.y, g.air ? 1 : ease(dt, 18));
-  const a = 0.2 - v.pitch, sx = Math.sin(v.yaw), sz = Math.cos(v.yaw); e.set(p.pos.x + sx * 0.1, v.y + 1.6 * (look.h || 1) + Math.sin(p.ph * 2) * 0.03 * p.amp, p.pos.z + sz * 0.1); camera.position.copy(e); camera.fov = lerp(camera.fov, g.fov + 8 + (g.kick || 0), ease(dt, 12)); (g.lookAtV ||= new THREE.Vector3()).set(e.x + sx * Math.cos(a) * 3, e.y + Math.sin(a) * 3, e.z + sz * Math.cos(a) * 3); camera.lookAt(g.lookAtV);
+  const a = 0.2 - v.pitch, sx = Math.sin(v.yaw), sz = Math.cos(v.yaw); e.set(p.pos.x + sx * 0.1, v.y + (g.scoot ? 0.3 : 0) + 1.6 * (look.h || 1) + Math.sin(p.ph * 2) * 0.03 * p.amp, p.pos.z + sz * 0.1); camera.position.copy(e); camera.fov = lerp(camera.fov, g.fov + 8 + (g.kick || 0), ease(dt, 12)); (g.lookAtV ||= new THREE.Vector3()).set(e.x + sx * Math.cos(a) * 3, e.y + Math.sin(a) * 3, e.z + sz * Math.cos(a) * 3); camera.lookAt(g.lookAtV);
 }
 
 // Run over: completely flat, then peeled up like paper, then popped back into 3D
@@ -166,7 +182,7 @@ function updateObjective(dt, now) {
     if (car) { glow.visible = d > 9; if (d > 8) { const a = Math.atan2(dx, dz), y = g.fp ? 1.9 : car.h + 0.75; arrow.visible = true; arrow.position.set(p.x + Math.sin(car.a) * (g.fp ? 5 : 0), y, p.z + Math.cos(car.a) * (g.fp ? 5 : 0)); arrow.rotation.y = a; arrow.userData.m.opacity = 0.9; arrow.scale.setScalar(1.7); } }
     else if (show && d > (g.outside ? 7 : 3.5) && !g.fp) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(a) * 1.25, p.y + 0.5 + Math.sin(now * 4) * 0.05, p.z + Math.cos(a) * 1.25); arrow.rotation.y = a; arrow.userData.m.opacity = 0.6; arrow.scale.setScalar(0.9); }
     if (show && !car && g.fp && d > 6) { arrow.visible = true; const a = Math.atan2(dx, dz); arrow.position.set(p.x + Math.sin(g.camYaw) * 2.4, 0.75, p.z + Math.cos(g.camYaw) * 2.4); arrow.rotation.y = a; arrow.userData.m.opacity = 0.8; arrow.scale.setScalar(0.8); }
-    if (g.control && !g.air && g.reachR && D(o) < g.reachR.r) { const r = g.reachR; g.reachR = null; r.res(); }
+    if (g.control && !g.air && !g.high && g.reachR && D(o) < g.reachR.r) { const r = g.reachR; g.reachR = null; r.res(); }
   }
 }
 
@@ -184,9 +200,9 @@ function tickGame(dt) {
   if (g.ready) {
     for (const t of [...g.timers]) { t.t -= dt; if (t.t < 0) { g.timers.splice(g.timers.indexOf(t), 1); t.fn(); } } for (const f of [...g.everyFrame]) f(dt);
     g.grace = Math.max(0, (g.grace || 0) - dt);
-    if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
+    if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && !g.high && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
     if (g.outside && !g.world) g.npcs.update(dt, g); if (g.world) g.world.update(dt);
-    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); lookMode(busyUI() || g.map?.on ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
+    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); document.body.classList.toggle('scooting', !!g.scoot); lookMode(busyUI() || g.map?.on || g.roadwork.state.busy ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
     const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z); g.street.sky.position.set(camera.position.x, 0, camera.position.z);
   }
   g.map?.tick(dt); const host = g.world?.scene || scene; if (camera.parent !== host) host.add(camera); camera.updateProjectionMatrix();
@@ -217,7 +233,7 @@ async function boot() {
   g.outfit = {}; g.player.wear = (o) => { Object.assign(g.outfit, o); const p = makePerson({ ...look, ...g.outfit, tuck: !!g.leather?.belt }); g.player.mesh.geometry.dispose(); g.player.mesh.geometry = p.mesh.geometry; if (g.leather?.belt) wearBelt(g); };
   g.player.recolorPants = (c) => g.player.wear({ bottom: 'pants', kurta: false, bottomColor: c });
   g.bill = new THREE.Group(); g.bill.position.set(0, 0.148, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
-  g.npcs = new NPCs(scene, g.street); g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); createCheat(g); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); countPlays(mobile ? 'phone' : 'computer', () => g.trip.step); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, T.country); warmVoices(); g.player.pos.set(4, 0, 5);
+  g.npcs = new NPCs(scene, g.street); g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g, again && old.works); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.scooter = createScooter(g); g.everyFrame.add((dt) => g.scooter.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); createCheat(g); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); countPlays(mobile ? 'phone' : 'computer', () => g.trip.step); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, T.country); warmVoices(); g.player.pos.set(4, 0, 5);
   // The market's doors stand open: picture the room behind them once, and keep it for the first time you walk in
   { const D = g.street.plaza.doorway, m = makeDoorway(renderer, g.shop = makeMarket(), { eye: [0.2, 1.55, 4.6], min: [-5.6, 0, -8], max: [5, 4.1, 7.15], door: [0.2, D.y, 7] }, D.w, D.h), l = spill(2.6, 2.4); m.position.set(D.x, D.y, D.z); m.rotation.y = l.rotation.y = D.ry; l.position.set(D.x, 0.075, D.z).add(new THREE.Vector3(0, 0, 1.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), D.ry)); scene.add(m, l); }
   // Upload the whole street behind the black screen so the cut from montage to cab doesn't hitch

@@ -1,4 +1,4 @@
--- One row per visit. The id is a random number made up when the game opens; there's nothing here that says who anybody is.
+-- One row per visit. The id is a random number made up when the game opens. The address and rough place are there so the owner can tell players apart; only the private page shows them.
 CREATE TABLE IF NOT EXISTS plays (
   id TEXT PRIMARY KEY,
   started INTEGER NOT NULL,          -- unix seconds
@@ -6,7 +6,12 @@ CREATE TABLE IF NOT EXISTS plays (
   until INTEGER NOT NULL,            -- counts as playing until then
   secs INTEGER NOT NULL DEFAULT 0,   -- time really spent playing
   device TEXT NOT NULL,              -- 'phone' or 'computer'
-  far INTEGER NOT NULL DEFAULT 0     -- the furthest task reached, as a place in STEPS
+  far INTEGER NOT NULL DEFAULT 0,    -- the furthest task reached, as a place in STEPS
+  me INTEGER NOT NULL DEFAULT 0,     -- 1 when it's a browser the owner has marked as their own
+  ip TEXT,                           -- the address it started from, and Cloudflare's guess at where that is
+  city TEXT,
+  region TEXT,
+  country TEXT
 );
 CREATE INDEX IF NOT EXISTS plays_started ON plays (started);
 CREATE INDEX IF NOT EXISTS plays_until ON plays (until);

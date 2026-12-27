@@ -12,6 +12,7 @@ const cv = document.querySelector('#c');
 input.rest = (over) => { keys.clear(); sid = lid = null; sx = sy = 0; knob.style.transform = ''; calc(); input.run = input.jump = false; input.lookX = input.lookY = 0; if (over) freed = false; };
 addEventListener('keydown', (e) => { input.run = e.shiftKey; if (MAP[e.code]) { keys.add(MAP[e.code]); calc(); e.preventDefault(); if (!freed) grab(); } if (e.code === 'KeyV') input.onView?.(); if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { if (!e.repeat) input.jump = true; e.preventDefault(); } });
 document.querySelector('#jump').addEventListener('pointerdown', (e) => { input.jump = true; e.preventDefault(); e.stopPropagation(); });
+{ const b = document.querySelector('#boost'), on = (v) => (e) => { input.run = v; b.classList.toggle('held', v); e.preventDefault(); e.stopPropagation(); }; b.addEventListener('pointerdown', on(true)); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(k, on(false)); b.addEventListener('contextmenu', (e) => e.preventDefault()); } // at the wheel on a phone, hold this for the turbo
 addEventListener('keyup', (e) => { input.run = e.shiftKey; if (MAP[e.code]) { keys.delete(MAP[e.code]); calc(); } });
 addEventListener('blur', () => { keys.clear(); input.run = false; sx = sy = 0; calc(); });
 

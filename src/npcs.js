@@ -19,12 +19,13 @@ import { createDoodle } from './doodle.js';
 import { createPickle } from './pickle.js';
 import { createVolley } from './volley.js';
 import { createBrothers } from './brothers.js';
+import { createStars } from './stars.js';
 import { createCrowd } from './crowd.js';
 import { createVisits } from './visits.js';
 import { makeStroller } from './stroller.js';
 
 const face = (dx, dz) => Math.atan2(dx, dz);
-export const HIT_LINES = { volley: ['ACE!', '23 IS NOT TO BE MESSED WITH', 'RECEIVED WITH YOUR FACE'], trolley: ['YOU ARE NOW PART OF THE TOUR', 'NEXT STOP: YOU', 'TROLLEY’D'], car: ['FLATTER THAN A CREPE AT JEANNINE’S', 'G WAGON: 1  YOU: 0', 'VALET PARKED ON YOU'], stroller: ['STROLLER’D', 'RIGHT OF WAY: HERS', 'YOU HAVE BEEN PARENTED'], tbone: ['T-BONED', 'FLATTENED IN FORMALWEAR', 'TUXEDO: 1  YOU: 0'] };
+export const HIT_LINES = { works: ['ROAD WORK ENDS ON YOU', 'PAVED', 'YOU ARE NOW ROAD SURFACE'], volley: ['ACE!', '23 IS NOT TO BE MESSED WITH', 'RECEIVED WITH YOUR FACE'], trolley: ['YOU ARE NOW PART OF THE TOUR', 'NEXT STOP: YOU', 'TROLLEY’D'], car: ['FLATTER THAN A CREPE AT JEANNINE’S', 'G WAGON: 1  YOU: 0', 'VALET PARKED ON YOU'], stroller: ['STROLLER’D', 'RIGHT OF WAY: HERS', 'YOU HAVE BEEN PARENTED'], tbone: ['T-BONED', 'FLATTENED IN FORMALWEAR', 'TUXEDO: 1  YOU: 0'] };
 // Lower bodies you can jump clean over
 // Height of a car's body at a grid of points, measured once, so you can stand on the hood, the roof or in the bed
 const GX = 5, GZ = 15, ray = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
@@ -50,7 +51,7 @@ export class NPCs {
   }
   // Everyone who gets a scripted part is made up front, so nobody has to be built in the middle of a scene
   cast(ages) { this.tanto = { ...makeTantoAndPavo(), s: 0, dir: -1, side: 1, i: 0, wait: 0, a: null }; this.scene.add(this.tanto.group); this.tanto.group.visible = false; this.copper = createCopper(this);
-    const T = this.tanto; T.walk = T; T.show = (on) => { T.group.visible = on; }; T.roll = T.update; this.guests = { brenda: this.copper, tanto: { walk: T, show: T.show, update: (dt, g, pl) => this.rollTanto(dt, g, pl) }, wayne: createSkiers(this), andreas: createAndreas(this), tino: createTino(this), janet: createCouple(this), julie: createJulie(this), vadim: createVadim(this), doodle: createDoodle(this), ryan: createPickle(this), nicolie: createVolley(this), nicholas: createBrothers(this) }; for (const k in this.guests) this.guests[k].show(false); this.tbone = createTbone(this); this.visits = createVisits(this, ages); }
+    const T = this.tanto; T.walk = T; T.show = (on) => { T.group.visible = on; }; T.roll = T.update; this.guests = { brenda: this.copper, tanto: { walk: T, show: T.show, update: (dt, g, pl) => this.rollTanto(dt, g, pl) }, wayne: createSkiers(this), andreas: createAndreas(this), tino: createTino(this), janet: createCouple(this), julie: createJulie(this), vadim: createVadim(this), doodle: createDoodle(this), ryan: createPickle(this), nicolie: createVolley(this), nicholas: createBrothers(this), star: createStars(this) }; for (const k in this.guests) this.guests[k].show(false); this.tbone = createTbone(this); this.visits = createVisits(this, ages); }
   // What E (and Q) would do right now, and what speech bubbles must not cover
   get about() { const l = this.visits.tails.map((T) => T.k); if (this.star) l.unshift(this.star); return l; } // the regulars out right now
   pets() { return this.about.flatMap((k) => this.guests[k].pets?.() || []); }

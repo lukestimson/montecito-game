@@ -9,11 +9,11 @@ export function createSoundscape(g) {
   const floor = () => { const p = g.player.pos; if (g.world) return g.world.floor || 'wood'; if (p.y < -0.3) return 'dirt'; if (g.ride || p.y > 0.7) return 'hollow'; const q = g.street.road.project(p.x, p.z); return Math.abs(q.d) < 0.9 ? 'grass' : 'stone'; };
   g.player.onStep = (sp) => { if (!g.renderOverride && g.player.group.visible) sfx.step(floor(), clamp(0.45 + sp * 0.11, 0.5, 1)); };
   function cars(dt, quiet) {
-    const near = []; if (!quiet) { const add = (o, v, ev) => { const q = place(o.position, 5, 40); if (q.v > 0.01) near.push({ o, sp: v, ev, ...q }); }; for (const t of g.npcs.traffic) if (t.car.group.visible) add(t.car.group, t.v, !!t.sk); for (const e of g.npcs.list) if (e.kind === 'car') add(e.root, 7); for (const m of g.motors) add(m.g, m.v); near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, 3); }
+    const near = []; if (!quiet) { const add = (o, v, ev, b = 0) => { const q = place(o.position, 5, 40); if (q.v > 0.01) near.push({ o, sp: v, ev, b, ...q }); }; for (const t of g.npcs.traffic) if (t.car.group.visible) add(t.car.group, t.v, !!t.sk); for (const e of g.npcs.list) if (e.kind === 'car') add(e.root, 7); for (const m of g.motors) add(m.g, m.v, !!m.ev, m.boost || 0); near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, 3); }
     for (const c of voices) if (c.o && !near.some((q) => q.o === c.o)) { c.v = Math.max(0, c.v - dt * 3); c.l.set(c.v, { ease: 0.08 }); if (!c.v) c.o = null; }
     for (const q of near) {
-      const c = voices.find((s) => s.o === q.o) || voices.find((s) => !s.o); if (!c) continue; const fresh = c.o !== q.o; c.o = q.o; const closing = fresh ? 0 : clamp((c.d - q.d) / dt, -16, 16); c.d = q.d; c.v = q.v * (0.07 + 0.2 * clamp(q.sp / 9, 0, 1)) * (q.ev ? 0.75 : 1);
-      c.l.set(c.v, { pan: q.pan, rate: ((q.ev ? 1.35 : 0.72) + q.sp * 0.032) * (1 + closing * 0.009), lp: 900 + 7000 * q.v }); // pitch bends a little as it goes by
+      const c = voices.find((s) => s.o === q.o) || voices.find((s) => !s.o); if (!c) continue; const fresh = c.o !== q.o; c.o = q.o; const closing = fresh ? 0 : clamp((c.d - q.d) / dt, -16, 16); c.d = q.d; c.v = q.v * (0.07 + 0.2 * clamp(q.sp / 9, 0, 1)) * (q.ev ? 0.75 : 1) * (1 + q.b * 0.55);
+      c.l.set(c.v, { pan: q.pan, rate: ((q.ev ? 1.35 : 0.72) + q.sp * 0.032 + q.b * 0.28) * (1 + closing * 0.009), lp: 900 + 7000 * q.v }); // pitch bends a little as it goes by
     }
   }
   return {

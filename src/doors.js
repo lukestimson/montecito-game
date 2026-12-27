@@ -13,7 +13,7 @@ export function createDoors(g, list) {
     go,
     get visit() { return visit; },
     update() {
-      if (!g.outside || g.world) { ready.clear(); return; } if (visit || !g.control || g.air || g.ride || (!g.objective && !g.roaming)) return; // after any visit you walk away from a door before it takes you again
+      if (!g.outside || g.world) { ready.clear(); return; } if (visit || !g.control || g.air || g.ride || g.high || (!g.objective && !g.roaming)) return; // after any visit you walk away from a door before it takes you again
       for (const d of list) {
         if (far(d, 2.6)) { ready.add(d); continue; } if (!ready.has(d) || far(d, d.r) || d.busy?.()) continue;
         const no = d.shut?.(); if (no) { ready.delete(d); ui.hint(no, 4200); continue; }
@@ -21,7 +21,7 @@ export function createDoors(g, list) {
         go(d); return;
       }
     },
-    // The task was skipped mid-visit: forget the visit and say where to put you back outside
-    drop() { const d = visit; visit = kept = null; return d; },
+    // The task was skipped: forget any visit and say where to put you back outside. A door you're standing at won't take you until you've walked away from it
+    drop() { const d = visit; visit = kept = null; ready.clear(); return d; },
   };
 }

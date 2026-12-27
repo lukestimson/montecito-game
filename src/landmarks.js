@@ -1,6 +1,7 @@
 // The Honor Bar corner and the Lucky's courtyard, modeled from photos of the real places.
 import * as THREE from 'three';
 import { rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, textPlane, clamp, ico, RECT, OCT, HEX, MAT, MAT_GLOW } from './geo.js';
+import { solid } from './climb.js';
 
 const V2 = (l) => l.map((p) => new THREE.Vector2(p[0], p[1]));
 const extrude = (pts, depth, color, vary = 0.05) => paint(new THREE.ExtrudeGeometry(new THREE.Shape(V2(pts)), { depth, bevelEnabled: false }), color, vary);
@@ -164,7 +165,7 @@ export function buildArroyos(k) {
   // Charcoal patio wall with glass on top, string lights, closed mustard umbrellas
   const glass = [], wall = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; H(xf(box(L + 0.3, 1.05, 0.3, char, 0.05), cx, 0.52, cz, a)); glass.push(xf(xf(box(L, 0.85, 0.04, '#cfe3ea', 0), cx, 1.5, cz, a), A.x, 0, A.z, ry)); const n = Math.round(L / 1.9); for (let i = 0; i <= n; i++) H(xf(box(0.07, 1, 0.07, blk), x0 + (x1 - x0) * i / n, 1.55, z0 + (z1 - z0) * i / n)); poly(Math.min(x0, x1) - 0.15, Math.min(z0, z1) - 0.15, Math.max(x0, x1) + 0.15, Math.max(z0, z1) + 0.15, true); };
   wall(-10.6, 6.4, 0.6, 6.4); wall(0.6, 6.4, 0.6, 1.4); wall(-10.6, 6.4, -10.6, 3.7);
-  scene.add(mesh(glass, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.28, roughness: 0.1 }), false, false));
+  { const m = mesh(glass, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.28, roughness: 0.1 }), false, false); solid(glass, m.geometry); scene.add(m); }
   for (const x of [-10.6, 0.6]) H(xf(cyl(0.05, 0.06, 4, 5, blk), x, 2, 6.4));
   const str = (x0, y0, z0, x1, y1, z1) => { for (let i = 0; i <= 12; i++) { const t = i / 12, y = y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * 0.45; H(xf(ico(0.07, 0, '#ffe2a0'), x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t), true); } };
   str(-10.6, 3.95, 6.4, 0.6, 3.95, 6.4); str(-10.6, 3.95, 6.4, -9.6, 4.6, 1.6); str(0.6, 3.95, 6.4, -0.6, 4.6, 1.6);
