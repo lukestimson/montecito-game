@@ -442,5 +442,35 @@
   "I woke up at five and I just listened to the light for a while. It was really nourishing. You should try it sometime.",
   155,
   290
+ ],
+ "Gus": [
+  "A cheerful old American gas station man in his late sixties. Warm, husky, folksy medium-low voice with a chuckle in it, unhurried and wry, a hint of the countryside.",
+  "Well, good morning. You want the good stuff or the regular? It's the same stuff, I just say it differently. Pull on up.",
+  85,
+  175
+ ],
+ "Lorraine": [
+  "An American woman in her sixties who has run a shipping counter for thirty years. Low, dry, husky, deadpan voice, warm underneath, a little tired, never in a hurry.",
+  "I've been here since nine. I have taped four hundred boxes. One of them was humming. I didn't ask, and neither should you.",
+  140,
+  250
+ ],
+ "Howard": [
+  "A mild, fussy American man in his late sixties with a light, reedy, slightly nasal voice. Polite, precise and quietly stubborn.",
+  "I kept the receipt. I always keep the receipt. I'd like to speak to whoever is in charge of lamps, please.",
+  100,
+  210
+ ],
+ "Juniper": [
+  "A dreamy, soft-spoken American woman around thirty who makes candles. Light, warm, breathy and sincere, talking a bit fast when she's excited.",
+  "I made this one while it was raining. It smells like rain, but nicer. I have about four hundred more in the car.",
+  175,
+  310
+ ],
+ "Nadine": [
+  "An American grandmother in her seventies with a low, warm, slightly gravelly voice. Relaxed and unhurried, quietly amused by everything, speaking softly in a low register.",
+  "My sister says don't send anything. So I send something every week. That's how you stay close to people.",
+  145,
+  240
  ]
 }

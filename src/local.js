@@ -1,7 +1,7 @@
 // Local, 1187 Coast Village Road, from Street View and the restaurant's photos: a long brown plaza with a courtyard sunk a full storey below the sidewalk.
 // Stairs on the right go down to the patio (fire table, pergola, cedar banquette, living wall); the dining room opens onto it under the lit letters.
 import * as THREE from 'three';
-import { box, cyl, cone, ico, blob, loft, xf, mesh, rr, pick, rnd, srand, dice, smooth, RECT, OCT, MAT, MAT_GLOW } from './geo.js';
+import { box, cyl, cone, ico, blob, loft, paint, xf, mesh, rr, pick, rnd, srand, dice, smooth, RECT, OCT, MAT, MAT_GLOW } from './geo.js';
 import { solid } from './climb.js';
 import { makePerson, randomLocal, fancy } from './people.js';
 import { frontage } from './storefronts.js';
@@ -12,6 +12,7 @@ const A = [-338.7, 72.5], E = [-424.26, 63.84], LEN = Math.hypot(E[0] - A[0], E[
 export const SUNK = { a: A, U, N, u0: 58.3, u1: 69.6, n0: -17.2, n1: 3.6, floor: -2.72, su: 67.2, sn: -1.5 };
 const { u0: U0, u1: U1, n0: N0, n1: N1, floor: FL, su: SU, sn: SN } = SUNK, STEPS = 17, RUN = (N1 - SN) / STEPS, RISE = -FL / STEPS;
 export const LOCAL_SHOPS = ["Ca'Dario Ristorante", 'Chase', 'The Tennis Shop', 'Juice Ranch', 'Local', 'Re Studios', "Richie's Barber Shop"];
+const UPS = { u: 54.55, x: 2.1 }; // x: how far the door sits from the middle of the shop
 export const isLocal = (b) => b.p[0][0] === -341 && b.p[0][1] === 94.9;
 
 const TAUPE = '#927a66', BARK = '#5b4334', RAIL = '#26211f', SHAKE = ['#6d5240', '#7a5c47', '#624938', '#80634d'], STUCCO = '#ecdfc6', CONC = '#cbc4b6', LAP = '#ded7c8', PLANK = ['#a59d92', '#9a9287', '#aea69b', '#938b81'], NAVY = '#26355c', CEDAR = ['#a9683a', '#b87542', '#9c5e34', '#c07f4b'], BLK = '#191a1c', LEAF = ['#5f8f4a', '#4f7f42', '#6fa052', '#3f6d3c', '#87a85a'], WOODY = '#8a5f3c', SER = "'Times New Roman', Georgia, serif", FUT = 'Futura, Avenir, sans-serif', TAU = Math.PI * 2;
@@ -32,11 +33,18 @@ export function buildLocal(k) {
   // ===== The long wing on the left: shops behind a covered walk on fat round columns =====
   for (const [a, b, h] of [[0, 18.6, 3.55], [18.6, 38, 3.95], [38, 56.2, 3.55]]) wing(a, b, -22.4, -2.4, { wall: TAUPE, roof: pick(SHAKE), h, hip: 1.55 });
   B(56.9, 0.12, 3.3, '#6b5140', 28.1, 3.24, -0.85); B(56.9, 0.36, 0.2, BARK, 28.1, 3.0, 0.42); for (let r = 0; r < 4; r++) for (let u = 0; u < 57; u += 0.95) B(0.93, 0.05, 0.62, pick(SHAKE), u + 0.1 + (r % 2) * 0.3, 3.4 + r * 0.17, 0.55 - r * 0.58, 0, 0.29); B(56.6, 0.03, 2.5, '#b9ad9b', 28.1, 0.02, -1.1); f.fairy(0, 3.2, 0.6, 56.4, 3.2, 0.6, 0.02, 74);
-  for (let i = 0; i <= 12; i++) { const u = 0.4 + i * 4.65; column(u, 0.1); f.circle(u, 0.1, 0.26); if (i < 12 && i % 3 !== 1) { rail(u + 0.3, 0.1, u + 4.35, 0.1); f.poly(u, 0, u + 4.65, 0.2, true); } }
-  const SHOPS = [[6.2, 'The Tennis Shop', '#f4f1e4', '#2f6b48', FUT, 1], [16.2, 'Ca’Dario', '#f6ead0', '#7a2a22', 'Yellowtail, cursive', 1], [27, 'JUICE RANCH', '#fff4d8', '#d2652c', FUT, 1], [36.4, 'Richie’s Barber Shop', '#ffffff', '#1f3560', SER, 0], [46, 'RE STUDIOS', '#26211f', '#ebe3d2', FUT, 1]];
+  for (let i = 0; i <= 12; i++) { const u = 0.4 + i * 4.65; column(u, 0.1); f.circle(u, 0.1, 0.26); if (i < 11 && i % 3 !== 1) { rail(u + 0.3, 0.1, u + 4.35, 0.1); f.poly(u, 0, u + 4.65, 0.2, true); } }
+  const SHOPS = [[6.2, 'The Tennis Shop', '#f4f1e4', '#2f6b48', FUT, 1], [16.2, 'Ca’Dario', '#f6ead0', '#7a2a22', 'Yellowtail, cursive', 1], [27, 'JUICE RANCH', '#fff4d8', '#d2652c', FUT, 1], [36.4, 'Richie’s Barber Shop', '#ffffff', '#1f3560', SER, 0], [44.4, 'RE STUDIOS', '#26211f', '#ebe3d2', FUT, 1]];
   for (const [u, s, c, bg, font, lit] of SHOPS) { for (const a of [-2.55, 2.55]) f.win(u + a, 1.62, 2.7, 1.95, -2.4, '#4a382d', 2, 1, lit ? { lit: '#f2cf96' } : {}); f.win(u, 1.22, 1.15, 2.4, -2.4, '#4a382d', 1, 2, { lit: '#e6b97a' }); f.sign(s, 0.42, { color: c, bg, font, weight: font.startsWith('Y') ? 400 : 700, pad: 30, border: c }, u, 2.98, 0.54); f.lantern(u - 0.95, 2.2, -2.25); f.pot(u + 1.05, -1.95, 0.6); }
   for (const [u, cs] of [[5, ['#d9e65a', '#d9e65a', '#ffffff']], [15, ['#c8322c', '#3f7a4a', '#f4f1ea']], [25.8, ['#f28c2f', '#8fc14a', '#e2466e']]]) cs.forEach((c, i) => H(xf(ico(0.15, 0, c), u - 1.5 + i * 0.5, 0.92, -2.24))); for (let i = 0; i < 6; i++) H(xf(cyl(0.085, 0.085, 0.1, 8, i % 3 === 0 ? '#c8322c' : i % 3 === 1 ? '#ffffff' : '#2b52a0', 0), 34.8, 1.45 + i * 0.1, -2.2), true); // barber pole
-  f.sign('LOCAL MONTECITO  ↘', 0.34, { color: '#fff6e2', bg: '#4b372b', font: FUT, weight: 600, pad: 26 }, 53.6, 2.98, 0.54);
+  f.sign('LOCAL MONTECITO  ↘', 0.27, { color: '#fff6e2', bg: '#4b372b', font: FUT, weight: 600, pad: 22 }, 54.85, 2.98, 0.54);
+  // The UPS Store on the corner, right by Local's stairs: glass double doors, white grid windows, a flag in one of them, boxes stacked inside
+  { const u = 50.65, D = UPS.u, T = '#f7f3ea', n = -2.4; f.sign('THE UPS STORE', 0.4, { color: '#fff6e2', bg: '#4b372b', font: FUT, weight: 500, pad: 22 }, 51.15, 2.98, 0.54);
+    f.win(u, 1.55, 3.5, 2.25, n, T, 4, 3, { lit: '#fbe6b0' }); f.win(D, 1.22, 1.86, 2.44, n, '#3b2d25', 2, 1, { lit: '#f7dfa6' }); for (const s of [1, -1]) B(0.04, 0.5, 0.05, '#d9dee0', D + s * 0.12, 1.15, n + 0.16); B(1.86, 0.06, 0.06, '#3b2d25', D, 2.14, n + 0.12);
+    for (let i = 0; i < 7; i++) B(0.98, 0.075, 0.03, i % 2 ? '#fdfaf2' : '#c23a34', u - 1.05, 1.42 + i * 0.075, n + 0.15); B(0.42, 0.3, 0.036, '#2b4a86', u - 1.33, 1.76, n + 0.15); for (let i = 0; i < 6; i++) B(0.035, 0.035, 0.04, '#fdfaf2', u - 1.45 + (i % 3) * 0.12, 1.7 + (i > 2 ? 0.12 : 0), n + 0.152, 0, 0, 0.785);
+    for (const [a, y, w, h] of [[0.35, 0.62, 0.5, 0.36], [0.9, 0.58, 0.44, 0.3], [0.45, 0.96, 0.4, 0.28], [1.4, 0.64, 0.42, 0.4]]) { B(w, h, 0.03, pick(['#b98a58', '#c4965f', '#a97b4a']), u + a, y, n + 0.13); B(w, 0.05, 0.034, '#e3c99a', u + a, y + 0.02, n + 0.132); }
+    const S = [[-0.3, 0.34], [0.3, 0.34], [0.3, -0.04], [0.17, -0.24], [0, -0.35], [-0.17, -0.24], [-0.3, -0.04]], shield = (s, d, c) => H(xf(paint(new THREE.ExtrudeGeometry(new THREE.Shape(S.map((p) => new THREE.Vector2(p[0] * s, p[1] * s))), { depth: d, bevelEnabled: false }), c, 0.02), u + 0.15, 2.05, n + 0.13)); shield(0.98, 0.03, '#f2b233'); shield(0.88, 0.035, '#4a2c17'); f.sign('ups', 0.24, { color: '#f2b233', font: FUT, weight: 700, pad: 4 }, u + 0.15, 2.04, n + 0.172);
+    B(1.9, 0.025, 1.1, '#2d2a28', D, 0.045, n + 0.75); f.pot(u - 1.55, -1.95, 0.55); f.lantern(D - 1.2, 2.25, n + 0.15); }
 
   // ===== The walk along the courtyard's left side =====
   B(2.1, 0.03, 17.2, '#b9ad9b', 57.25, 0.02, -8.6); B(2.7, 0.12, 17.4, '#6b5140', 57.2, 3.24, -8.6); B(0.2, 0.36, 17.2, BARK, 58.36, 3.0, -8.6); for (let i = 0; i < 18; i++) B(0.62, 0.05, 0.94, pick(SHAKE), 58.45, 3.42, -0.4 - i * 0.95, 0, 0, -0.29); f.fairy(58.6, 3.18, 0, 58.6, 3.18, -17, 0.02, 24);
@@ -126,6 +134,7 @@ export function buildLocal(k) {
   let t = 0, said = 0, wait = 0; const near = (p, d) => Math.hypot(p.x - hq[0], p.z - hq[1]) < d;
   return {
     foot, at: f.at, host, crowd, groundY, hostAt: hq,
+    ups: (() => { const v = (u, n) => { const q = f.at(u, n); return { x: q[0], z: q[1] }; }; return { door: v(UPS.u, -1.75), out: { ...v(UPS.u, -0.55), yaw: f.ry }, view: { ...v(UPS.u - UPS.x, -2.4), y: 0, ry: f.ry } }; })(),
     over: (x, z) => { const [u, n] = uv(x, z); return u > -1 && u < 87 && n > -30 && n < 11; },
     // Down on the patio the camera stays out of the earth around it
     sunk: (x, z, y) => { const [u, n] = uv(x, z); if (u < 40 || u > 90 || n < -34 || n > 20) return false; return (u < U0 + 0.15 || u > U1 - 0.15 || n > N1 - 0.1 || n < N0 + 0.15 ? 0 : groundY(x, z)) + 0.16 > y; },

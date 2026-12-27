@@ -14,6 +14,8 @@ A low-poly walk down Coast Village Road, Montecito. Saturday, 5pm.
 | Jump | Space | Orange button |
 | First person | V | Eye button |
 
+**Jobs:** park cars for Enzo at Lucky's, pump gas for Gus at the Point Market, or ship boxes with Lorraine at The UPS Store above Local. Walk up and ask; a shift is about two minutes.
+
 Your trip is saved in the browser, so you can leave and come back. Start over in the menu lands you as a new traveler.
 
 The live site counts plays: when a visit started, how long it lasted, phone or computer, and the furthest task reached. It also keeps the internet address a visit came from and roughly where that is, on a page only the owner can open. The code is in `src/count.js` and `server/`.

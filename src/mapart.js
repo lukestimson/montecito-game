@@ -10,7 +10,7 @@ let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 21474836
 
 // ---------- Where things go ----------
 // The busy blocks by Lucky's and the Honor Bar get more paper than the quiet stretch before Local: [metres along the road, share of the sheet]
-const WIDE = [[30, 0], [60, 0.035], [86, 0.09], [215, 0.52], [300, 0.655], [480, 0.715], [560, 0.785], [640, 0.95], [1066, 1]], TALL = [[30, 0], [60, 0.03], [86, 0.075], [215, 0.55], [300, 0.68], [480, 0.735], [560, 0.795], [640, 0.955], [1066, 1]];
+const WIDE = [[30, 0], [60, 0.035], [86, 0.09], [215, 0.5], [300, 0.62], [480, 0.67], [500, 0.69], [572, 0.768], [630, 0.868], [790, 0.957], [1066, 1]], TALL = [[30, 0], [60, 0.03], [86, 0.075], [215, 0.52], [300, 0.64], [480, 0.685], [500, 0.703], [572, 0.782], [630, 0.872], [790, 0.962], [1066, 1]];
 export function chart(R, tall) {
   const W = tall ? 1080 : 2048, H = tall ? 1960 : 1080, L = tall ? H : W, m0 = tall ? 170 : 160, m1 = tall ? 310 : 165, K = tall ? TALL : WIDE, k = tall ? 1.16 : 1;
   const run = (s) => { let i = 1; while (i < K.length - 1 && s > K[i][0]) i++; const [a, p] = K[i - 1], [b, q] = K[i]; return m0 + (L - m0 - m1) * lerp(p, q, clamp((s - a) / (b - a), 0, 1)); };
@@ -36,6 +36,14 @@ function pen(x) {
 // Each is drawn in a box 100 across, centred on nothing: x is the canvas, p the pen
 const box = (a, b, w, h) => [[a, b], [a + w, b], [a + w, b + h], [a, b + h]];
 const LOGO = {
+  point(x, p) { // a pump, and the number going up
+    p.line(box(-26, -44, 42, 84), { closed: true, fill: '#c8322c' }); p.line(box(-19, -36, 28, 20), { closed: true, fill: CREAM, w: 2 }); p.text('$99', -5, -25.5, font(BOLD, 15), {}); p.line(box(-32, 38, 54, 8), { closed: true, fill: '#5a4a3c', w: 2.5 }); x.beginPath(); x.moveTo(16, -6); x.bezierCurveTo(40, -2, 22, 34, 34, 34); x.bezierCurveTo(46, 34, 40, -8, 38, -22); x.lineWidth = 4.5; x.strokeStyle = INK; x.stroke(); p.line([[28, -36], [40, -34], [40, -20], [32, -20]], { closed: true, fill: '#2b52a0', w: 2.5 });
+    p.line(box(-50, 6, 90, 21), { closed: true, fill: '#1f55a5' }); p.text('POINT MARKET', -5, 17.5, font(BOLD, 15), { c: CREAM });
+  },
+  ups(x, p) { // a box with the shield on it
+    p.line([[-40, -14], [0, -30], [40, -14], [40, 30], [0, 46], [-40, 30]], { closed: true, fill: '#c4965f' }); p.line([[-40, -14], [0, 2], [40, -14]], { w: 2.5 }); p.line([[-24, -21], [16, -5], [16, 8]], { w: 5, c: '#ecd6a4' });
+    x.beginPath(); x.moveTo(-23, -44); x.quadraticCurveTo(0, -52, 23, -44); x.lineTo(23, -16); x.quadraticCurveTo(20, 4, 0, 13); x.quadraticCurveTo(-20, 4, -23, -16); x.closePath(); x.fillStyle = '#4a2c17'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#f2b233'; x.stroke(); p.text('ups', 0, -20, "700 25px 'Avenir Next', Avenir, sans-serif", { c: '#f2b233' });
+  },
   luckys(x, p) { // the black arch over the door, bougainvillea and all
     x.beginPath(); x.moveTo(-50, 30); x.lineTo(-50, 4); x.quadraticCurveTo(0, -52, 50, 4); x.lineTo(50, 30); x.closePath(); x.fillStyle = '#231c1a'; x.fill(); x.lineWidth = 3; x.strokeStyle = INK; x.stroke();
     for (let i = 0; i <= 16; i++) { const t = i / 16, q = (1 - t) * (1 - t), r = 2 * t * (1 - t), w = t * t, px = -50 * q + 50 * w, py = 4 * q - 52 * r + 4 * w; p.spot(px + rr(-3, 3), py + rr(-4, 2), rr(5, 8), i % 4 === 2 ? '#6d8a45' : i % 2 ? '#d6418a' : '#e76aa6', 0); }
@@ -100,11 +108,13 @@ export function sights(g) {
     { k: 'arroyos', at: P.arroyosDoor, w: [0, -86, 134], t: [0, -112, 146] },
     { k: 'honorbar', at: P.honorDoor, w: [-26, 74, 132], t: [-44, 124, 142] },
     { k: 'market', at: P.marketDoor, w: [2, 78, 118], t: [8, 122, 128] },
-    { k: 'keaty', at: P.officeDoor, w: [38, 68, 112], t: [56, 122, 124] },
+    { k: 'keaty', at: P.officeDoor, w: [38, 68, 112], t: [32, 122, 118] },
     { k: 'vault', name: 'Baja Vault', at: P.vaultDoor, w: [-70, 122, 116], t: [-60, 196, 126] },
     ...(g.roadwork.state.done ? [] : [{ k: 'works', name: 'Road crew', at: g.roadwork.spot(0, 0), w: [0, -116, 100], t: [0, -134, 112] }]), // they've filled it in and gone
-    { k: 'gallery', name: 'Portico Gallery', at: v(S.gallery), w: [-16, 66, 110], t: [-52, 118, 118] },
+    { k: 'gallery', name: 'Portico Gallery', at: v(S.gallery), w: [-16, 66, 110], t: [-30, 118, 112] },
     { k: 'local', at: v(g.street.local.hostAt), w: [-6, 66, 116], t: [-44, 122, 130] },
+    { k: 'ups', name: 'The UPS Store', at: g.street.local.ups.door, w: [-20, 178, 92], t: [-44, 262, 100] },
+    { k: 'point', at: g.street.point.pump, w: [22, 104, 112], t: [36, 146, 118] },
     { k: 'faherty', at: P.fahertyDoor, w: [-34, 78, 122], t: [0, 122, 130] },
     { k: 'trelune', at: v(S.treLune), w: [14, 190, 124], t: [34, 268, 130] },
     { k: 'deli', name: 'Montesano Deli', at: v(S.deli), w: [-10, -92, 112], t: [-20, -124, 118] },

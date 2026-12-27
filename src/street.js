@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import data from './data/street.json';
 import { buildVillage, redrawn, inTheWay, VILLAGE_SHOPS } from './village.js';
+import { buildPoint, driveway, onLot, POINT_CORNERS, POINT_SHOPS } from './pointmarket.js';
 import { CONFIG } from './config.js';
 import { buildLuckys, buildHonor, buildArroyos } from './landmarks.js';
 import { buildPlaza, GARAGE } from './plaza.js';
@@ -270,7 +271,7 @@ export function createStreet(scene) {
   // Dashed center line, angled parking stripes, crosswalks
   for (let s = 4; s < S; s += 7) { if (s < EAST + 3 || Math.abs(s - MEDIAN.s) < MEDIAN.half + 2) continue; const q = road.at(s); flat.push(xf(box(3, 0.02, 0.18, '#e9bf4a', 0), q.x, 0.07, q.z, Math.atan2(-q.tz, q.tx))); }
   const WALKS = [-52, 8, -160, -390, -560], zebra = WALKS.map(near), valet = (x) => (x > -20.6 && x < 4.2) || (x > 17 && x < 25);
-  for (let s = 49.2; s < S - 20; s += 3.6) for (const d of [6.4, -6.4]) { const q = road.at(s, d), line = xf(box(5.2, 0.02, 0.1, '#e9e5da', 0), q.x, 0.068, q.z, Math.atan2(-q.tz, q.tx) - 1.05); if (zebra.some((z) => Math.abs(z - s) < 2.9) || (d > 0 && (valet(q.x) || Math.abs(circle.project(q.x, q.z).d) < 5.6))) continue; flat.push(line); }
+  for (let s = 49.2; s < S - 20; s += 3.6) for (const d of [6.4, -6.4]) { const q = road.at(s, d), line = xf(box(5.2, 0.02, 0.1, '#e9e5da', 0), q.x, 0.068, q.z, Math.atan2(-q.tz, q.tx) - 1.05); if (zebra.some((z) => Math.abs(z - s) < 2.9) || (d > 0 && (driveway(q.x, 1.6) || valet(q.x) || Math.abs(circle.project(q.x, q.z).d) < 5.6))) continue; flat.push(line); }
   for (const cx of WALKS) { const s = near(cx); for (let k = -7.5; k <= 7.5; k += 1.5) { const q = road.at(s, k); flat.push(xf(box(3.2, 0.02, 0.7, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
   { const s = circle.length - 16; for (let k = -4.2; k <= 4.2; k += 1.4) { const q = circle.at(s, k); flat.push(xf(box(3, 0.02, 0.65, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
   const fm = mesh(flat, ROAD_MAT, false, true); scene.add(fm);
@@ -284,7 +285,7 @@ export function createStreet(scene) {
     if (b.p.some((p) => Math.abs(road.project(p[0], p[1]).d) < 11.5 && road.project(p[0], p[1]).s > 2 && road.project(p[0], p[1]).s < S - 2)) { if (b.r < 11.5) continue; }
     const inn = b.a === '1295';
     const h = inn ? 10.2 : b.l ? 3 * +b.l + 1 : b.area > 900 ? pick([4.4, 7]) : b.area > 220 ? pick([4, 4.4, 6.8]) : rr(3.4, 4.2);
-    mute = inn || b.a === '1298' || isLocal(b) || redrawn(b); // rebuilt by hand in roundabout.js, local.js and village.js
+    mute = inn || b.a === '1298' || isLocal(b) || redrawn(b) || POINT_CORNERS.some(([x, z]) => b.p[0][0] === x && b.p[0][1] === z); // rebuilt by hand in roundabout.js, local.js and village.js
     const es = building(b.p, { h, path: road, wall: inn ? '#fdfaf3' : undefined, hip: b.p.length <= 6 && b.area < 700 && rnd() < 0.65 ? rr(1.2, 2) : 0 });
     if (mute) { mute = false; continue; }
     es.forEach((e) => allEdges.push(e));
@@ -305,7 +306,7 @@ export function createStreet(scene) {
   const signs = [], usedAt = [];
   for (const [name, x, z, no] of data.shops) {
     if (hero.includes(name) || Math.abs(road.project(x, z).d) > 48) continue;
-    if (LOCAL_SHOPS.includes(name) || VILLAGE_SHOPS.includes(name)) { rnd(); rnd(); rnd(); continue; } // drawn in local.js and village.js; the dice roll on as if they were here
+    if (LOCAL_SHOPS.includes(name) || VILLAGE_SHOPS.includes(name) || POINT_SHOPS.includes(name)) { rnd(); rnd(); rnd(); continue; } // drawn in local.js and village.js; the dice roll on as if they were here
     let best = null, bd = 24;
     for (const e of allEdges) {
       if (!(e.facing > 0.6) || e.dist > 40 || e.L < 2.5) continue;
@@ -330,14 +331,14 @@ export function createStreet(scene) {
   for (let s = 30, i = 0; s < S - 20; s += 17, i++) for (const d of [9.7, -9.7]) {
     const q = road.at(s + (d > 0 ? 0 : 8), d); if (!clear(q.x, q.z)) continue;
     const cp = circle.project(q.x, q.z); if (Math.abs(cp.d) < 7.5 && cp.s > 0 && cp.s < circle.length) continue;
-    const r = rnd(), ang = Math.atan2(-q.tz, q.tx) + (d > 0 ? 1 : -1) * Math.PI / 2; mute = apart(q.x, q.z) || (i % 3 && inTheWay(q.x, q.z));
+    const r = rnd(), ang = Math.atan2(-q.tz, q.tx) + (d > 0 ? 1 : -1) * Math.PI / 2; mute = apart(q.x, q.z) || (i % 3 && inTheWay(q.x, q.z)) || (d > 0 && driveway(q.x, 1.2));
     if (i % 3 === 0) lamp(q.x, q.z, d > 0 ? ang : ang); else if (r < 0.35) palm(q.x, q.z, rr(9, 14)); else if (r < 0.8) tree(q.x, q.z, rr(0.9, 1.3)); else { put(xf(cyl(0.16, 0.2, 0.7, 6, '#e0b23c'), q.x, 0.35, q.z), q.x); put(xf(ico(0.18, 0, '#e0b23c'), q.x, 0.75, q.z), q.x); addCircle(q.x, q.z, 0.22); }
     mute = false;
   }
   for (let i = 0; i < 230; i++) {
     const s = rr(0, S), sd = pick([-1, 1]), q = road.at(s, sd * rr(24, 90));
     if (!clear(q.x, q.z)) continue; const cp = circle.project(q.x, q.z); if (Math.abs(cp.d) < 10) continue; if (Math.abs(road.project(q.x, q.z).d) < 20) continue;
-    mute = apart(q.x, q.z) || local.over(q.x, q.z); rnd() < 0.2 ? palm(q.x, q.z, rr(8, 15)) : tree(q.x, q.z, rr(1.2, 2.4)); mute = false;
+    mute = apart(q.x, q.z) || local.over(q.x, q.z) || onLot(q.x, q.z); rnd() < 0.2 ? palm(q.x, q.z, rr(8, 15)) : tree(q.x, q.z, rr(1.2, 2.4)); mute = false;
   }
   for (let s = 0; s < circle.length - 20; s += 13) { const q = circle.at(s, pick([-9, 9])); if (clear(q.x, q.z) && Math.abs(road.project(q.x, q.z).d) > 16) tree(q.x, q.z, rr(1, 1.7)); }
 
@@ -345,7 +346,7 @@ export function createStreet(scene) {
   const east = buildRoundabout({ ...kit, Path, laneD });
 
   // ----- The storefronts from Lucky's to Portico Gallery, and Faherty -----
-  const village = buildVillage({ ...kit, lamp });
+  const village = buildVillage({ ...kit, lamp }), point = buildPoint({ ...kit, lamp });
 
   for (const [k, l] of tiles) { const m = mesh(l, k.endsWith('g') ? MAT_GLOW : MAT, !k.endsWith('g'), !k.endsWith('g')); solid(l, m.geometry); scene.add(m); }
   tiles.clear(); settle();
@@ -369,7 +370,7 @@ export function createStreet(scene) {
   scene.add(mesh(clouds, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: '#5a3a44' }), false, false));
 
   return {
-    road, circle, near, signs, sky, arroyos, local, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, village, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
+    road, circle, near, signs, sky, arroyos, local, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, village, point, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
     places: {
       luckysDoor: V(-8.2, 21), luckysOut: V(-8.2, 13), playerStart: V(5.2, 10.6),
 honorDoor, honorSteps: honor.honorSteps, honorOut: honor.honorOut, ...arroyos.places,

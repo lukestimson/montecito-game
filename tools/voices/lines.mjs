@@ -43,5 +43,7 @@ all('Nicholas', ['We don’t smile. It’s a whole thing.', 'There’s a whole o
 const { VALET: V } = await import('../../src/config.js'); all('Enzo', [V.hello, V.again, V.rules, ...V.clean, ...V.dented, V.slow, V.good, V.rough, V.quit]); for (const q of V.guests) all(q.who, q.lines);
 const { STARS } = await import('../../src/config.js'); all('Enzo', STARS.map((q) => q.enzo)); for (const q of STARS) all(q.who, [q.valet, ...q.street]); // made-up voices: nobody here is imitating anybody
 all('T-bone', [...grab('tbone', 'AGAIN'), ...grab('scooter', 'RAGE')]); list('tbone', 'T-bone', ['Found her! You parked very politely!']); for (const [k, t] of Object.values(grab('roadwork', 'LATER')).flat()) add(grab('roadwork', 'NAMES')[k], t);
+const { PUMPS: Q, SHIPPING: B } = await import('../../src/config.js'); all('Gus', [Q.hello, Q.again, Q.rules, ...Q.dot, ...Q.fine, ...Q.over, Q.short, ...Q.famous, Q.good, Q.quit]); for (const q of Q.guests) all(q.who, q.asks.map((o) => o[1])); for (const q of STARS) all(q.who, [q.gas[1]]);
+all('Lorraine', [B.welcome, B.hello, B.again, B.rules, ...B.straight, ...B.fine, ...B.crooked, ...B.rich, B.good, B.quit]); for (const q of B.guests) all(q.who, q.items.map((o) => o[2]));
 if (miss.length) { console.log('NOT IN THE SOURCE ANY MORE:', miss); process.exitCode = 1; }
 writeFileSync(new URL('./lines.json', import.meta.url), '[\n' + [...out].map(([k, v]) => JSON.stringify([k, ...v])).join(',\n') + '\n]\n'); const n = {}; for (const [, [w]] of out) n[w] = (n[w] || 0) + 1; console.log(out.size, 'lines', JSON.stringify(n));

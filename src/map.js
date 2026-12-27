@@ -14,7 +14,7 @@ const OPEN = 1.35, SHUT = 0.75, UP = V3(0, 1, 0); // seconds to unfold it and to
 // Everybody who has something to say. The ones on foot are wherever they've got to; the ones with a job are at work
 const REGULARS = { tino: 'Tino', julie: 'Julie', nicolie: 'Nicolie', tanto: 'Tanto & Pavo', brenda: 'Brenda & Copper', andreas: 'Andreas & Roscoe', wayne: 'Wayne & Sharol', janet: 'Janet & Brad', vadim: 'Vadim', doodle: 'Dog in a cap', ryan: 'Ryan & Angela', nicholas: 'Nicholas & Blake', star: 'Somebody famous' };
 const CAMEOS = { gene: 'Gene', terry: 'Terry Pillow', rob: 'Rob Lowe', ellen: 'Ellen' };
-const STAFF = { luckys: 'Bartender', arroyos: 'Diego', honorbar: 'Luke', market: 'Margaux', keaty: 'Paige & Warren', vault: 'Baja girl', local: 'The host', homer: 'Homer', faherty: 'Kai' };
+const STAFF = { luckys: 'Bartender', arroyos: 'Diego', honorbar: 'Luke', market: 'Margaux', keaty: 'Paige & Warren', vault: 'Baja girl', local: 'The host', homer: 'Homer', faherty: 'Kai', ups: 'Lorraine', point: 'Gus' };
 // Where the regulars are when they aren't on the road: skiing, surfing, up a hill with the dog. In faint ink, until they set off. [across, down] on the wide sheet and on the tall one
 const AWAY = { wayne: [1060, 226, 930, 520], vadim: [500, 318, 905, 760], andreas: [800, 312, 920, 990], brenda: [1230, 312, 880, 1165], ryan: [1640, 322, 890, 1320], tbone: [236, 318, 890, 330], nicholas: [470, 934, 200, 1716], julie: [740, 868, 190, 1400], tanto: [1010, 872, 915, 1416], nicolie: [1310, 936, 190, 1505], doodle: [1760, 806, 890, 1740], tino: [960, 1016, 170, 1612] };
 

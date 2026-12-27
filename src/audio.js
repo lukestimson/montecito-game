@@ -59,6 +59,11 @@ export function loop(file, len, to = 'amb') {
 export function surf() {
   let g = null; return { set(v) { if (!on()) return; if (!g) { if (v <= 0) return; const n = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = n.getChannelData(0); let q = 0; for (let i = 0; i < d.length; i++) d[i] = (q = q * 0.97 + (Math.random() * 2 - 1) * 0.12); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), w = ac.createGain(), l = ac.createOscillator(), a = ac.createGain(); s.buffer = n; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; w.gain.value = 0.6; l.frequency.value = 0.11; a.gain.value = 0.34; g = ac.createGain(); g.gain.value = 0; l.connect(a).connect(w.gain); s.connect(f).connect(w).connect(g).connect(bus.amb); s.start(); l.start(); } g.gain.setTargetAtTime(v, ac.currentTime, 0.5); } };
 }
+// Gas going into a car: a hum from the pump and a rush in the hose, faster and higher the harder you squeeze
+export function pumping() {
+  if (!on()) return { set() {}, stop() {} }; const n = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), o = ac.createOscillator(), h = ac.createBiquadFilter(), w = ac.createGain(), g = ac.createGain(); s.buffer = n; s.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.8; o.type = 'sawtooth'; o.frequency.value = 58; h.type = 'lowpass'; h.frequency.value = 230; w.gain.value = 0.5; g.gain.value = 0;
+  s.connect(f).connect(g); o.connect(h).connect(w).connect(g); g.connect(bus.sfx); s.start(); o.start(); return { set(v, k = 1) { const t = ac.currentTime; g.gain.setTargetAtTime(v * 0.2, t, 0.05); f.frequency.setTargetAtTime(900 * k, t, 0.1); o.frequency.setTargetAtTime(58 * k, t, 0.1); }, stop() { g.gain.setTargetAtTime(0, ac.currentTime, 0.05); s.stop(ac.currentTime + 0.4); o.stop(ac.currentTime + 0.4); } };
+}
 // Everything else steps back while someone talks
 export function duck(yes) { if (!ac) return; for (const [k, v] of [['amb', 0.4], ['music', 0.45], ['sfx', 0.72]]) bus[k].gain.setTargetAtTime(WARM[k] * (yes ? v : 1), ac.currentTime, yes ? 0.06 : 0.3); }
 
@@ -86,6 +91,7 @@ const SFX = {
   honk: one('horn', { v: 0.4 }), bark: one('bark', { v: 0.42 }), purr: one('purr', { v: 0.2 }), brake: one('brake', { v: 0.24 }), spool: one('spool', { v: 0.5 }), blowoff: one('blowoff', { v: 0.55 }), cardoor: one('cardoor', { v: 0.8 }), door: one('door', { v: 0.6 }), shopbell: one('shopbell', { v: 0.3 }), trolley(p) { for (const at of [0, 260]) setTimeout(() => fx('shopbell', { v: 0.5, rate: 0.62, ...W, p }), at); },
   shake: one('ice', { v: 0.62 }), pour: one('pour', { v: 0.4 }), clink: one('clink', { v: 0.4 }), setdown: one('setdown', { v: 0.6 }), sip: one('sip', { v: 0.34 }), bite: one('bite', { v: 0.6 }), coin: one('register', { v: 0.42 }), paper: one('paper', { v: 0.5 }), rustle: one('bagpop', { v: 0.6 }), pen: one('pen', { v: 0.3 }),
   liftcap: one('paper', { v: 0.16, rate: 1.5 }), setcap: one('land', { v: 0.34, rate: 1.35 }), thud: one('thud', { v: 0.8 }), dribble: one('thud', { v: 0.3, rate: 1.75 }), volley: one('thud', { v: 0.6, rate: 2.1 }), tock: one('pop', { v: 0.3, rate: 0.8 }), glint: one('clink', { v: 0.16, rate: 1.9 }), reverse: one('reverse', { v: 0.16 }), drill: one('drill', { v: 0.42 }), crunch: one('crunch', { v: 0.8 }), bird: one('bird', { v: 0.1 }), gull: one('gull', { v: 0.07 }),
+  nozzle: one('nozzle', { v: 0.55 }), click: one('click', { v: 0.5 }), stamp: one('stamp', { v: 0.8 }), scan: one('scan', { v: 0.24 }), label: one('label', { v: 0.4 }), tape: one('tape', { v: 0.45 }),
   // New task and task done: a few notes on an instrument from the traveler's own country
   task() { fx('task_' + home, { v: 0.42 }); }, done() { fx('done_' + home, { v: 0.5 }); },
 };

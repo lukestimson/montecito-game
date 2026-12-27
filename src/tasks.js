@@ -21,6 +21,8 @@ import { fahertyVisit, ownFaherty } from './faherty.js';
 import { homeVisit, SPOTS } from './homes.js';
 import { officeVisit } from './office.js';
 import { cash } from './money.js';
+import { createPumps } from './pumps.js';
+import { upsVisit } from './ups.js';
 import { createValet } from './valet.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -359,10 +361,10 @@ export async function runTasks(g, from = 0, back) {
   else { ui.stamp('Saturday, 5pm – Montecito', `${g.name}, from ${g.T.city}`); await pause(1500); ui.hint(g.input.touch ? 'Joystick to walk, orange button to jump' : 'WASD to walk, Shift to run, Space to jump, move the mouse to look around', 6500); g.after(10, () => ui.hint(g.input.touch ? 'Tap a text box to hide it' : 'Esc opens the menu and brings the cursor back', 4500)); }
   // Every door you can go through stays open, any time you feel like it. A task that's on its way to one gets there first
   const HS = g.street.stores.homer, SP = g.street.stores.spots, homer = { out: { x: SP.homerOut[0], z: SP.homerOut[1], yaw: SP.homerRy }, run: () => homerVisit(own(g), ui) };
-  const valet = (g.valet = createValet(g));
-  g.offers = () => (HS.inside(g.player.pos) && !g.doors.visit && !g.air && !g.ride && (g.objective || g.roaming) ? [{ label: 'Shop Homer', icon: 'bag', run: () => g.doors.go(homer) }] : valet.near() && !g.doors.visit && !g.air && !g.ride && (g.roaming || (g.objective && !['enter', 'drink'].includes(step?.id))) ? [{ label: 'Work a valet shift', icon: 'key', run: () => g.doors.go({ out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => valet.shift(board) }) }] : []);
+  const valet = (g.valet = createValet(g)), pumps = (g.pumps = createPumps(g));
+  g.offers = () => (HS.inside(g.player.pos) && !g.doors.visit && !g.air && !g.ride && (g.objective || g.roaming) ? [{ label: 'Shop Homer', icon: 'bag', run: () => g.doors.go(homer) }] : valet.near() && !g.doors.visit && !g.air && !g.ride && (g.roaming || (g.objective && !['enter', 'drink'].includes(step?.id))) ? [{ label: 'Work a valet shift', icon: 'key', run: () => g.doors.go({ out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => valet.shift(board) }) }] : pumps.near() && !g.doors.visit && !g.air && !g.ride && (g.roaming || (g.objective && !['enter', 'drink'].includes(step?.id))) ? [{ label: 'Work the pumps', icon: 'pump', run: () => g.doors.go({ out: { x: pumps.boss.pos.x - 1.5, z: pumps.boss.pos.z + 1.2, yaw: 2.2 }, run: () => pumps.shift(board) }) }] : []);
   g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }, { at: O.luckysDoor, r: 1.5, out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => luckysVisit(own(g)) }, { at: O.vaultDoor, r: 1.15, out: { ...O.vaultGate, yaw: Math.PI / 2 }, busy: () => step?.id === 'vault', run: () => vaultVisit(own(g)) }, { at: O.fahertyDoor, r: 1.15, out: O.fahertyOut, run: () => fahertyVisit(own(g), ui, when, true) },
-    { at: O.officeDoor, r: 1, out: O.officeOut, run: () => officeVisit(own(g), ui, when, true) }, ...HOMES.map((h) => ({ at: SPOTS[h.id].door, r: 0.95, out: SPOTS[h.id].out, shut: () => !g.money.own(h.id) && `Not your door yet. ${h.short}: ${cash(h.down)} down at The Keaty Team`, run: () => homeVisit(own(g), ui, when, h.id) }))]); g.everyFrame.add(() => g.doors.update());
+    { at: O.officeDoor, r: 1, out: O.officeOut, run: () => officeVisit(own(g), ui, when, true) }, { at: g.street.local.ups.door, r: 0.9, out: g.street.local.ups.out, run: () => upsVisit(own(g), ui, when, board) }, ...HOMES.map((h) => ({ at: SPOTS[h.id].door, r: 0.95, out: SPOTS[h.id].out, shut: () => !g.money.own(h.id) && `Not your door yet. ${h.short}: ${cash(h.down)} down at The Keaty Team`, run: () => homeVisit(own(g), ui, when, h.id) }))]); g.everyFrame.add(() => g.doors.update());
   for (const s of list) { if (g.skipped.has(s.id) || (s.need && !s.need(g))) continue; g.trip.mark(s.id); await play(g, s); if (s.id === 'faherty') g.fahertyDone = true; } g.trip.mark('roam'); roam(g);
 }
 

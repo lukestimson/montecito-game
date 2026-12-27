@@ -139,7 +139,7 @@ The goal: a game you keep coming back to. You land with a few hundred dollars, m
 | Part | What it adds | Status |
 |---|---|---|
 | 3A. Money and homes | Wallet, cash on the ground, shops that charge you, hearts and hospital bills, the real estate office, three homes to buy and go home to | Done, 25 December 2026 |
-| 3B. Jobs | Car valet at Lucky's (done), bartender at the Honor Bar, retail at Faherty (both to come) | In progress |
+| 3B. Jobs | Car valet at Lucky's, the pumps at the Point Market and the counter at The UPS Store (done), bartender at the Honor Bar, retail at Faherty (both to come) | In progress |
 | 3C. Upgrade your fit | A closet at home. More clothes to buy, change outfits, people react to what you wear | After 3B |
 | 3D. Buy a car | A dealer, five or six cars to own and drive, parking at home | After 3C |
 | 3E. Living here | Bills, rent from a second home, furniture, things only homeowners can do | Later |
@@ -168,10 +168,12 @@ Walk up and ask. A shift is about two minutes, pays by how well you do, and you 
 | Job | Where | How it plays | Pay |
 |---|---|---|---|
 | Car valet | Lucky's | Drive a guest's car round to a marked space without scratching it, run back with the keys | Usually $5,000 to $10,000 a car. Celebrities pay $40,000 to $100,000. Every hit costs $1,000, or a tenth of a celebrity's tip |
+| Gas station | Point Market, with Gus | Cars pull in and ask for a dollar amount. Stop the pump on the number. Go over and it spills | $300 to $4,500 a car. Celebrities leave $20,000 to $60,000 |
+| Shipping counter | The UPS Store above Local, with Lorraine | People drop off boxes. Print the postage, stamp it on straight, drop it in the bin | $2,000 to $4,500 a box. The rich ones sometimes leave $30,000 to $60,000 |
 | Bartender | Honor Bar, next to Luke | Read the ticket, pick the right glass, bottles and garnish, then shake on the beat | $3,000 to $12,000 with tips |
 | Retail | Faherty, with Kai | Customers describe what they want. Find it on the rails before they lose patience | $3,000 to $10,000 plus commission |
 
-Valet came first, because driving a car is also what 3D needs. **It's built:** talk to Enzo at the valet stand. The driving lives in `src/drive.js`, so a car of your own can use it later.
+Valet came first, because driving a car is also what 3D needs. **It's built:** talk to Enzo at the valet stand. The driving lives in `src/drive.js`, so a car of your own can use it later. The pumps (`src/pumps.js`) and the UPS counter (`src/ups.js`) share their clock, card and pay in `src/shift.js`; every price and line is in `src/config.js`.
 
 ### 3C and 3D
 
