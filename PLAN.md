@@ -21,6 +21,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Copper | Brenda walks him near the player all game. Walk up and press "Pet Copper" (E, or tap). He is the one dog that can't be flattened | You |
 | Riding | Land on a moving car or stroller and you ride it instead of getting flattened | You |
 | Skip | Every task has a skip button (X key) that crosses it off and moves on. A stop with more than one part goes all at once: Lucky’s and the drink, finding a home and saving for it | You |
+| Skipping scenes | The travel montage, the taxi ride and the road crew each have a skip button in the corner (X or Enter works on the last two). Skipping the taxi puts you on the sidewalk by Lucky’s, with the cab driving off | You |
 | Jump | Space, or the orange button on phones. High enough to clear strollers and land on car roofs. You can climb anything with open air above it: planters, umbrellas, walls, archways, roofs. Push towards a ledge or a roof edge just out of reach and you pull yourself up | You |
 | Road crew | Skip leaves the whole scene. They dig, wait a minute, put every slab back where it was and drive off, and the road is open for good | You |
 | Celebrities | Nine of them take turns walking the street, and you can stop them for a selfie. They also turn up at the valet stand with their own cars. Every voice is made up; nobody is imitated | You |

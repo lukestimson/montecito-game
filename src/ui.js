@@ -26,6 +26,9 @@ export const ui = {
     return new Promise((res) => { const end = (v) => { removeEventListener('keydown', key); a.onclick = null; a.classList.remove('on'); no.blur(); res(v); }, key = (e) => { if (e.code === 'Escape') end(false); }; addEventListener('keydown', key); a.onclick = (e) => { if (e.target === yes) end(true); else if (e.target === no || e.target === a) end(false); }; });
   },
   bars(on) { el.bars.classList.toggle('on', on); },
+  hush() { if (el.say.classList.contains('on')) hideSay(); },
+  // The button in the corner that leaves a scene. Pass what it does, or nothing to put it away
+  leave(fn, touch) { el.skip.textContent = fn ? (touch ? 'Skip' : 'Skip (X)') : 'Skip intro'; el.skip.style.display = fn ? 'block' : 'none'; el.skip.onclick = fn ? () => { el.skip.blur(); fn(); } : null; },
   async stamp(a, b) { el.stamp.innerHTML = `${a}<span>${b || ''}</span>`; el.stamp.classList.add('on'); await wait(4200); el.stamp.classList.remove('on'); },
   async task(text, label = 'NEW TASK') { const t = el.task; t.classList.remove('on', 'done', 'skipped', 'can', 'tucked'); await wait(200); t.querySelector('b').textContent = text; t.querySelector('small').textContent = label; t.classList.add('on'); },
   async taskDone() { el.task.classList.remove('tucked'); el.task.classList.add('done'); await wait(1500); el.task.classList.remove('on'); await wait(400); },

@@ -9,7 +9,7 @@ import { handGeo, armGeo } from './hand.js';
 import { ui } from './ui.js';
 import { sfx } from './audio.js';
 import { laneD } from './signs.js';
-import { spokenTime } from './voices.js';
+import { hush, spokenTime } from './voices.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), Y = '#f7b916', INK = '#17181b', CH = '#dfe3e6', GLASS = '#1d2830', HP = Math.PI / 2;
 const RY = (q) => xf(q, 0, 0, 0, -HP); // cars are drawn nose toward +x, and face +z once assembled
@@ -75,6 +75,9 @@ function plan(street) {
 
 export async function dropOff(g) {
   const { street, player, camera, npcs } = g, cab = g.cab, start = street.places.playerStart, P = plan(street), motor = { g: cab.group, v: 11 }, R = street.road, tall = () => (camera.aspect < 0.9 ? 1.32 : camera.aspect < 1.3 ? 1.12 : 1);
+  // Skip: straight to the sidewalk, paid up, with the cab pulling away behind you. A second tap left over from skipping the flight doesn't count
+  const t0 = performance.now(); let cut = false; const skip = () => { if (performance.now() - t0 > 450) cut = true; }, key = (e) => { if (!g.menu?.on && !e.repeat && ['KeyX', 'Enter'].includes(e.code)) { skip(); e.preventDefault(); e.stopImmediatePropagation(); } };
+  addEventListener('keydown', key, true); ui.leave(skip, g.input.touch); const shot = async (d, fn) => { if (!cut) await g.shot(d, (k, t, dt) => { if (!cut) fn(k, t, dt); return cut; }); };
   g.motors.push(motor); cab.group.visible = true; cab.within(false); player.group.visible = false; player.pos.set(start.x, 0, start.z); ui.bars(true); ui.fade(false, 250);
   // Everyone else keeps clear of the cab's lane
   let a = 0, b = 0; const oncoming = [60, 18, -24, 128, 142, 160]; for (const t of npcs.traffic) if (!t.sk && !t.tr) { t.way = undefined; t.s = t.dir > 0 ? 150 + a++ * 16 : oncoming[b++ % 6] + Math.floor(b / 7) * 20; } npcs.cabbie = [{ s: 99, dir: -1 }];
@@ -84,7 +87,7 @@ export async function dropOff(g) {
   const t1 = P.when(P.uRoad - 31), t2 = P.when(P.uRoad + 1), t3 = P.when(P.uTurn - 9); let sq = 0;
   // 1. High over the roundabout, coming down as the cab comes round. 2. Behind it, over the crosswalk and into town.
   // 3. Alongside, past the Montecito Inn. 4. On the sidewalk by Lucky's while it whips round and pulls up.
-  await g.shot(P.dur + 0.45, (k, t, dt) => {
+  await shot(P.dur + 0.45, (k, t, dt) => {
     const q = ride(t, dt), C = V3(q.x, 0.9, q.z); npcs.cabbie[0].s = 99;
     if (t < t1) { const e = smooth(t / t1), m = mid(u, 9); g.sunAt = { x: 100, z: -6 }; look(V3(lerp(69, 73.5, e), lerp(19, 8.2, e), lerp(-37, -15.5, e)), V3(lerp(103, m.x, 0.2 + e * 0.78), lerp(-1.5, 0.6, e), lerp(2, m.z, 0.2 + e * 0.78)), lerp(50, 47, e)); }
     else if (t < t2) { const e = (t - t1) / (t2 - t1), f = mid(u + 7, 7), h = mid(u - lerp(8.6, 6.8, smooth(e)), 7), n = V3(f.z - h.z, 0, h.x - f.x).normalize(); g.sunAt = null; look(V3(h.x, lerp(2.7, 1.75, smooth(e)), h.z).addScaledVector(n, lerp(-1.5, 0.7, smooth(e))), V3(f.x, 1.15, f.z), 50); }
@@ -100,7 +103,7 @@ export async function dropOff(g) {
   const L = [[0, W(0.55, 1.2, 0.02)], [A + 0.5, W(0.3, 1.32, -0.24)], [B - 0.35, W(0.3, 1.3, -0.2)], [B + 0.55, W(-0.5, 1.04, 1.2)], [OUT, W(-0.62, 1.05, 2.2)], [STAND - 0.2, V3(start.x - 2.6, 1.7, start.z + 4)], [WALK - 0.5, sign], [END + 9, sign]];
   const along = (K, t) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; return K[i][1].clone().lerp(K[i + 1][1], smooth((t - K[i][0]) / (K[i + 1][0] - K[i][0]))); }, eye = V3(0, 0, 0), aim = V3(0, 0, 0); let said = 0, opened = 0, shut = 0, foot = STAND - 0.1; eye.copy(E[0][1]); aim.copy(L[0][1]);
   const glide = (v, to, dt, r) => v.lerp(to, 1 - Math.exp(-dt * r));
-  await g.shot(END, (k, t, dt) => {
+  await shot(END, (k, t, dt) => {
     spring(dt, 0, 0); cab.him.update(dt, 0); { const w = smooth((t - A + 0.25) / 0.6) * (1 - smooth((t - B + 0.5) / 0.7)), n = Math.sin(t * 7) * 0.05 * w; cab.him.nudge('spine', 0, -0.85 * w, 0.06 * w); cab.him.nudge('head', n + 0.08 * w, -1.2 * w, 0); } cab.palm.rotation.set(Math.sin(t * 5.2) * 0.32 * Math.exp(-t * 0.5), 0, Math.sin(t * 4.3) * 0.2 * Math.exp(-t * 0.4));
     if (!said && t > A) { said = 1; ui.say('Cabbie', line, talk * 1000 + 250); }
     const o = smooth((t - B - 0.72) / 0.72), cl = smooth((t - STAND - 0.35) / 0.32); cab.door.rotation.y = o * 1.12 * (1 - cl); if (!opened && t > B + 0.66) { opened = 1; sfx.cardoor(cab.group.position); } if (!shut && t > STAND + 0.6) { shut = 1; sfx.cardoor(cab.group.position); cab.within(false); cab.arm.visible = false; }
@@ -109,11 +112,13 @@ export async function dropOff(g) {
     glide(eye, along(E, t), dt, 14); glide(aim, along(L, t), dt, 9); const w = clamp((t - STAND + 0.2) / 0.3, 0, 1) * (1 - smooth((t - WALK + 0.35) / 0.35)), bob = Math.abs(Math.sin((t - STAND) * 5.4)) * 0.026 * w; if (w > 0.5 && t > foot) { foot += Math.PI / 5.4; sfx.step('stone', 0.8); }
     look(V3(eye.x, eye.y + bob, eye.z), aim, lerp(62, 58, smooth((t - OUT) / 1.5))); if (shut && t > STAND + 1.1) drive(dt);
   });
+  removeEventListener('keydown', key, true); ui.leave(null);
+  if (cut) { g.cut(0.35); hush(); ui.hush(); ride(P.dur, 0); sus.p = sus.pv = sus.r = sus.rv = 0; cab.inner.rotation.set(0, 0, 0); cab.inner.position.y = 0; cab.brake.visible = false; for (const w of cab.steer) w.rotation.y = 0; cab.door.rotation.y = 0; cab.within(false); sfx.cardoor(cab.group.position); }
   camera.remove(cab.arm); g.sunAt = null; ui.bars(false);
 
   // 6. Bars away, and the view settles in over your shoulder
   player.group.rotation.y = yaw; g.camYaw = yaw; g.camPitch = 0.2; player.pose(null, 1); const p0 = camera.position.clone(), l0 = aim.clone().sub(p0).normalize(), f0 = camera.fov;
-  if (!g.fp) await g.shot(1.5, (k, t, dt) => { drive(dt); player.update(dt, 0); const s = smooth(k), T = g.camTarget(); player.group.visible = camera.position.distanceTo(V3(player.pos.x, 1.6, player.pos.z)) > 0.75; camera.position.lerpVectors(p0, T.pos, s); camera.position.y += Math.sin(s * Math.PI) * 0.12; camera.fov = lerp(f0, g.fov, s); camera.lookAt(camera.position.clone().add(l0.clone().lerp(T.look.clone().sub(T.pos).normalize(), s))); });
+  if (cut) camera.fov = g.fov; else if (!g.fp) await g.shot(1.5, (k, t, dt) => { drive(dt); player.update(dt, 0); const s = smooth(k), T = g.camTarget(); player.group.visible = camera.position.distanceTo(V3(player.pos.x, 1.6, player.pos.z)) > 0.75; camera.position.lerpVectors(p0, T.pos, s); camera.position.y += Math.sin(s * Math.PI) * 0.12; camera.fov = lerp(f0, g.fov, s); camera.lookAt(camera.position.clone().add(l0.clone().lerp(T.look.clone().sub(T.pos).normalize(), s))); });
   player.group.visible = true; g.snap = true; let gone = false; g.everyFrame.add((dt) => { if (!gone) drive(dt); });
 
   // Off he goes, back round the roundabout and onto the 101

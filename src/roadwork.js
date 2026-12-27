@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { box, cyl, cone, ico, blob, xf, loft, mesh, merge, textPlane, lerp, smooth, clamp, rr, pick, HEX, OCT, MAT, MAT_SHINY, MAT_GLOW } from './geo.js';
 import { addCircle, DIG, removeCircle } from './street.js';
 import { makePerson } from './people.js';
-import { clearBubbles, el, ui, bubble } from './ui.js';
+import { clearBubbles, ui, bubble } from './ui.js';
 import { sfx } from './audio.js';
 
 // Local frame: x = d (south positive), z = u along the road (west positive), origin at DIG.s
@@ -163,7 +163,7 @@ export function createRoadwork(g, finished) {
   }
 
   // Skip: straight to the end of the scene, with everything where it would have been
-  const offer = (on) => { el.skip.textContent = on ? (g.input.touch ? 'Skip' : 'Skip (X)') : 'Skip intro'; el.skip.style.display = on ? 'block' : 'none'; el.skip.onclick = on ? () => { el.skip.blur(); S.cut = true; } : null; };
+  const offer = (on) => ui.leave(on ? () => { S.cut = true; } : null, g.input.touch);
   addEventListener('keydown', (e) => { if (S.busy && !g.menu?.on && ['KeyX', 'Enter'].includes(e.code)) { S.cut = true; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   async function pullUp() {
     S.on = S.busy = true; S.cut = false; g.control = false; offer(true); const shot = (d, fn) => (S.cut ? null : g.shot(d, (k, t, dt) => { fn(k, t, dt); return S.cut; })), talk = (...a) => { if (!S.cut) say(...a); }; const obj = g.objective, via = g.via; g.setObjective(null); const c = g.camera, cam = (d, y, u, ld, ly, lu, f = 50) => { c.fov = c.aspect < 1 ? f * 1.35 : f; c.position.copy(W(d, u, y)); c.lookAt(W(ld, lu, ly)); }; ui.bars(true); close(); site.visible = true; kit.visible = cast.visible = false; S.roll = 1;
