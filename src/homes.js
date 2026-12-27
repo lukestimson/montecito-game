@@ -15,7 +15,7 @@ const V2 = (p) => p.map((q) => new THREE.Vector2(...q)), BLK = '#1d1e21', WHITE 
 const wallAt = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), U = [(bx - ax) / L, (bz - az) / L], N = [-U[1], U[0]], ry = Math.atan2(N[0], N[1]); return { L, ry, at: (u, n) => ({ x: ax + U[0] * u + N[0] * n, z: az + U[1] * u + N[1] * n }) }; };
 const TRE = wallAt(-485, 56.37, -497, 52.97), TWELVE = wallAt(-218.7, 40.7, -181.6, 39.6);
 export const SPOTS = {
-  studio: { view: { ...TRE.at(6.1, 0), y: 5, ry: TRE.ry }, door: TRE.at(12.02, 0.75), out: { ...TRE.at(12.3, 1.55), yaw: TRE.ry }, sign: { ...TRE.at(13.1, 1.2), ry: TRE.ry - 0.5 } },
+  studio: { view: { ...TRE.at(6.1, 0), y: 5, ry: TRE.ry }, door: TRE.at(12.02, 0.75), out: { ...TRE.at(12.3, 1.55), yaw: TRE.ry }, sign: { ...TRE.at(13.75, 1), ry: TRE.ry - 0.35 } },
   flat: { view: { ...TWELVE.at(TWELVE.L / 2, -5.6), y: 4.75, ry: TWELVE.ry }, door: TWELVE.at(TWELVE.L / 2, 0.75), out: { ...TWELVE.at(TWELVE.L / 2, 2.1), yaw: TWELVE.ry }, sign: { ...TWELVE.at(TWELVE.L / 2 - 2.3, 1.1), ry: TWELVE.ry + 0.35 } },
   townhouse: { view: { x: -96, z: 61.6, y: 3.9, ry: Math.PI / 2 }, door: { x: -95.05, z: 62.15 }, out: { x: -93.7, z: 61.9, yaw: Math.PI / 2 }, sign: { x: -94.35, z: 59.95, ry: Math.PI / 2 - 0.3 } },
 };
@@ -172,5 +172,5 @@ export function createSigns(g) {
     const label = (t, hh, y, c) => [1, -1].map((q) => { const m = textPlane(t, hh, { color: c, font: 'Futura, Avenir, sans-serif', weight: 700, pad: 6 }); m.position.set(0.08, y, q * 0.026); if (q < 0) m.rotation.y = Math.PI; o.add(m); return m; }); label(OFFICE.name.toUpperCase(), 0.085, 1.4, '#fbf6ea'); const sale = label('FOR SALE', 0.2, 1.2, '#c8322a'), sold = label('SOLD', 0.26, 1.2, '#2f7a43'); label(h.address.split(' ')[0], 0.085, 1.04, '#23344c');
     return { id: h.id, sale, sold };
   });
-  const show = () => { for (const s of all) { const own = g.money.own(s.id); for (const m of s.sale) m.visible = !own; for (const m of s.sold) m.visible = own; } }; show(); return show;
+  const show = () => { for (const s of all) { const own = g.money.own(s.id); for (const m of s.sale) m.visible = !own; for (const m of s.sold) m.visible = own; } g.street.stores.yours(g.money.own('studio')); }; show(); return show;
 }

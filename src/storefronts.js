@@ -1,6 +1,6 @@
 // Hand-built fronts from Street View and shop photos: Tre Lune and its neighbors, Homer (walk in), Montesano Market & Deli, Portico Gallery.
 import * as THREE from 'three';
-import { box, cyl, cone, ico, blob, loft, paint, xf, textPlane, rr, pick, rnd, srand, dice, RECT, OCT } from './geo.js';
+import { box, cyl, cone, ico, blob, loft, paint, xf, mesh, textPlane, rr, pick, rnd, srand, dice, RECT, OCT } from './geo.js';
 import { makePerson } from './people.js';
 import { stockHomer } from './homer.js';
 import { bubble } from './ui.js';
@@ -47,7 +47,7 @@ const tote = (s, c) => { const o = [loft([{ y: 0, x: 0.2, z: 0.09 }, { y: 0.36, 
 const cap = (c) => [xf(cyl(0.1, 0.145, 0.12, 8, c), 0, 0.06, 0), xf(cyl(0.05, 0.1, 0.04, 8, c), 0, 0.14, 0), xf(box(0.2, 0.02, 0.15, c), 0, 0.02, 0.18, 0, 0.12)];
 
 export function buildStorefronts(k) {
-  const { palm, scene, allEdges, building, road, shades, addCircle } = k, F = (...a) => frontage(k, ...a), folk = [], foot = [];
+  const { palm, scene, allEdges, building, road, shades, addCircle, removeCircle, keepCircle } = k, F = (...a) => frontage(k, ...a), folk = [], foot = []; let yours;
   const person = (f, name, u, n, face, o, pose, lines) => { const p = makePerson({ glasses: null, shoeColor: '#2a2320', ...o }), q = f.at(u, n); p.pos.set(q[0], 0, q[1]); p.group.rotation.y = f.ry + face; if (pose) p.pose(pose, 1); p.group.visible = false; scene.add(p.group); folk.push({ name, p, lines, i: 0, sit: pose === 'sit' }); return p; };
   const generic = (f, u0, u1, d, o) => { const pts = [f.at(u1, 0), f.at(u0, 0), f.at(u0, -d), f.at(u1, -d)]; building(pts, { path: road, ...o }).forEach((e) => allEdges.push(e)); foot.push(pts); };
   const solid = (f, u0, u1, n0, n1, o) => { f.mass(u0, u1, n0, n1, o); foot.push([f.at(u0, n0), f.at(u1, n0), f.at(u1, n1), f.at(u0, n1)]); };
@@ -55,9 +55,12 @@ export function buildStorefronts(k) {
   // ===== 1155, Faherty is drawn in village.js. Its ground is kept clear of trees, and the dice pick up where its old front left them =====
   { const f = F(-473.9, 57, -484.6, 54.05); foot.push([f.at(0, -20), f.at(f.L, -20), f.at(f.L, -1.6), f.at(0, -1.6)]); srand(640141310); }
   // ===== 1151, Tre Lune: white stucco, arched windows, shield with three slivered moons =====
-  { const f = F(-485, 56.37, -497, 52.97), W = f.L; solid(f, 0, W, -18, 0, { h: 7.5 }); f.tiles(-0.1, W + 0.1, 7.9, -0.5, 1.2, 0.4); for (let u = 0.4; u < W; u += 0.8) f.B(0.14, 0.16, 0.7, WHITE, u, 7.32, 0.3);
+  { const f = F(-485, 56.37, -497, 52.97), W = f.L, F0 = f, bin = [], stops = [];
+    // The table outside the studio's door is its own piece: it goes the day you buy the place. Whatever the new door covers is rolled for and thrown away
+    const extra = frontage({ ...k, put: (g) => bin.push(g), addCircle: (...a) => { const c = addCircle(...a); c.car = true; stops.push(c); return c; } }, -485, 56.37, -497, 52.97), gone = frontage({ ...k, put() {}, addCircle: () => ({}) }, -485, 56.37, -497, 52.97);
+    solid(f, 0, W, -18, 0, { h: 7.5 }); f.tiles(-0.1, W + 0.1, 7.9, -0.5, 1.2, 0.4); for (let u = 0.4; u < W; u += 0.8) f.B(0.14, 0.16, 0.7, WHITE, u, 7.32, 0.3);
     // Ground floor: two big paned windows on white sills, door between
-    f.win(2.35, 1.72, 3.1, 1.95, 0, BLK, 6, 4, { lit: '#f0c37c' }); f.win(9.2, 1.72, 4.7, 1.95, 0, BLK, 9, 4, { lit: '#f0c37c' }); for (const [u, w] of [[2.35, 3.5], [9.2, 5.1]]) { f.B(w, 0.14, 0.42, WHITE, u, 0.62, 0.2); for (let i = 0; i < 3; i++) f.B(0.12, 0.3, 0.26, WHITE, u - w * 0.4 + i * w * 0.4, 0.42, 0.13); }
+    f.win(2.35, 1.72, 3.1, 1.95, 0, BLK, 6, 4, { lit: '#f0c37c' }); f.win(8.95, 1.72, 4.2, 1.95, 0, BLK, 9, 4, { lit: '#f0c37c' }); for (const [u, w] of [[2.35, 3.5], [8.95, 4.4]]) { f.B(w, 0.14, 0.42, WHITE, u, 0.62, 0.2); for (let i = 0; i < 3; i++) f.B(0.12, 0.3, 0.26, WHITE, u - w * 0.4 + i * w * 0.4, 0.42, 0.13); }
     f.win(5.2, 1.18, 1.05, 2.3, 0, BLK, 2, 4, { lit: '#e2a964' }); f.B(1.5, 0.03, 0.9, '#2a2422', 5.2, 0.05, 0.75); f.B(0.62, 0.8, 0.06, '#5a3a22', 6.3, 1.7, 0.06); f.B(0.5, 0.66, 0.07, '#f6efe0', 6.3, 1.7, 0.07); f.sign('OPEN', 0.24, { color: '#f7ecd4', bg: '#7a3320', font: SER, pad: 26 }, 5.2, 2.62, 0.16);
     f.tiles(0.1, W - 0.1, 3.5, 0, 1.05, 0.34); for (const u of [0.5, 4.3, 6.1, W - 0.5]) f.B(0.16, 0.5, 0.65, WHITE, u, 2.82, 0.35, 0, -0.5);
     // Upstairs
@@ -66,11 +69,18 @@ export function buildStorefronts(k) {
     const ink = '#3b3d42', big = { color: ink, font: "'Times New Roman', Georgia, serif", weight: 600, pad: 6 }; f.sign('TRE', 1.02, big, 3.75, 4.42, 0.05); f.sign('LUNE', 1.02, big, 7.35, 4.42, 0.05); f.H(xf(paint(new THREE.ExtrudeGeometry(new THREE.Shape(V2([[-0.36, 0.4], [-0.2, 0.46], [0, 0.4], [0.2, 0.46], [0.36, 0.4], [0.36, -0.08], [0.2, -0.36], [0, -0.48], [-0.2, -0.36], [-0.36, -0.08]])), { depth: 0.06, bevelEnabled: false }), ink), 5.4, 4.44, 0.04, 0, 0, 0, 1.3));
     for (const [a, b] of [[-0.16, 0.16], [0.16, 0.16], [0, -0.16]]) { const m = []; for (let i = 0; i <= 8; i++) { const t = -1.3 + i / 8 * 2.6; m.push([Math.cos(t) * 0.12, Math.sin(t) * 0.12]); } for (let i = 8; i >= 0; i--) { const t = -1.2 + i / 8 * 2.4; m.push([Math.cos(t) * 0.105 - 0.05, Math.sin(t) * 0.115]); } f.H(xf(paint(new THREE.ExtrudeGeometry(new THREE.Shape(V2(m)), { depth: 0.03, bevelEnabled: false }), '#fff6dc', 0), 5.4 + a * 1.3, 4.44 + b * 1.3, 0.13, 0, 0, 0, 1.35), true); }
     // Photos of Italy, ivy, patio
-    for (const [u, c] of [[7.15, '#d98a5a'], [11.9, '#5f8fae']]) { f.B(0.62, 0.5, 0.05, BLK, u, 2.2, 0.04); f.B(0.52, 0.4, 0.06, c, u, 2.2, 0.05); f.B(0.52, 0.14, 0.065, '#7a8a4a', u, 2.07, 0.05); } f.ivy(11.3, 12.4, 2.6, 7, 0.05, 36);
-    const s = []; for (const [u, n] of [[1.4, 2.3], [3.9, 3.1], [7.6, 2.3], [10.4, 3], [12.6, 2.1]]) s.push(...f.table(u, n)); f.heater(2.6, 1.3); f.heater(9, 1.4); f.shut(0.2, 1.2); f.shut(11.05, 1.2); f.pot(4.3, 0.75, 0.6); f.pot(6.2, 0.7, 0.6); f.B(0.04, 1.2, 0.04, BLK, 6.7, 0.6, 3.6); f.B(0.6, 0.42, 0.05, '#f7f3e8', 6.7, 1.25, 3.62, 0, -0.5); f.B(0.66, 0.48, 0.03, BLK, 6.7, 1.24, 3.6, 0, -0.5);
+    for (const [u, c] of [[7.15, '#d98a5a'], [11.9, '#5f8fae']]) { const f = u > 9 ? gone : F0; f.B(0.62, 0.5, 0.05, BLK, u, 2.2, 0.04); f.B(0.52, 0.4, 0.06, c, u, 2.2, 0.05); f.B(0.52, 0.14, 0.065, '#7a8a4a', u, 2.07, 0.05); } f.ivy(11.3, 12.4, 3.75, 7.1, 0.05, 36);
+    const s = []; for (const [u, n] of [[1.4, 2.3], [3.9, 3.1], [7.6, 2.3], [10.4, 3], [12.6, 2.1]]) s.push(...(u > 12 ? extra : f).table(u, n)); f.heater(2.6, 1.3); f.heater(9, 1.4); f.shut(0.2, 1.2); extra.shut(11.05, 1.2); f.pot(4.3, 0.75, 0.6); f.pot(6.2, 0.7, 0.6); f.B(0.04, 1.2, 0.04, BLK, 6.7, 0.6, 3.6); f.B(0.6, 0.42, 0.05, '#f7f3e8', 6.7, 1.25, 3.62, 0, -0.5); f.B(0.66, 0.48, 0.03, BLK, 6.7, 1.24, 3.6, 0, -0.5);
     for (const u of [-1.4, 13.4]) { const q = f.at(u, 5.1); palm(q[0], q[1], 9.5); for (let y = 0.4; y < 4.6; y += 0.3) { const a = y * 5; f.H(xf(ico(0.05, 0, '#ffe0a0'), u + Math.cos(a) * 0.36, y, 5.1 + Math.sin(a) * 0.36), true); } } f.fairy(0, 3, 1.08, W, 3, 1.08, 0.12, 26);
     // The street door to the studio upstairs
-    { const s0 = dice(); f.archWin(12, 1.22, 1.12, 2.36, 0.02, '#e9e2d2', 1); f.B(0.86, 1.86, 0.08, '#3f5a4a', 12, 0.98, 0.12); for (const y of [0.55, 1.4]) f.B(0.6, 0.66, 0.05, '#4a6856', 12, y, 0.15); f.B(0.07, 0.07, 0.07, '#d9b45a', 12.3, 1, 0.2); f.B(1.2, 0.08, 0.5, '#d9c9ae', 12, 0.04, 0.25); f.sign('1151 ½', 0.17, { color: '#fbf6ea', bg: '#23344c', font: SER, pad: 16 }, 12, 1.62, 0.19); srand(s0); }
+    { const s0 = dice(), NAVY = '#1f4e79', BONE = '#fbf3dd', D = 12; f.archWin(D, 1.3, 0.98, 1.06, 0.02, NAVY, 1); f.G(0.7, 0.5, 0.05, '#ffd68a', D, 1.98, 0.13); f.B(0.045, 0.6, 0.05, NAVY, D, 2.02, 0.17); f.B(0.98, 1.72, 0.1, NAVY, D, 0.86, 0.12); for (const y of [0.45, 1.2]) for (const a of [1, -1]) f.B(0.34, 0.6, 0.05, '#2d6699', D + a * 0.22, y, 0.17); f.B(0.08, 0.08, 0.08, '#f2c14e', D + 0.4, 0.92, 0.22); f.B(0.3, 0.06, 0.05, '#f2c14e', D, 0.8, 0.2);
+      // A frame of painted tiles, a lantern each side, and an awning that says so
+      const tile = (u, y, i, a = 0) => { f.B(0.19, 0.19, 0.1, ['#f2c14e', '#2f7fb8', BONE][i % 3], u, y, 0.08, 0, 0, a); f.B(0.08, 0.08, 0.02, ['#c8483a', BONE, '#2f7fb8'][i % 3], u, y, 0.14, 0, 0, a + 0.785); }; for (let i = 0; i < 9; i++) for (const a of [1, -1]) tile(D + a * 0.62, 0.1 + i * 0.2, i); for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI; tile(D + Math.cos(a) * 0.62, 1.87 + Math.sin(a) * 0.62, i + 9 - (i > 5 ? 1 : 0), a); }
+      for (const a of [1, -1]) f.lantern(D + a * 0.88, 2, 0.16); f.B(1.36, 0.09, 0.5, '#e6d6ba', D, 0.045, 0.27);
+      const A = [[0, 3.08], [0.42, 3], [0.8, 2.82], [1.02, 2.56]]; for (let i = 0; i < 3; i++) { const [n0, y0] = A[i], [n1, y1] = A[i + 1], l = Math.hypot(n1 - n0, y1 - y0) + 0.03; for (let q = 0; q < 7; q++) f.B(0.27, 0.045, l, q % 2 ? BONE : NAVY, D - 0.81 + q * 0.27, (y0 + y1) / 2, (n0 + n1) / 2, 0, Math.atan2(y0 - y1, n1 - n0)); }
+      f.B(1.89, 0.34, 0.05, NAVY, D, 2.42, 1.02); f.B(1.89, 0.03, 0.06, '#f2c14e', D, 2.27, 1.025); f.sign('THE STUDIO', 0.27, { color: BONE, font: FUT, weight: 700, pad: 8 }, D, 2.44, 1.052); f.sign('1151 ½', 0.15, { color: BONE, bg: NAVY, font: SER, pad: 12 }, D, 1.52, 0.205);
+      const mat = new THREE.Group(), q = f.at(D, 0.92); mat.add(mesh([xf(box(1.15, 0.03, 0.66, '#3a2a1c', 0), 0, 0.02, 0), xf(box(1.05, 0.035, 0.56, '#c79a5c', 0.02), 0, 0.022, 0)])); { const t = textPlane('WIPE YOUR LOAFERS', 0.105, { color: '#2a1d12', font: FUT, weight: 800, pad: 4 }); t.rotation.x = -Math.PI / 2; t.position.y = 0.046; mat.add(t); } mat.position.set(q[0], 0, q[1]); mat.rotation.y = f.ry; scene.add(mat);
+      const set = mesh(bin); scene.add(set); yours = (own) => { set.visible = !own; mat.visible = own; for (const c of stops) { removeCircle(c); if (!own) keepCircle(c); } }; yours(false); srand(s0); }
     const sit = (i, name, o, l) => person(f, name, s[i].u, s[i].n, s[i].face * Math.PI / 2, o, 'sit', l);
     sit(2, 'Delphine', { fem: true, hair: 'bob', hairColor: '#ecd592', topColor: '#f7f1e2', bottomColor: '#f4f1ea', glasses: '#26211f', earrings: '#f2c14e' }, ['Nobody look. Is everyone looking?', 'She ordered carbs. In public. Icon.', 'We come here to not be seen. By everyone.']); sit(3, 'Grant', { hair: 'swoop', hairColor: '#8d8a86', topColor: '#9fc3dd', under: '#ffffff', bottomColor: '#e8dcc2' }, ['The usual. No, the other usual.', 'I flew to Italy for this dish. Then I found out it’s here.', 'Is that parking spot anyone’s?']);
     sit(5, 'Bettina', { fem: true, hair: 'pony', hairColor: '#5a3a24', topColor: '#d9b8c4', bottomColor: '#2b2d3a', hat: ['#efe3c4', '#efe3c4'] }, ['The burrata has a publicist.', 'I said sparkling. This is merely bubbly.']); }
@@ -148,7 +158,7 @@ export function buildStorefronts(k) {
   // Locals chat when you wander past
   let next = 0; const H = homer.f;
   return {
-    foot,
+    foot, yours,
     ceil: (x, z) => { const dx = x + 535.2, dz = z - 42.6, u = dx * H.U[0] + dz * H.U[1], n = dx * H.N[0] + dz * H.N[1]; return u > 0 && u < H.L && n < 0.2 && n > -5.4 ? 3.05 : 0; },
     homer: homer.stock, spots: { homer: H.at(1.85, -1), homerOut: H.at(1.9, 2.4), treLune: [-491, 50], gallery: [-184, 72], deli: [-522, 14], homerRy: H.ry },
     update(dt, g) { if (!g.outside || g.world) return; const P = g.player.pos; homer.stock.all.visible = Math.hypot(P.x - H.at(2.8, 0)[0], P.z - H.at(2.8, 0)[1]) < 45; next -= dt; let best = null, bd = 6.5; for (const f of folk) { const d = Math.hypot(P.x - f.p.pos.x, P.z - f.p.pos.z); f.p.group.visible = d < 90; if (d > 45) continue; f.p.update(dt, 0); if (d < bd) { bd = d; best = f; } } if (best && next < 0 && g.control) { next = 6.5; bubble(best.p.group, best.lines[best.i++ % best.lines.length], { who: best.name, y: best.sit ? 1.65 : 2.05, t: 4.2, wait: true }); } },

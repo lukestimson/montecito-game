@@ -89,6 +89,7 @@ export const addRect = (x0, z0, x1, z1) => addPoly([[x0, z0], [x1, z0], [x1, z1]
 // Umbrella canopies: the camera ducks under them instead of poking through
 export const shades = [];
 export const addCircle = (x, z, r) => { const c = { x, z, r }; if (!mute) circles.push(c); return c; };
+export const keepCircle = (c) => { if (!circles.includes(c)) circles.push(c); };
 export const removeCircle = (c) => { const i = circles.indexOf(c); if (i >= 0) circles.splice(i, 1); };
 // geo: it's part of the street's own shapes, so once you're off the ground climb.js knows it better. edge: the end of the map, however high you jump. who: a person
 const HEAD = 1.7, passed = (c, y) => !c.edge && (c.geo || y >= (c.top || (c.r < 0.5 ? HEAD : 99)) - 0.3);
@@ -292,7 +293,7 @@ export function createStreet(scene) {
   }
 
   // ----- Lucky's and the Honor Bar, built from photos -----
-  const kit = { scene, road, put, panel, building, lid, addPoly, addCircle, palm, tree, bush, umbrella, allEdges, shades };
+  const kit = { scene, road, put, panel, building, lid, addPoly, addCircle, removeCircle, keepCircle, palm, tree, bush, umbrella, allEdges, shades };
   const { neon } = buildLuckys(kit), honor = buildHonor(kit), honorDoor = honor.honorDoor, arroyos = buildArroyos(kit);
 
   // ----- The alley, Honor Market, 1284 and the Baja Vault -----

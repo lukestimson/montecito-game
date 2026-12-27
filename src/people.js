@@ -101,8 +101,8 @@ export function makePerson(o = {}) {
     if (o.stripe && o.bottom === 'wide') { add(lb, xf(box(0.008, 0.37, 0.028, o.stripe, 0.03), lx + s * q * 0.93, 0.645, 0, 0, 0, s * -0.055)); add(sb, xf(box(0.008, 0.35, 0.026, o.stripe, 0.03), lx + s * q * 0.89, 0.285, 0, 0, 0, s * 0.09)); }
     if (o.shoes === 'boots') add(sb, loft([{ y: 0.06, x: 0.05, z: 0.056, ox: lx }, { y: 0.24, x: 0.056, z: 0.062, ox: lx }], shoe, HEX));
     if (o.shoes === 'boots') add(sb, loft([{ y: 0.2, x: 0.063, z: 0.069, ox: lx }, { y: 0.25, x: 0.063, z: 0.069, ox: lx }], shoe, HEX, 0.12));
-    add(sb, loft([{ y: 0.025, x: 0.052, z: 0.13, ox: lx, oz: 0.05 }, { y: 0.07, x: 0.05, z: 0.122, ox: lx, oz: 0.045 }, { y: 0.115, x: 0.036, z: 0.062, ox: lx, oz: 0.0 }], shoe, HEX));
-    add(sb, loft([{ y: 0, x: 0.055, z: 0.136, ox: lx, oz: 0.05 }, { y: 0.028, x: 0.055, z: 0.136, ox: lx, oz: 0.05 }], o.sole || '#26211f', HEX, 0));
+    if (o.feet !== false) add(sb, loft([{ y: 0.025, x: 0.052, z: 0.13, ox: lx, oz: 0.05 }, { y: 0.07, x: 0.05, z: 0.122, ox: lx, oz: 0.045 }, { y: 0.115, x: 0.036, z: 0.062, ox: lx, oz: 0.0 }], shoe, HEX));
+    if (o.feet !== false) add(sb, loft([{ y: 0, x: 0.055, z: 0.136, ox: lx, oz: 0.05 }, { y: 0.028, x: 0.055, z: 0.136, ox: lx, oz: 0.05 }], o.sole || '#26211f', HEX, 0));
   }
   if (o.bottom === 'skirt') add(CLOTH, loft([{ y: 0.58, x: hi * 1.35, z: 0.17 }, { y: 0.92, x: hi * 1.04, z: 0.115 * w }], bot, OCT, 0.08));
   if (o.bottom === 'dress') add(CLOTH, loft([{ y: 0.42, x: hi * 1.45, z: 0.19 }, { y: 0.92, x: hi * 1.04, z: 0.115 * w }], bot, OCT, 0.08));
