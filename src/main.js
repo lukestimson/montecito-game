@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MONEY, TRAVELERS } from './config.js';
+import { MONEY, TRAVELERS, idOf } from './config.js';
 import { createScooter } from './scooter.js';
 import { clamp, lerp, angDiff, smooth, mesh, xf, box, cone, loft, textPlane, MAT, MAT_SHINY, MAT_GLOW, OCT, paint } from './geo.js';
 import { setPlayerVoice, warmVoices, hush } from './voices.js';
@@ -39,9 +39,10 @@ import { createSigns } from './homes.js';
 
 const params = new URLSearchParams(location.search); // ?from=india&f=1&skip=1 for testing
 // Come back to the trip you left, or land as whoever you chose, or as someone new (never the same person twice in a row)
-const old = savedTrip(), again = !!old.step && TRAVELERS.some((t) => t.country === old.country); let T, fem; const own = again ? old : TRAVELERS.some((t) => t.country === old.pick?.country) ? old.pick : null;
-do { T = TRAVELERS.find((t) => t.country === (own ? own.country : (params.get('from') || '').toUpperCase())) || TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]; fem = own ? own.fem : params.has('f') ? params.get('f') === '1' : Math.random() < 0.5; } while (!own && T.country + +fem === old.was);
-const name = T.names[fem ? 'f' : 'm'], look = TRAVELER_LOOKS[T.country][fem ? 'f' : 'm'];
+const old = savedTrip(), again = !!old.step && TRAVELERS.some((t) => idOf(t) === old.country); let T, fem; const own = again ? old : TRAVELERS.some((t) => idOf(t) === old.pick?.country) ? old.pick : null;
+const LAND = TRAVELERS.flatMap((t) => Object.keys(t.names).map(() => t)); // everyone is as likely as everyone else
+do { T = TRAVELERS.find((t) => idOf(t) === (own ? own.country : (params.get('from') || '').toUpperCase())) || LAND[Math.floor(Math.random() * LAND.length)]; fem = !!T.names.f && (own ? own.fem : params.has('f') ? params.get('f') === '1' : Math.random() < 0.5); } while (!own && idOf(T) + +fem === old.was);
+const name = T.names[fem ? 'f' : 'm'], look = TRAVELER_LOOKS[idOf(T)][fem ? 'f' : 'm'];
 
 const canvas = document.querySelector('#c');
 const mobile = matchMedia('(pointer: coarse)').matches;
@@ -231,10 +232,10 @@ async function boot() {
   resize(); await Promise.race([Promise.all(['Yellowtail', 'Permanent Marker', 'Barlow Condensed', 'Elsie Swash Caps', 'Coast Village Sign'].map((f) => document.fonts.load(`700 40px "${f}"`, 'Lucky’s'))), wait(1800)]).catch(() => {});
   g.street = createStreet(scene); parkedCars(); g.player = makePerson(look); scene.add(g.player.group);
   // New clothes: whatever you've put on since you landed, over what you flew in. A shirt gets tucked in if there's a belt to show off
-  g.outfit = {}; g.player.wear = (o) => { Object.assign(g.outfit, o); const p = makePerson({ ...look, ...g.outfit, tuck: !!g.leather?.belt }); g.player.mesh.geometry.dispose(); g.player.mesh.geometry = p.mesh.geometry; if (g.leather?.belt) wearBelt(g); };
+  g.outfit = {}; g.player.wear = (o) => { Object.assign(g.outfit, o); const p = makePerson({ ...look, ...g.outfit, tuck: !!g.leather?.belt }); g.player.mesh.geometry.dispose(); g.player.mesh.geometry = p.mesh.geometry; g.player.dress?.(g.outfit); if (g.leather?.belt) wearBelt(g); };
   g.player.recolorPants = (c) => g.player.wear({ bottom: 'pants', kurta: false, bottomColor: c });
   g.bill = new THREE.Group(); g.bill.position.set(0, 0.148, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
-  g.npcs = new NPCs(scene, g.street); g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g, again && old.works); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.scooter = createScooter(g); g.everyFrame.add((dt) => g.scooter.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); createCheat(g); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); countPlays(mobile ? 'phone' : 'computer', () => g.trip.step); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, T.country); warmVoices(); g.player.pos.set(4, 0, 5);
+  g.npcs = new NPCs(scene, g.street); g.npcs.solo = idOf(T) === 'BLAKE'; g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g, again && old.works); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.scooter = createScooter(g); g.everyFrame.add((dt) => g.scooter.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); createCheat(g); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); countPlays(mobile ? 'phone' : 'computer', () => g.trip.step); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, idOf(T)); warmVoices(); g.player.pos.set(4, 0, 5);
   // The market's doors stand open: picture the room behind them once, and keep it for the first time you walk in
   { const D = g.street.plaza.doorway, m = makeDoorway(renderer, g.shop = makeMarket(), { eye: [0.2, 1.55, 4.6], min: [-5.6, 0, -8], max: [5, 4.1, 7.15], door: [0.2, D.y, 7] }, D.w, D.h), l = spill(2.6, 2.4); m.position.set(D.x, D.y, D.z); m.rotation.y = l.rotation.y = D.ry; l.position.set(D.x, 0.075, D.z).add(new THREE.Vector3(0, 0, 1.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), D.ry)); scene.add(m, l); }
   // Upload the whole street behind the black screen so the cut from montage to cab doesn't hitch

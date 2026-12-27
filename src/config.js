@@ -114,6 +114,9 @@ export const TRAVELERS = [
   { country: 'INDIA', city: 'Mumbai', code: 'BOM', lon: 72.9, lat: 19.1, hello: 'Namaste', names: { m: 'Arjun Sharma', f: 'Priya Patel' }, bio: { m: 'Would bargain with a parking meter.', f: 'Rates every cup of tea out of ten.' }, flag: ['#f0913a', '#faf6ea', '#2f8a4a'] },
   { country: 'LA', place: 'Los Angeles', city: 'Los Angeles', code: 'LAX', lon: -118.4, lat: 33.9, loop: true, miles: '25,000', hello: 'Heyyy', names: { m: 'Chad Remington', f: 'Crystal Monroe' }, bio: { m: 'The chin arrives first. Chad is right behind it.', f: 'Named after the crystals. Charged by the moon.' }, flag: ['#2f8a4a', '#f2c14e', '#c8343c'] },
 ];
+// Blake flies in from Los Angeles too, with his own look, lines and voice. There's only one of him.
+TRAVELERS.push({ ...TRAVELERS.find((T) => T.country === 'LA'), id: 'BLAKE', hello: 'Yo', names: { m: 'Blake' }, bio: { m: 'Packed light. It’s all in the pants.' } });
+export const idOf = (T) => T.id || T.country;
 
 // Pumping gas at the Point Market. time: seconds before the last car. wage: for turning up. A tip is `tip` plus up to `exact` for stopping on the number and `fast` for hurrying, less `spill`. Celebrities pay `star`, from and to.
 // Gus and the customers are made up. asks: [how many dollars, how they say it]

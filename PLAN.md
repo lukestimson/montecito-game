@@ -80,7 +80,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `tools/autoplay.html` | Test page: with the dev server running, open it and run `go({ v: 1, country: 'KENYA', fem: false, step: 'enter', p: [2, 8, 0], via: null })` in the console to play every task to the end |
 | `src/homesick.js` | Comments comparing Montecito with home |
 | `src/intro.js` | Travel montage: the beat map, camera moves and light |
-| `src/menu.js`, `src/picker.js` | The Esc menu, which stops everything while it's open, and the Select character wall: eight travelers in tiled niches |
+| `src/menu.js`, `src/picker.js` | The Esc menu, which stops everything while it's open, and the Select character wall: nine travelers in tiled niches |
 | `tools/looks.html` | Test page for looking a traveler over from every side |
 | `src/map.js`, `src/mapart.js` | The live paper map: the scrap in the corner, unfolding it in your hands, who is where; and the drawing itself (streets, logos, name ribbons) |
 | `src/home.js`, `src/gate.js`, `src/shots.js`, `src/cabin.js`, `src/earth.js` | Its scenes: home city, ticket handover, jet bridge and passport desk, window seat, Earth from space |

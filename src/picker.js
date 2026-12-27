@@ -1,14 +1,14 @@
 // Select character: everybody who can land in Montecito, each in a stucco niche under a tile roof.
 // Point at one and they step out onto a tiled disc, hold their arms out and turn slowly. The names and buttons are ordinary page buttons laid over the picture.
 import * as THREE from 'three';
-import { TRAVELERS } from './config.js';
+import { TRAVELERS, idOf } from './config.js';
 import { box, blob, cyl, xf, mesh, paint, clamp, lerp, smooth, angDiff, pick, rr, MAT } from './geo.js';
 import { makePerson, TRAVELER_LOOKS } from './people.js';
 import { fit } from './fit.js';
 
-const CAST = TRAVELERS.flatMap((T) => ['m', 'f'].map((k) => ({ T, k, fem: k === 'f', name: T.names[k], first: T.names[k].split(' ')[0], bio: T.bio[k] })));
+const CAST = TRAVELERS.flatMap((T) => Object.keys(T.names).map((k) => ({ T, k, fem: k === 'f', name: T.names[k], first: T.names[k].split(' ')[0], bio: T.bio[k] })));
 const CW = 1.86, TALL = 2.1, TILT = 0.15, ROW = (TALL + 0.14) * Math.cos(TILT) + 1.56 * Math.sin(TILT) + 0.05, BACK = -0.42, OUT = 0.86, WALL = '#f6eee0', CLAY = '#c8683c', TILE = ['#2f6f8f', '#f2c14e', '#f6eee0', '#c8452f', '#3f8f7c'], $ = (s, r = document) => r.querySelector(s);
-const NICHE = { KENYA: '#c9705a', KOREA: '#6f8fb8', INDIA: '#e0a03c', LA: '#7fb8a4' };
+const NICHE = { KENYA: '#c9705a', KOREA: '#6f8fb8', INDIA: '#e0a03c', LA: '#7fb8a4', BLAKE: '#4d5a6b' };
 
 export function createPicker(renderer) {
   const root = $('#pick'), cells = $('.cells', root), bio = $('p', root), go = $('.go', root), back = $('.back', root), note = $('small', root), S = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80); S.background = new THREE.Color('#f0a57c');
@@ -24,7 +24,7 @@ export function createPicker(renderer) {
     const top = TALL + 0.18, sheet = new THREE.Shape([[-far, top], [-far, -rows * H - 9], [far, -rows * H - 9], [far, top]].map((p) => new THREE.Vector2(...p))), hw = 0.6, sh = 1.42;
     CAST.forEach((c, i) => {
       const [x, y] = spot(i), hole = [[-hw, 0], [hw, 0]]; for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI; hole.push([Math.cos(a) * hw, sh + Math.sin(a) * hw]); } sheet.holes.push(new THREE.Path(hole.map(([u, v]) => new THREE.Vector2(x + u, y + v))));
-      L.push(xf(box(hw * 2.2, sh + hw + 0.2, 0.06, NICHE[c.T.country], 0.02), x, y + (sh + hw) / 2, BACK - 0.36));
+      L.push(xf(box(hw * 2.2, sh + hw + 0.2, 0.06, NICHE[idOf(c.T)], 0.02), x, y + (sh + hw) / 2, BACK - 0.36));
       // A tile border round the arch, and a row of tiles along the front of the ledge
       for (let k = 0; k <= 12; k++) { const a = k / 12 * Math.PI; L.push(xf(box(0.15, 0.09, 0.03, TILE[k % 2 ? 0 : 1], 0.05), x + Math.cos(a) * (hw + 0.055), y + sh + Math.sin(a) * (hw + 0.055), 0.012, 0, 0, a + Math.PI / 2)); } for (const s of [-1, 1]) for (let k = 0; k < 8; k++) L.push(xf(box(0.09, 0.165, 0.03, TILE[k % 2 ? 0 : 1], 0.05), x + s * (hw + 0.055), y + 0.09 + k * 0.172, 0.012));
     });
@@ -42,7 +42,7 @@ export function createPicker(renderer) {
   }
   function people() {
     who = CAST.map((c, i) => {
-      const man = makePerson(TRAVELER_LOOKS[c.T.country][c.k]), slices = []; man.pos.z = BACK; man.group.rotation.y = 0; S.add(man.group);
+      const man = makePerson(TRAVELER_LOOKS[idOf(c.T)][c.k]), slices = []; man.pos.z = BACK; man.group.rotation.y = 0; S.add(man.group);
       for (let k = 0; k < 12; k++) { const g = new THREE.CylinderGeometry(0.4, 0.42, 0.03, 1, 1, false, k * Math.PI / 6, Math.PI / 6); slices.push(paint(g, TILE[k % 2 ? 2 : (i % 2 ? 0 : 3)], 0.05)); } slices.push(xf(cyl(0.13, 0.13, 0.036, 12, '#f2c14e', 0.04), 0, 0.001, 0)); const disc = mesh(slices, MAT, false); S.add(disc);
       const b = document.createElement('button'); b.innerHTML = `<span><b>${c.name}</b><i>${c.T.city}</i></span>`; b.setAttribute('aria-label', `${c.name}, ${c.T.city}. ${c.bio}`); cells.append(b);
       b.onpointerenter = (e) => { if (e.pointerType !== 'touch') over = i; }; b.onpointerleave = () => { if (over === i) over = -1; }; b.onfocus = () => { if (b.matches(':focus-visible')) at = i; };
@@ -55,7 +55,7 @@ export function createPicker(renderer) {
   // The names keep their size, so the people get whatever room is left: try every sensible number of columns and take the one that draws them biggest
   function layout() {
     if (!who) people(); const W = innerWidth, H = innerHeight, rem = parseFloat(getComputedStyle(document.documentElement).fontSize), head = $('h2', root).getBoundingClientRect(), bar = $('.bar', root).getBoundingClientRect(), y0 = head.bottom + 0.4 * rem, y1 = bar.top - 0.5 * rem, plate = (fit.short ? 3 : 3.3) * rem, side = 0.5 * rem; let best = null;
-    for (const cols of [8, 4, 3]) { const rows = Math.ceil(CAST.length / cols), s = Math.min((W - side * 2) / (cols * CW + 0.2), ((y1 - y0) / rows - plate) / ROW); if (!best || s > best.s * 1.02) best = { cols, rows, s }; }
+    for (const cols of [9, 5, 3]) { const rows = Math.ceil(CAST.length / cols), s = Math.min((W - side * 2) / (cols * CW + 0.2), ((y1 - y0) / rows - plate) / ROW); if (!best || s > best.s * 1.02) best = { cols, rows, s }; }
     const c = Math.cos(TILT), sn = Math.sin(TILT), s = Math.max(18, Math.min(best.s, H * 0.3)), h = (ROW + plate / s) / c, key = [best.cols, best.rows, h.toFixed(2)].join(); if (key !== plan) { plan = key; build(best.cols, best.rows, h); }
     // Centre the rows in the space between the title and the bar
     const mid = (y0 + y1) / 2, cy = TALL - best.rows * h / 2; cam.left = -W / 2 / s; cam.right = W / 2 / s; cam.top = mid / s; cam.bottom = -(H - mid) / s; cam.position.set(0, cy + sn * 30, c * 30); cam.lookAt(0, cy, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -69,7 +69,7 @@ export function createPicker(renderer) {
   return {
     // now: who you are. lose: a trip is under way. Resolves to the one you picked, or null
     open(now, lose) {
-      me = at = Math.max(0, CAST.findIndex((c) => c.T.country === now.country && c.fem === !!now.fem)); over = -1; shown = -2; note.textContent = lose ? 'This starts a new trip and leaves this one behind.' : ''; note.hidden = !lose; root.classList.add('on'); document.body.classList.add('picking'); layout(); label(); who.forEach((p) => { p.out = p.turn = 0; p.man.pose(null); }); who[at].b.focus({ preventScroll: true });
+      me = at = Math.max(0, CAST.findIndex((c) => idOf(c.T) === now.country && c.fem === !!now.fem)); over = -1; shown = -2; note.textContent = lose ? 'This starts a new trip and leaves this one behind.' : ''; note.hidden = !lose; root.classList.add('on'); document.body.classList.add('picking'); layout(); label(); who.forEach((p) => { p.out = p.turn = 0; p.man.pose(null); }); who[at].b.focus({ preventScroll: true });
       return new Promise((r) => { done = (c) => { done = null; root.classList.remove('on'); document.body.classList.remove('picking'); r(c); }; });
     },
     shut() { done?.(null); }, layout, get on() { return !!done; }, get at() { return CAST[at]; },

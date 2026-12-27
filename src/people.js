@@ -40,7 +40,10 @@ function shuka(red, { sh, ch, wa, hi, w }) {
   return { top: merge([...body, ...over]), skirt: wrap(D * 15, D * 22 + 0.001, null, (x) => (x > 0 ? 0.012 : 0.03) + Math.abs(x) * 0.01), trim };
 }
 
+// People with a build of their own (see brothers.js), by the name in look.make
+export const MAKERS = {};
 export function makePerson(o = {}) {
+  if (o.make) return MAKERS[o.make]({ ...o, make: null });
   const parts = []; const add = (b, g) => parts.push([b, g]);
   const skin = o.skin || '#e8b48c', fem = !!o.fem, w = o.w || 1, belly = o.belly || 0;
   const top = o.topColor || '#f4f1ea', bot = o.bottomColor || '#4a5568', shoe = o.shoeColor || '#3a2d2a', hc = o.hairColor || '#4a3228';
@@ -263,7 +266,7 @@ export class Person {
     if (this.poseName === 'rage') { const q = Math.sin(this.t * 15) * 0.4; this.bone('foreL').rotation.x = -0.7 + q; this.bone('foreR').rotation.x = -0.7 - q; this.bone('head').rotation.y = Math.sin(this.t * 9) * 0.14; }
     if (this.reach) for (const q of ['L', 'R']) if (this.reach[q]) this.grab(q, this.reach[q]);
     this.blink -= dt; if (this.blink < 0) this.blink = 1.5 + Math.random() * 3.5; this.bone('eyes').scale.y = this.blink < 0.12 ? 0.12 : 1;
-    this.after?.(dt); this.board?.update(dt);
+    this.swag?.(); this.after?.(dt); this.board?.update(dt);
   }
   // Put a palm on a point in the world: shoulder, elbow and wrist worked out as a two-bone reach, elbow dropping down and out
   grab(q, target, w = 1) {
@@ -296,6 +299,7 @@ export const TRAVELER_LOOKS = {
     m: { skin: '#cf8a55', hair: 'quiff', hairColor: '#d9ac55', hair2: '#eac778', browColor: '#8a6230', h: 1.08, w: 1.06, vee: true, arms: 1.42, splay: 0.2, jaw: '#a8683c', smile: true, tilt: 0.12, topColor: '#7fd0c4', sleeves: 'short', popped: '#6cc0b4', chain: '#f2c14e', watch: '#f2c14e', shades: '#23303f', rims: '#f2c14e', bottom: 'shorts', bottomColor: '#faf6ea', belt: '#8a4f2a', shoeColor: '#8a4f2a', sole: '#f4f1ea', eye: '#3f8fb5' },
     f: { skin: '#dd9d6b', fem: true, hair: 'bombshell', hairColor: '#e9c56a', hair2: '#f6e0a0', browColor: '#9a6c34', h: 1.03, curve: true, splay: 0.16, topColor: '#f0559a', zip: '#f2d27a', trim: '#d63f84', stripe: '#fff1f6', bottom: 'wide', bottomColor: '#f0559a', shoeColor: '#fbf6ee', sole: '#f2c14e', hoops: '#f2c14e', pout: '#e8306f', lashes: true, tilt: 0.14, lid: '#a9d4e6', shades: '#3a2440', rims: '#f7f2ea', chain: '#f2c14e', eye: '#3f9f8f' },
   },
+  BLAKE: { m: { make: 'blake', skin: '#f0c1a4', hair: 'tousle', hairColor: '#241814', browColor: '#1d1411', eye: '#5b6a63', topColor: '#fbfaf6', cuff: '#fbfaf6', belt: '#4a2a1f', bottomColor: '#1c1c21', shoeColor: '#1d1d20', sole: '#ecebe6', mouth: false, brow: false, h: 1.13, w: 1.0 } },
 };
 const SK = ['#f1c9a5', '#e8b48c', '#d9a077', '#b9805a', '#8a5a40'], HR = ['#e6c77f', '#4a3228', '#2a1d1a', '#8a5a34', '#c9c4bc', '#a34b2a'];
 export function randomLocal() {

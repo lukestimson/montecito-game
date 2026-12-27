@@ -1,12 +1,13 @@
 // Nicholas and Blake, too cool for school. They don't smile. Blake's pants arrive slightly before he does.
 import * as THREE from 'three';
 import { box, cyl, ico, blob, loft, xf, mesh, paint, lerp, clamp, angDiff, MAT, MAT_GLOW, OCT, HEX } from './geo.js';
-import { makePerson } from './people.js';
+import { makePerson, MAKERS, TRAVELER_LOOKS } from './people.js';
 import { bubble } from './ui.js';
 import { sfx } from './audio.js';
 import { linger } from './linger.js';
 
 const V3 = THREE.Vector3, SAY = [[1, 'Yo, check out these pants.', 'There’s a whole other person in there.'], [0, 'We don’t smile. It’s a whole thing.', 'I’m not mad. This is just my face.'], [1, 'Tell me that’s not the best jawline on Coast Village.', 'He’s been doing that face since Tuesday.'], [1, 'Damn UV’s way too high today I gotta head home']], PANTS = 0;
+const ALONE = [[0, 'We don’t smile. It’s a whole thing.'], [0, 'There’s a whole other person in there.']]; // with you as Blake, Nicholas walks by himself and it's your pants he means
 
 // Shared look: heavy lids, flat brows, nothing going on with the mouth
 const lids = (skin, tilt, h) => [1, -1].flatMap((s) => [xf(box(0.098, h, 0.014, skin, 0.02), s * 0.063, 0.226 - h / 2, 0.1475, 0, 0, s * tilt), xf(box(0.09, 0.011, 0.016, '#1c1310', 0), s * 0.063, 0.226 - h, 0.1495, 0, 0, s * tilt), xf(box(0.09, 0.02, 0.012, skin, 0.02), s * 0.063, 0.132, 0.1475)]);
@@ -29,8 +30,8 @@ let heart; function heartMat() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return heart = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, roughness: 0.95 });
 }
 
-export function makeBlake() {
-  const W = '#fbfaf6', skin = '#f0c1a4', hc = '#241814', K = '#1c1c21', p = makePerson({ skin, hair: 'tousle', hairColor: hc, browColor: '#1d1411', eye: '#5b6a63', topColor: W, cuff: W, belt: '#4a2a1f', bottomColor: K, shoeColor: '#1d1d20', sole: '#ecebe6', mouth: false, brow: false, h: 1.13, w: 1.0 }), l = [];
+export function makeBlake(o) {
+  const W = '#fbfaf6', skin = '#f0c1a4', K = '#1c1c21', p = makePerson({ ...TRAVELER_LOOKS.BLAKE.m, ...o, make: null }), l = [];
   // White shirt, open at the neck, tucked in, chain, and the heart across the whole chest
   l.push(loft([{ y: 0.03, x: 0.166, z: 0.122 }, { y: 0.12, x: 0.18, z: 0.136 }, { y: 0.27, x: 0.2, z: 0.14 }, { y: 0.37, x: 0.2, z: 0.108 }], W, OCT, 0.03), xf(paint(new THREE.CircleGeometry(0.075, 3).toNonIndexed(), skin, 0.02), 0, 0.392, 0.1235, 0, -0.34, -Math.PI / 2, [1.35, 0.72, 1])); for (const s of [1, -1]) l.push(xf(box(0.076, 0.1, 0.012, '#ffffff', 0.03), s * 0.075, 0.418, 0.1, s * 0.5, -0.4, s * 0.62), xf(box(0.022, 0.055, 0.13, '#ffffff', 0.03), s * 0.086, 0.447, 0.0, 0, 0, s * 0.32)); { const t = paint(new THREE.TorusGeometry(0.063, 0.0045, 4, 18).toNonIndexed(), '#b9bcc0', 0); l.push(xf(t, 0, 0.425, 0.046, 0, Math.PI / 2 - 0.5)); } l.push(xf(box(0.034, 0.036, 0.014, '#b89a5a', 0.03), 0, 0.023, 0.119)); p.bone('spine').add(mesh(l));
   { const g = new THREE.PlaneGeometry(0.315, 0.29, 18, 14), q = g.attributes.position, ray = new THREE.Raycaster(), o = new V3(), d = new V3(0, 0, -1), shirt = p.bone('spine').children[p.bone('spine').children.length - 1]; const flat = new THREE.Mesh(shirt.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i) + 0.19; ray.set(o.set(x, y, 1), d); const h = ray.intersectObject(flat)[0]; q.setXYZ(i, x, y, (h ? h.point.z : 0.05) + 0.0045); } g.computeVertexNormals(); const m = new THREE.Mesh(g, heartMat()); m.renderOrder = 1; p.bone('spine').add(m); } // laid over whatever chest is under it
@@ -42,13 +43,19 @@ export function makeBlake() {
     T.add(mesh([loft([{ y: -0.41, x: 0.136, z: 0.168, ox: s * 0.072 }, { y: -0.18, x: 0.13, z: 0.158, ox: s * 0.058 }, { y: 0.075, x: 0.104, z: 0.13, ox: s * 0.022 }], K, OCT, 0.14), xf(box(0.01, 0.34, 0.014, '#33333b', 0.05), s * 0.07, -0.2, 0.158, 0, -0.03), xf(box(0.014, 0.44, 0.02, '#2c2c33', 0.05), s * 0.196, -0.18, 0, 0, 0, s * 0.03)])); S.add(mesh([loft([{ y: -0.42, x: 0.15, z: 0.186, ox: s * 0.098, oz: 0.012 }, { y: -0.2, x: 0.146, z: 0.176, ox: s * 0.09, oz: 0.004 }, { y: 0.05, x: 0.134, z: 0.166, ox: s * 0.072 }], K, OCT, 0.14), ...folds(4, -0.43, -0.2, 0.153, 0.146, s * 0.098), xf(loft([{ y: -0.462, x: 0.062, z: 0.075 }, { y: -0.43, x: 0.062, z: 0.074 }, { y: -0.395, x: 0.05, z: 0.05 }], '#f4f3ee', OCT, 0.03), s * 0.09, 0, 0.17)])); p.bone('leg' + q).add(T); p.bone('shin' + q).add(S); bag.push(T, S); }; leg('L', 1); leg('R', -1); p.bone('hips').add(mesh([loft([{ y: -0.2, x: 0.17, z: 0.142 }, { y: -0.05, x: 0.176, z: 0.138 }, { y: 0.05, x: 0.157, z: 0.118 }], K, OCT, 0.1)]));
   const glint = new THREE.Mesh((() => { const s = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = i % 2 ? 0.012 : 0.075; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } const g = new THREE.ShapeGeometry(s); return paint(g, '#ffffff', 0); })(), MAT_GLOW); glint.position.set(0.125, 0.035, 0.12); glint.visible = false; p.bone('head').add(glint); return { p, bag, glint, face };
 }
+// The same Blake, as somebody you can be. The big shirt and the big pants come off when you buy others
+MAKERS.blake = (o) => {
+  const { p } = makeBlake(o), sp = p.bone('spine').children.slice(-2), arms = ['armL', 'armR', 'foreL', 'foreR'].map((q) => p.bone(q).children.at(-1)), legs = ['legL', 'legR', 'shinL', 'shinR'].map((q) => p.bone(q).children.at(-1)), hips = p.bone('hips').children.at(-1);
+  p.dress = (f) => { const top = !f.topColor, bot = !f.bottomColor; sp.forEach((m) => (m.visible = top && !f.vest)); arms.forEach((m) => (m.visible = top)); [...legs, hips].forEach((m) => (m.visible = bot)); p.baggy = bot; };
+  p.baggy = true; p.swag = () => { p.nudge('head', 0, 0, 0.07); p.nudge('spine', -0.05); if (p.baggy) for (const [q, s] of [['L', 1], ['R', -1]]) { p.nudge('leg' + q, 0, 0, s * 0.13); p.nudge('shin' + q, 0, 0, s * -0.05); } }; return p;
+};
 
 export function createBrothers(npcs) {
   const { scene, st } = npcs, R = st.road, { p: nick, shaka } = makeNicholas(), { p: blake, bag, glint } = makeBlake(), S = { s: 0, dir: -1, side: 1, a: null, hold: 0 }, H = new V3(), G1 = new V3(), G2 = new V3(); scene.add(nick.group, blake.group); let wait = 0, next = null, i = 0, t = 0, wide = 0, pull = 0, mog = 0, sup = 0, shine = -2;
-  const two = [{ p: nick, d: 12.0, who: 'Nicholas', y: 2.6 }, { p: blake, d: 10.7, who: 'Blake', y: 2.35 }], say = (k, text, o) => bubble(two[k].p.group, text, { who: two[k].who, y: two[k].y, t: 3.8, ...o });
+  const both = [{ p: nick, d: 12.0, who: 'Nicholas', y: 2.6 }, { p: blake, d: 10.7, who: 'Blake', y: 2.35 }], solo = npcs.solo, two = solo ? both.slice(0, 1) : both, lines = solo ? ALONE : SAY, say = (k, text, o) => bubble(two[k].p.group, text, { who: two[k].who, y: two[k].y, t: 3.8, ...o });
   nick.after = () => { nick.nudge('head', -0.2 - sup * 0.24); };
   blake.after = () => { const h = blake.bone('head'), e = blake.bone('eyes'); h.rotation.x = lerp(h.rotation.x, 0.09, mog); h.rotation.y = lerp(h.rotation.y, Math.sin(t * 0.55) * 0.3, mog); blake.nudge('head', 0, 0, mog * 0.13); blake.nudge('spine', -0.1 - clamp(pull, 0, 1) * 0.12); e.scale.y = Math.min(e.scale.y, 1); for (const [q, s] of [['L', 1], ['R', -1]]) { blake.nudge('leg' + q, 0, 0, s * (0.15 + wide * 0.09)); blake.nudge('shin' + q, 0, 0, s * -0.06); } };
-  return { walk: S, nick, blake, show(on) { for (const q of two) { q.p.group.visible = on; q.p.pose(null); q.p.reach = null; q.a = undefined; } S.hold = wait = wide = pull = mog = sup = 0; next = null; shine = -2; }, keep: () => two.map((q) => ({ x: q.p.pos.x, y: 1.8, z: q.p.pos.z, r: 0.4, w: 2 })),
+  return { walk: S, nick, blake, show(on) { blake.group.visible = false; for (const q of two) { q.p.group.visible = on; q.p.pose(null); q.p.reach = null; q.a = undefined; } S.hold = wait = wide = pull = mog = sup = 0; next = null; shine = -2; }, keep: () => two.map((q) => ({ x: q.p.pos.x, y: 1.8, z: q.p.pos.z, r: 0.4, w: 2 })),
     update(dt, g, pl) {
       t += dt; const near = S.a === null ? 99 : Math.min(...two.map((q) => Math.hypot(q.p.pos.x - pl.x, q.p.pos.z - pl.z))), chat = linger(S, dt, near, false, g.control, 4.6, 13), v = 0.98, e = (r) => Math.min(1, dt * r); if (!chat) S.s += S.dir * v * dt; pull -= dt * 0.42; const P = clamp(pull * 3, 0, 1); wide = lerp(wide, P, e(9)); mog = lerp(mog, chat ? 1 : 0.55, e(4)); sup = Math.max(0, sup - dt * 1.4);
       for (const q of two) { const h = npcs.heading(R, S.s, S.side * q.d, S.dir); if (q.a === undefined) q.a = h.a; q.p.pos.set(h.x, 0, h.z); q.a += angDiff(q.a, chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a) * e(4); q.p.group.rotation.y = q.a; q.p.group.updateMatrixWorld(true); }
@@ -56,7 +63,7 @@ export function createBrothers(npcs) {
       // Hands take hold of the denim and pull. There is a lot to pull
       if (P > 0.02) { const w = 0.3 + wide * 0.24; blake.reach = { L: blake.group.localToWorld(G1.set(w, 0.82, 0.1)), R: blake.group.localToWorld(G2.set(-w, 0.82, 0.1)) }; } else blake.reach = null; bag.forEach((b, k) => { b.scale.set(1 + wide * 0.5, 1, 1 + wide * 0.2); });
       for (const q of two) { q.p.update(dt, chat ? 0 : v); if (g.control && pl.y < 1.2) { const h = q.p.pos, ex = pl.x - h.x, ez = pl.z - h.z, d = Math.hypot(ex, ez) || 1, r = q.p === blake ? 0.74 : 0.62; if (d < r) { pl.x += ex / d * (r - d); pl.z += ez / d * (r - d); } } } S.a = 0;
-      shine += dt; if (chat && shine > 3.4) { shine = 0; sfx.glint(blake.pos); } glint.visible = shine > 0 && shine < 0.5; if (glint.visible) { glint.scale.setScalar(Math.sin(shine / 0.5 * Math.PI) * 1.4 + 0.01); glint.rotation.z = shine * 3; }
-      wait -= dt; if (next && (next.t -= dt) < 0) { say(next.k, next.text, { wait: true }); next = null; wait = 7.5; } if (!g.control || next || wait > 0 || near > 6.5) return; const n = i++ % SAY.length, [k, a, b] = SAY[n]; say(k, a, { wait: near > 5 }); if (b) next = { k: 1 - k, t: 2.9, text: b }; else wait = 7.5; sup = 1; if (n === PANTS) { pull = 1; sfx.rustle(blake.pos); }
+      shine += dt; if (!solo && chat && shine > 3.4) { shine = 0; sfx.glint(blake.pos); } glint.visible = shine > 0 && shine < 0.5; if (glint.visible) { glint.scale.setScalar(Math.sin(shine / 0.5 * Math.PI) * 1.4 + 0.01); glint.rotation.z = shine * 3; }
+      wait -= dt; if (next && (next.t -= dt) < 0) { say(next.k, next.text, { wait: true }); next = null; wait = 7.5; } if (!g.control || next || wait > 0 || near > 6.5) return; const n = i++ % lines.length, [k, a, b] = lines[n]; say(k, a, { wait: near > 5 }); if (b) next = { k: 1 - k, t: 2.9, text: b }; else wait = 7.5; sup = 1; if (!solo && n === PANTS) { pull = 1; sfx.rustle(blake.pos); }
     } };
 }

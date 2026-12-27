@@ -3,6 +3,7 @@ import { ui, el, holdWaits } from './ui.js';
 import { input, lookMode } from './input.js';
 import { hold, isMuted } from './audio.js';
 import { createPicker } from './picker.js';
+import { idOf } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -17,8 +18,8 @@ export function createMenu(g, renderer, { mute, going, redraw }) {
   M.open = () => { if (!open()) return; title.textContent = busy() ? 'Menu' : 'Paused'; keep.textContent = busy() ? 'Go back' : 'Keep playing'; over.hidden = busy() || !going(); words(); box.classList.add('on'); keep.focus({ preventScroll: true }); };
   // straight: from the first screen, with no menu behind it to come back to
   M.pick = async (straight) => {
-    if (straight && !open()) return; box.classList.remove('on'); picker ||= createPicker(renderer); const c = await picker.open({ country: g.T.country, fem: g.fem }, going());
-    if (c && (c.T !== g.T || c.fem !== !!g.fem)) { body.classList.add('leaving'); return g.trip.pick(c.T.country, c.fem); } // a new page, a new person
+    if (straight && !open()) return; box.classList.remove('on'); picker ||= createPicker(renderer); const c = await picker.open({ country: idOf(g.T), fem: g.fem }, going());
+    if (c && (c.T !== g.T || c.fem !== !!g.fem)) { body.classList.add('leaving'); return g.trip.pick(idOf(c.T), c.fem); } // a new page, a new person
     stale = true; if (c || straight) { close(); if (c && busy() && !going()) el.begin.click(); return; } box.classList.add('on'); who.focus({ preventScroll: true });
   };
   keep.onclick = close; who.onclick = () => M.pick(); sound.onclick = () => { mute(); words(); };
