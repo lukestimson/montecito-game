@@ -89,21 +89,24 @@ export const VALET = {
   ],
 };
 
-// The realtor next to Honor Market. The office is real, Paige and Warren are made up, and so is every price.
+// The realtor next to Honor Market. Jason sells the homes, always. Paige and Warren are made up, and so is every price.
 export const OFFICE = {
-  name: 'The Keaty Team',
-  hello: 'Welcome to The Keaty Team. Nothing here is cheap. That’s the good news.',
-  save: 'Come back with ten percent. I’ll pretend I have other offers.',
-  sold: 'Congratulations. You’re a local. Start complaining about parking.',
-  bye: 'Door’s always open. The listings aren’t.',
-  warren: ['It’s not small. It’s intimate.', 'No, the ocean view is implied.', 'Yes, that’s the price. No, that’s not the phone number.'],
+  name: 'Sotheby’s',
+  hello: 'Heyyy, welcome to Sotheby’s! Flip-flops are fine. Look at me.',
+  save: 'Ten percent down and she’s yours. No rush, my friend. There’s always another wave.',
+  sold: 'Yeeew! You’re a local now! First rule: complain about the parking.',
+  bye: 'Door’s always open. I like the breeze.',
+  desk: [
+    ['Warren', 'It’s not small. It’s intimate.'], ['Paige', 'I do the paperwork. He does the vibes.'], ['Warren', 'No, the ocean view is implied.'],
+    ['Jason', 'I drew the waves on that map myself.'], ['Warren', 'Yes, that’s the price. No, that’s not the phone number.'], ['Paige', 'There are shoes in his desk. They’ve never been worn.'],
+  ],
 };
 
 // The homes you can buy. You pay `down`, ten percent, and the bank does the rest.
 export const HOMES = [
   { id: 'studio', short: 'Studio', name: 'The Studio over Tre Lune', address: '1151 Coast Village Road', price: 895000, down: 89500, note: 'One room, three arched windows, a balcony for one', line: 'The studio over Tre Lune. You’ll never cook again. You’ll smell it, but you won’t cook.' },
-  { id: 'flat', short: 'Apartment', name: 'The Village Apartment', address: '1220 Coast Village Road', price: 1450000, down: 145000, note: 'Up the twin stairs. Big glass, marble island, wall for a surfboard', line: 'The village apartment. Walk to coffee, walk to dinner, valet to both.' },
-  { id: 'townhouse', short: 'Townhouse', name: 'The Townhouse', address: '1284 Coast Village Circle', price: 2950000, down: 295000, note: 'Fireplace, beams, a courtyard with its own fountain', line: 'The townhouse at 1284. Courtyard, fountain, and a neighbor with a lot of blue caps.' },
+  { id: 'flat', short: 'Apartment', name: 'The Village Apartment', address: '1220 Coast Village Road', price: 1450000, down: 145000, note: 'Up the twin stairs. Big glass, marble island, wall for a surfboard', line: 'The village apartment. That whole wall is for your surfboard. I call that the primary suite.' },
+  { id: 'townhouse', short: 'Townhouse', name: 'The Townhouse', address: '1284 Coast Village Circle', price: 2950000, down: 295000, note: 'Fireplace, beams, a courtyard with its own fountain', line: 'The townhouse at 1284. Great bones. I used to build houses, so I knocked on every wall.' },
 ];
 
 // Who can land in Montecito. A new trip starts as one of them at random, or as whoever you pick under Esc > Select character.

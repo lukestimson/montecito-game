@@ -4,14 +4,14 @@
 // A turn only counts once you've really come across them, so ducking into a shop doesn't use it up.
 import { rr } from './geo.js';
 
-const OFTEN = ['tino', 'julie', 'nicolie', 'tanto'], OTHERS = ['brenda', 'andreas', 'wayne', 'janet', 'vadim', 'doodle', 'ryan', 'nicholas', 'star'], ALL = [...OFTEN, ...OTHERS];
+const OFTEN = ['tino', 'julie', 'nicolie', 'tanto'], OTHERS = ['brenda', 'andreas', 'wayne', 'janet', 'vadim', 'doodle', 'ryan', 'nicholas', 'jason', 'star'], ALL = [...OFTEN, ...OTHERS];
 const FAR = 80, NEAR = 30; // metres: walking in from down the street, or from just out of sight
 
 export function createVisits(npcs, old) {
   const R = npcs.st.road, age = {}, due = {}, mix = (l) => l.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), plan = (k) => { due[k] = OFTEN.includes(k) ? rr(190, 220) : k === 'star' ? rr(230, 290) : rr(400, 520); };
   const V = { age, due, rest: 9, off: false, tails: [] }; let met = false, still = 0, at = 0, away = 0, out = 0; ALL.forEach(plan);
   // First time in town: a different order for everyone, with the four of them spread over the first few minutes. After that, carry on from where you left off
-  if (old && ALL.every((k) => k === 'star' || old[k] >= 0)) for (const k of ALL) age[k] = old[k] ?? due[k] - 40; else { const A = mix(OFTEN), B = ['star', ...mix(OTHERS.filter((k) => k !== 'star'))]; [A[0], B[0], A[1], A[2], B[1], A[3], ...B.slice(2)].forEach((k, i) => { age[k] = Math.max(0, due[k] - i * 36); }); }
+  if (old && ALL.every((k) => k === 'star' || k === 'jason' || old[k] >= 0)) for (const k of ALL) age[k] = old[k] ?? due[k] - 40; else { const A = mix(OFTEN), B = ['star', 'jason', ...mix(OTHERS.filter((k) => k !== 'star' && k !== 'jason'))]; [A[0], B[0], A[1], A[2], B[1], A[3], ...B.slice(2)].forEach((k, i) => { age[k] = Math.max(0, due[k] - i * 36); }); }
   // How far to the side of where the camera points a spot on the sidewalk is, and whether that's well out of the picture
   const angle = (g, s, d) => { const q = R.at(s, d), e = g.camera.matrixWorld.elements, x = q.x - e[12], z = q.z - e[14]; return Math.acos(Math.max(-1, Math.min(1, -(x * e[8] + z * e[10]) / ((Math.hypot(x, z) || 1) * (Math.hypot(e[8], e[10]) || 1))))); };
   const half = (g) => Math.atan(Math.tan(g.camera.fov * Math.PI / 360) * g.camera.aspect), hidden = (g, s, d) => angle(g, s, d) > half(g) + 0.3;
@@ -22,6 +22,8 @@ export function createVisits(npcs, old) {
   V.save = () => Object.fromEntries(ALL.map((k) => [k, Math.round(age[k])]));
   // Already standing there when you arrive, x metres along the street, facing you. They get going once you do
   V.greet = (k, x, z) => { const p = R.project(x, z); npcs.star = k; npcs.bend = 0; met = false; Object.assign(npcs.guests[k].walk, { s: p.s, dir: p.s > R.project(x + 5, z).s ? -1 : 1, side: p.d >= 0 ? 1 : -1, a: null, stay: true }); npcs.guests[k].show(true); };
+  // Somebody in particular, walking up the street toward you while the picture cuts. Whoever was out goes home
+  V.bring = (k, g) => { if (V.off || npcs.star === k || V.tails.some((T) => T.k === k)) return; const pr = R.project(g.player.pos.x, g.player.pos.z), ok = (s) => s > 52 && s < R.length - 16, dir = [g.travelDir(), -g.travelDir()].find((q) => ok(pr.s + q * 15)); if (!dir) return; if (npcs.star) { npcs.guests[npcs.star].show(false); if (met) plan(npcs.star); } npcs.star = k; npcs.bend = 0; met = false; Object.assign(npcs.guests[k].walk, { s: pr.s + dir * 15, dir: -dir, side: pr.d >= 0 ? 1 : -1, a: null }); npcs.guests[k].show(true); };
   V.update = (dt, g, pr) => {
     if (npcs.star && npcs.guests[npcs.star].walk.stay) { if (!g.control) { at = pr.s; away = 0; return; } npcs.guests[npcs.star].walk.stay = false; }
     if (g.ghost) return; // somebody looking out of a window

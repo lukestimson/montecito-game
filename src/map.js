@@ -12,12 +12,12 @@ import { fit } from './fit.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), part = (t, a, b) => smooth((t - a) / (b - a)), $ = (q) => document.querySelector(q);
 const OPEN = 1.35, SHUT = 0.75, UP = V3(0, 1, 0); // seconds to unfold it and to put it away
 // Everybody who has something to say. The ones on foot are wherever they've got to; the ones with a job are at work
-const REGULARS = { tino: 'Tino', julie: 'Julie', nicolie: 'Nicolie', tanto: 'Tanto & Pavo', brenda: 'Brenda & Copper', andreas: 'Andreas & Roscoe', wayne: 'Wayne & Sharol', janet: 'Janet & Brad', vadim: 'Vadim', doodle: 'Dog in a cap', ryan: 'Ryan & Angela', nicholas: 'Nicholas & Blake', star: 'Somebody famous' };
+const REGULARS = { tino: 'Tino', julie: 'Julie', nicolie: 'Nicolie', tanto: 'Tanto & Pavo', brenda: 'Brenda & Copper', andreas: 'Andreas & Roscoe', wayne: 'Wayne & Sharol', janet: 'Janet & Brad', vadim: 'Vadim', doodle: 'Dog in a cap', ryan: 'Ryan & Angela', nicholas: 'Nicholas & Blake', jason: 'Jason & Jennifer', star: 'Somebody famous' };
 let solo = false; const named = (k) => (k === 'nicholas' && solo ? 'Nicholas' : REGULARS[k]); // not Blake, if that's you
 const CAMEOS = { gene: 'Gene', terry: 'Terry Pillow', rob: 'Rob Lowe', ellen: 'Ellen' };
-const STAFF = { luckys: 'Bartender', arroyos: 'Diego', honorbar: 'Luke', market: 'Margaux', keaty: 'Paige & Warren', vault: 'Baja girl', local: 'The host', homer: 'Homer', faherty: 'Kai', ups: 'Lorraine', point: 'Gus' };
+const STAFF = { luckys: 'Bartender', arroyos: 'Diego', honorbar: 'Luke', market: 'Margaux', keaty: 'Jason', vault: 'Baja girl', local: 'The host', homer: 'Homer', faherty: 'Kai', ups: 'Lorraine', point: 'Gus' };
 // Where the regulars are when they aren't on the road: skiing, surfing, up a hill with the dog. In faint ink, until they set off. [across, down] on the wide sheet and on the tall one
-const AWAY = { wayne: [1060, 226, 930, 520], vadim: [500, 318, 905, 760], andreas: [800, 312, 920, 990], brenda: [1230, 312, 880, 1165], ryan: [1640, 322, 890, 1320], tbone: [236, 318, 890, 330], nicholas: [470, 934, 200, 1716], julie: [740, 868, 190, 1400], tanto: [1010, 872, 915, 1416], nicolie: [1310, 936, 190, 1505], doodle: [1760, 806, 890, 1740], tino: [960, 1016, 170, 1612] };
+const AWAY = { wayne: [1060, 226, 930, 520], vadim: [500, 318, 905, 760], andreas: [800, 312, 920, 990], brenda: [1230, 312, 880, 1165], ryan: [1640, 322, 890, 1320], tbone: [236, 318, 890, 330], nicholas: [470, 934, 200, 1716], julie: [740, 868, 190, 1400], tanto: [1010, 872, 915, 1416], nicolie: [1310, 936, 190, 1505], doodle: [1760, 806, 890, 1740], tino: [960, 1016, 170, 1612], jason: [1895, 728, 840, 1850] };
 
 export function createMap(g, renderer) { solo = !g.T.names.f;
   const R = g.street.road, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.05, 6), hold = new THREE.Group(), stamps = createStamps(), mini = $('#mini'), mc = mini.querySelector('canvas'), mx = mc.getContext('2d'), fold = $('#fold');

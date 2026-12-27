@@ -104,7 +104,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 8. **See what's blocking the road**: a crew is digging it up for a new freeway while locals complain. Then free roam.
 9. Off-task: pulsing deep-orange edges, glow at the objective, arrow in the same color. Completed tasks get a pen stroke.
 10. Obstacles: dog-walking mom, stroller families, G wagons and Maseratis that drift onto the sidewalk, silver Cybertrucks with a Halloween skeleton in the bed. Each gets a pop-up warning.
-11. Regulars: Tanto and Pavo, Brenda and Copper, Wayne and Sharol in ski gear, Andreas and Roscoe, T-bone, Tino, Janet and Brad, Julie with cookies, Vadim, Ryan and Angela, Nicolie, Nicholas and Blake, a dog in a Montecito cap, the celebrity-homes trolley. Also Gene Montesano's roll-up with jeans, Terry Pillow, Rob Lowe + security, Ellen and Portia, seagulls.
+11. Regulars: Tanto and Pavo, Brenda and Copper, Wayne and Sharol in ski gear, Andreas and Roscoe, T-bone, Tino, Janet and Brad, Julie with cookies, Vadim, Ryan and Angela, Nicolie, Nicholas and Blake, Jason and Jennifer, a dog in a Montecito cap, the celebrity-homes trolley. Also Gene Montesano's roll-up with jeans, Terry Pillow, Rob Lowe + security, Ellen and Portia, seagulls.
 12. Local, exterior only: walk past the host stand and down the stairs to the patio. The dining room is behind glass.
 13. Places to wander into: Homer (1129) and the 1284 entry patio with its tiled fountain.
 14. Occasional thoughts and comments about Montecito versus Nairobi, Seoul or Mumbai, including place-specific ones.
@@ -150,7 +150,7 @@ The goal: a game you keep coming back to. You land with a few hundred dollars, m
 - **Cash on the ground:** a banded stack drops on the sidewalk near you every 25 to 45 seconds. Most are $10,000 to $14,000. About one in seven is a $20,000 duffel bag. Never more than three waiting at once.
 - **Prices are real:** Lucky's, the Honor Bar, Los Arroyos, Honor Market, the Vault, Homer and Faherty all take the money out of your wallet. Can't afford it? They say so. A story task never gets stuck: if you're broke, it's on the house.
 - **Getting flattened costs you:** cash flies out of your pockets (10%, up to $5,000). You have three hearts. Lose all three and you wake up at Cottage Urgent Care with a bill for a quarter of your cash. Hearts come back slowly, or all at once when you sleep at home. The homes you own stay yours.
-- **Buy a home:** a task right after the Vault and the road crew. The Keaty Team's office is next to Honor Market. Three scale models on the table, each with a price. You pay the down payment and the bank does the rest, so it takes a few minutes of play for the studio and a good long while for the townhouse.
+- **Buy a home:** a task right after the Vault and the road crew. Sotheby's is next to Honor Market, and Jason is always there. Three scale models on the table, each with a price. You pay the down payment and the bank does the rest, so it takes a few minutes of play for the studio and a good long while for the townhouse.
 
 | Home | Where | Price (made up) | Down payment |
 |---|---|---|---|

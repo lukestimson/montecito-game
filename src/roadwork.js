@@ -26,7 +26,7 @@ const LATER = {
 }, REST = 60;
 const NAMES = { ray: 'Foreman Ray', dale: 'Dale', margot: 'Margot', preston: 'Preston', bunny: 'Bunny', chip: 'Chip', dottie: 'Dottie', skye: 'Skye' };
 
-const hardHat = (c) => merge([loft([{ y: -0.03, x: 0.2, z: 0.215 }, { y: 0.06, x: 0.195, z: 0.21 }, { y: 0.14, x: 0.145, z: 0.16 }, { y: 0.175, x: 0.05, z: 0.07 }], c, OCT, 0.04), loft([{ y: -0.05, x: 0.225, z: 0.26, oz: 0.035 }, { y: -0.025, x: 0.225, z: 0.26, oz: 0.035 }], c, OCT, 0.04), xf(box(0.05, 0.05, 0.3, c), 0, 0.165, 0)]);
+export const hardHat = (c) => merge([loft([{ y: -0.03, x: 0.2, z: 0.215 }, { y: 0.06, x: 0.195, z: 0.21 }, { y: 0.14, x: 0.145, z: 0.16 }, { y: 0.175, x: 0.05, z: 0.07 }], c, OCT, 0.04), loft([{ y: -0.05, x: 0.225, z: 0.26, oz: 0.035 }, { y: -0.025, x: 0.225, z: 0.26, oz: 0.035 }], c, OCT, 0.04), xf(box(0.05, 0.05, 0.3, c), 0, 0.165, 0)]);
 const tag = (s, h, o, x, y, z, ry = 0) => { const t = textPlane(s, h, o); t.position.set(x, y, z); t.rotation.y = ry; return t; };
 const TXT = 'Barlow Condensed, sans-serif';
 const wheelZ = (x, z, r, w = 0.5) => [xf(cyl(r, r, w, 10, '#1b1c1f', 0.08), x, r, z, 0, 0, Math.PI / 2), xf(cyl(r * 0.5, r * 0.5, w + 0.04, 6, '#d9dde0'), x, r, z, 0, 0, Math.PI / 2)];
@@ -173,7 +173,7 @@ export function createRoadwork(g, finished) {
     talk('ray', LINES[0][1], 3.1); S.go = true; await shot(3.1, (k) => cam(1 + k * 0.4, 1.75, EAST - 1.7 + k * 0.3, 2.4, 2.3 - k * 0.2, EAST + 5, 58));
     talk('margot', LINES[1][1], 2.6); await shot(2.6, (k) => cam(0.4 - k * 0.5, 1.6, EAST + 1.3, 1.6, 1.5, EAST - 3, 58));
     offer(false); if (S.cut) { hush(); clearBubbles(); S.dropT = -1; drops.forEach((o) => { o.position.y = 0; o.userData.hit = 1; }); g.cut(0.3); }
-    S.line = 2; S.talkT = 1.2; ui.bars(false); if (!g.objective) g.setObjective(obj, via); /* unless a new task gave you somewhere to be meanwhile */ g.snap = true; g.control = true; S.busy = false;
+    S.line = 2; S.talkT = 1.2; ui.bars(false); if (!g.objective) g.setObjective(obj, via); /* unless a new task gave you somewhere to be meanwhile */ g.snap = true; g.control = true; S.busy = false; npcs.visits?.bring('jason', g); // a city planner happens to be walking by
   }
 
   function update(dt) {

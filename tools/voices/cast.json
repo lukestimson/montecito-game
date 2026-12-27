@@ -478,5 +478,17 @@
   "My sister says don't send anything. So I send something every week. That's how you stay close to people.",
   145,
   240
+ ],
+ "Jason": [
+  "A huge, burly man with an extremely deep, warm bass voice. Slow, mellow, laid-back Californian, completely relaxed, friendly.",
+  "Hey, good to see you. We were out on the water at sunrise this morning, and honestly, I never really dried off. Come on in, take a look around.",
+  70,
+  105
+ ],
+ "Jennifer": [
+  "An American woman in her forties, a city planner. Medium-low, clear, crisp and quick, confident and organized, warm with a dry sense of humor, natural and conversational.",
+  "Hi! Okay, so, quick question. Did anybody actually file the plans for that? Because I have the checklist right here, and I would love to see it.",
+  150,
+  235
  ]
 }

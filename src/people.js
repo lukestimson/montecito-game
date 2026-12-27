@@ -4,7 +4,7 @@ import { CLOTHS, shirtBody, woven } from './clothes.js';
 import { box, blob, loft, xf, paint, merge, mesh, cyl, cone, ico, MAT, HEX, OCT, RECT, lerp, clamp, pick, rr } from './geo.js';
 
 const B = { root: 0, hips: 1, spine: 2, head: 3, armL: 4, foreL: 5, armR: 6, foreR: 7, legL: 8, shinL: 9, legR: 10, shinR: 11, eyes: 12 }, CLOTH = 99; // CLOTH: hangs from the hips but follows the thighs, so it folds over the lap when sitting
-const FACE = [[-0.66, 1], [0.66, 1], [1, 0.45], [0.96, -0.4], [0.5, -1], [-0.5, -1], [-0.96, -0.4], [-1, 0.45]];
+export const FACE = [[-0.66, 1], [0.66, 1], [1, 0.45], [0.96, -0.4], [0.5, -1], [-0.5, -1], [-0.96, -0.4], [-1, 0.45]];
 const disc = (r, n, c) => paint(new THREE.CircleGeometry(r, n), c, 0);
 
 export function makeCap(crown = '#f4eee0', bill = '#27466b', logo = true, billOnly = false) {

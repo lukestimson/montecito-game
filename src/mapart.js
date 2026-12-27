@@ -66,7 +66,7 @@ const LOGO = {
     x.beginPath(); x.moveTo(-14, 6); x.quadraticCurveTo(20, -4, 34, 2); x.quadraticCurveTo(58, 10, 50, 22); x.quadraticCurveTo(24, 10, -14, 16); x.closePath(); x.fillStyle = '#23486f'; x.fill(); x.stroke(); p.text('B', 12, -16, "700 22px 'Snell Roundhand', Yellowtail, cursive", { c: CREAM });
   },
   keaty(x, p) { // a yard sign
-    p.line([[-34, -44], [-34, 44]], { w: 5 }); p.line([[-40, -34], [40, -34]], { w: 4 }); p.line(box(-26, -28, 62, 46), { closed: true, fill: '#fdfaf2' }); p.line(box(-26, -28, 62, 15), { closed: true, fill: '#23344c', w: 2 }); p.text('FOR SALE', 5, -20, font(BOLD, 13), { c: CREAM }); p.text('THE KEATY', 5, -4, font(BOLD, 13), { c: '#23344c' }); p.text('TEAM', 5, 8, font(BOLD, 13), { c: '#23344c' });
+    p.line([[-34, -44], [-34, 44]], { w: 5 }); p.line([[-40, -34], [40, -34]], { w: 4 }); p.line(box(-26, -28, 62, 46), { closed: true, fill: '#fdfaf2' }); p.line(box(-26, -28, 62, 15), { closed: true, fill: '#23344c', w: 2 }); p.text('FOR SALE', 5, -20, font(BOLD, 13), { c: CREAM }); p.text('Sotheby’s', 5, 2, font(BOLD, 14), { c: '#15264b' });
   },
   local(x, p) { // the stairs go down
     p.line([[-44, -4], [-44, 40], [40, 40], [40, 28], [19, 28], [19, 17], [-2, 17], [-2, 6], [-23, 6], [-23, -4]].map(([a, b]) => [a, b]), { closed: true, fill: '#c9a87a' }); p.line([[-34, -8], [36, 20]], { w: 2.5 }); for (const t of [0, 0.35, 0.7, 1]) p.line([[-34 + 70 * t, -8 + 28 * t], [-34 + 70 * t, 4 + 28 * t]], { w: 2 });
