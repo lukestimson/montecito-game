@@ -245,6 +245,7 @@ async function boot() {
   g.sound = createSoundscape(g); setHome(T.country); g.menu = createMenu(g, renderer, { mute: () => toggleMute(!isMuted()), going: () => { const s = g.trip.step || (again && old.step); return !!s && s !== 'intro'; }, redraw: draw }); requestAnimationFrame(frame);
   if (again && old.step !== 'intro' && old.p) return comeBack();
   g.trip.start(); if (!params.has('skip')) await playIntro(g);
+  if (!params.has('task') && !params.has('at')) g.npcs.visits.greet('nicholas', -1.6, 10.6);
   g.ready = true; if (params.get('skip') !== '2') await dropOff(g); else { g.player.pos.set(4.2, 0, 5.2); g.camYaw = -0.9; g.snap = true; ui.fade(false); g.player.group.visible = true; }
   if (params.has('at')) { const [x, z] = params.get('at').split(',').map(Number); g.player.pos.set(x, 0, z); g.control = true; g.camYaw = +(params.get('yaw') || -1.57); g.snap = true; ui.fade(false); if (params.has('haz')) g.npcs.enabled = true; return; }
   runTasks(g, +(params.get('task') || 0));

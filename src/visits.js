@@ -1,5 +1,6 @@
 // Who comes by, and when. One of the regulars at a time, and never the same person twice in a few minutes.
 // Tino, Julie, Nicolie, and Tanto & Pavo get a turn about every four minutes of play; somebody famous about as often, and everybody else takes the turns in between, whoever you haven't seen for longest first.
+// Nicholas and Blake are there to meet every new arrival (see greet).
 // A turn only counts once you've really come across them, so ducking into a shop doesn't use it up.
 import { rr } from './geo.js';
 
@@ -19,7 +20,10 @@ export function createVisits(npcs, old) {
   const next = () => { for (const L of [[...OFTEN, 'star'], OTHERS]) { const k = L.filter((q) => age[q] >= due[q] && !V.tails.some((T) => T.k === q)).sort((a, b) => late(b) - late(a))[0]; if (k) return k; } return null; };
   V.tick = (dt, g) => { if (!g.control && !g.world && !g.petting && !g.flat) return; for (const k of ALL) age[k] += dt; away += dt; }; // runs indoors too
   V.save = () => Object.fromEntries(ALL.map((k) => [k, Math.round(age[k])]));
+  // Already standing there when you arrive, x metres along the street, facing you. They get going once you do
+  V.greet = (k, x, z) => { const p = R.project(x, z); npcs.star = k; npcs.bend = 0; met = false; Object.assign(npcs.guests[k].walk, { s: p.s, dir: p.s > R.project(x + 5, z).s ? -1 : 1, side: p.d >= 0 ? 1 : -1, a: null, stay: true }); npcs.guests[k].show(true); };
   V.update = (dt, g, pr) => {
+    if (npcs.star && npcs.guests[npcs.star].walk.stay) { if (!g.control) { at = pr.s; away = 0; return; } npcs.guests[npcs.star].walk.stay = false; }
     if (g.ghost) return; // somebody looking out of a window
     const S = npcs.star, ps = pr.s, back = away > 6; away = 0; out = back ? 2.5 : Math.max(0, out - dt); if (Math.abs(ps - at) > 6) { at = ps; still = 0; } else still += dt;
     // Somebody you've met who's well on their way keeps walking off, while the next one sets out. Catch up with them and they're yours again

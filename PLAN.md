@@ -25,7 +25,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Road crew | Skip leaves the whole scene. They dig, wait a minute, put every slab back where it was and drive off, and the road is open for good | You |
 | Celebrities | Nine of them take turns walking the street, and you can stop them for a selfie. They also turn up at the valet stand with their own cars. Every voice is made up; nobody is imitated | You |
 | T-bone's scooter | When he stops to say hi you can kick him off and ride it. Leave it far enough behind and he finds it | You |
-| Regulars | One at a time. Tino, Julie, Nicolie, and Tanto and Pavo about every four to five minutes of play; the others take the turns in between, longest unseen first | You |
+| Regulars | One at a time. Nicholas and Blake are outside Lucky’s to meet every new arrival. Tino, Julie, Nicolie, and Tanto and Pavo about every four to five minutes of play; the others take the turns in between, longest unseen first | You |
 | People | Nobody walks through anybody. Walk into someone and they stop, look at you and step around | You |
 | Dinner | A coin toss each trip between the Honor Bar and Los Arroyos. The other one stays open to walk in and order | You |
 | Honor Market | Doors always open, before and after the task | You |
