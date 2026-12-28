@@ -78,6 +78,11 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/cadario.js` | Ca' Dario's patio, Marco, and the spaghetti dinner |
 | `src/larder.js` | Food you can carry: to-go bags, groceries, and how each sits in a fridge |
 | `src/homelife.js` | Fridge, record player and dresser, in all three homes |
+| `src/cosy.js` | Couch, light switch, apple bowl and going to bed. `src/seat.js` is sitting down anywhere |
+| `src/fry.js` | Frying an egg, and what happens if you leave it on the table |
+| `src/eat.js` | Eating, seen from behind your own hands (`src/viewhands.js`) |
+| `src/mirror.js` | Mirrors that work |
+| `src/icons.js` | Extra pictures for the action buttons |
 | `src/closet.js` | What's in the dresser: everything bought, plus two outfits that come with the house |
 | `src/deck.js` | The small YouTube player for records. Loads nothing until a record is put on; must stay visible and at least 200 px a side |
 | `src/voices.js` | Plays each character's recorded line (`public/voices`) from where they stand |

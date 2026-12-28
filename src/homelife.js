@@ -8,6 +8,7 @@ import { dogStatue, fancyBook, miniPorsche } from './market.js';
 import { letGo } from './carry.js';
 import { RECORDS } from './config.js';
 import { createDeck } from './deck.js';
+import { munch } from './eat.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), bx = (w, h, d, c, x, y, z, ry = 0, rx = 0, rz = 0) => xf(box(w, h, d, c, 0.03), x, y, z, ry, rx, rz);
 
@@ -39,8 +40,8 @@ function makePlayer(wood, legs) {
 // ---------- The dresser ----------
 function makeDresser(c, w = 1.15) {
   const g = new THREE.Group(), H = 0.86, D = 0.46, L = [bx(w, H - 0.1, D - 0.04, c, 0, H / 2 + 0.03, -0.02), bx(w + 0.05, 0.04, D + 0.03, c, 0, H, 0)], S = []; for (const x of [1, -1]) for (const z of [1, -1]) L.push(xf(cyl(0.028, 0.018, 0.1, 6, '#4a3020'), x * (w / 2 - 0.08), 0.05, z * (D / 2 - 0.08))); for (let i = 0; i < 2; i++) for (const s of [1, -1]) { L.push(bx(w / 2 - 0.05, 0.21, 0.02, c, s * w / 4, 0.24 + i * 0.235, D / 2 - 0.035)); S.push(xf(ico(0.017, 0, '#d9b45a'), s * w / 4, 0.24 + i * 0.235, D / 2 - 0.012)); }
-  // A round mirror on the wall behind it, and a dish for your keys
-  L.push(xf(cyl(0.31, 0.31, 0.03, 18, '#b98652', 0.04), 0, 1.38, -D / 2 + 0.03, 0, Math.PI / 2)); S.push(xf(cyl(0.28, 0.28, 0.034, 18, '#cfe0e6', 0.015), 0, 1.38, -D / 2 + 0.03, 0, Math.PI / 2), xf(cyl(0.07, 0.045, 0.025, 9, '#7f9a8c'), w / 2 - 0.085, H + 0.032, 0.14)); g.add(mesh(L), mesh(S, MAT_SHINY));
+  // A dish for your keys. The mirror over it is a real one (mirror.js)
+  S.push(xf(cyl(0.07, 0.045, 0.025, 9, '#7f9a8c'), w / 2 - 0.085, H + 0.032, 0.14)); g.add(mesh(L), mesh(S, MAT_SHINY));
   const drawer = new THREE.Group(), dw = w - 0.07; drawer.add(mesh([bx(dw, 0.2, 0.02, c, 0, 0, 0), bx(dw - 0.06, 0.015, 0.34, '#d9c39a', 0, -0.08, -0.18), ...[1, -1].map((s) => bx(0.015, 0.13, 0.34, '#d9c39a', s * (dw / 2 - 0.03), -0.03, -0.18)), ...['#b9c9e6', '#f4efe3', '#2f3b44', '#c9764e', '#3a5f94'].map((q, i) => bx(0.17, 0.06 + (i % 2) * 0.02, 0.26, q, -0.4 + i * 0.2, -0.04, -0.18)), ...[1, -1].map((s) => xf(ico(0.018, 0, '#d9b45a'), s * w / 4, 0, 0.022))])); drawer.position.set(0, 0.72, D / 2 - 0.035); g.add(drawer);
   const top = new THREE.Group(), make = [() => dogStatue('poodle'), () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), () => miniPorsche('#d3241d')]; top.position.y = H + 0.02; g.add(top);
   return { g, open(k) { drawer.position.z = D / 2 - 0.035 + k * 0.27; }, show(goods) { top.clear(); goods.forEach((i) => { const o = make[i](); o.position.set([-w / 2 + 0.17, 0.06, w / 2 - 0.36][i], 0, 0.02); o.rotation.y = [0.4, 0.1, 0.9][i]; o.scale.setScalar(0.92); top.add(o); }); } };
@@ -58,7 +59,7 @@ export function furnish(k, at) {
 // Returns { offers, tick, stop }. offers go on the action buttons, stop when you leave
 export function homeLife(g, ui, room) {
   const { fridge, player, dresser } = room.life, pl = g.player, cam = g.camera, deck = createDeck(), M = g.money, larder = (g.larder ||= []); let busy = false, low = 0; const c = stock(g); fridge.stock(larder); fridge.open(0); dresser.show(c.goods);
-  const near = (o, r = 0.95) => Math.hypot(pl.pos.x - o.spot.x, pl.pos.z - o.spot.z) < r, save = () => g.trip.write?.(), tall = () => cam.aspect < 1;
+  const near = (o, r = 0.95) => { const d = Math.hypot(pl.pos.x - o.spot.x, pl.pos.z - o.spot.z); return d < r && { d }; }, save = () => g.trip.write?.(), tall = () => cam.aspect < 1;
   // The camera eases to a spot, holds there while you choose, and lets go again. You're put where the scene wants you
   const scene = async (eye, look, fov, fn) => {
     busy = true; if (tall()) deck.rest(true); g.control = false; g.vel = 0; ui.hint('', 1); const c0 = cam.position.clone(), q0 = cam.quaternion.clone(), f0 = cam.fov, q1 = new THREE.Quaternion(); let m = 0, extra = null; const aim = (dt) => { m = Math.min(1, m + dt / 0.6); const s = smooth(m); cam.position.copy(eye); cam.lookAt(look); q1.copy(cam.quaternion); cam.position.lerpVectors(c0, eye, s); cam.quaternion.slerpQuaternions(q0, q1, s); cam.fov = lerp(f0, fov, s); extra?.(dt); };
@@ -70,8 +71,8 @@ export function homeLife(g, ui, room) {
       for (;;) {
         const L = []; if (g.togo?.length) L.push({ label: 'Put the leftovers away', in: g.togo }); if (g.bag === 3) L.push({ label: 'Put the groceries away', in: GROCERIES }); for (const f of [...new Set(larder)].slice(0, 4)) L.push({ label: `Eat ${FOODS[f].dish}`, eat: f }); L.push({ label: 'Close the door' }); if (first && L.length === 1) ui.say(null, 'One lemon, four sparkling waters. Bring leftovers from a restaurant, or groceries from Honor Market.', 6000); first = false;
         const o = await ask(L); if (!o || (!o.in && !o.eat)) break;
-        if (o.in) { if (o.in === g.togo) { larder.push(...g.togo); g.togo = []; carryTogo(g); } else { larder.push(...GROCERIES); g.bag = null; letGo(g, 'R'); } while (larder.length > 9) larder.shift(); sfx.setdown(); fridge.stock(larder); ui.say(null, 'They’ll keep.', 2200); }
-        else { larder.splice(larder.indexOf(o.eat), 1); fridge.stock(larder); const hurt = M.hearts < 3; if (hurt) M.hearts++; for (let i = 0; i < 3; i++) { sfx.bite(); await g.shot(0.34, (k, t, dt) => aim(dt)); } ui.say(null, FOODS[o.eat].ate + (hurt ? ' One heart back.' : ''), 4600); }
+        if (o.in) { if (o.in === g.togo) { larder.push(...g.togo); g.togo = []; carryTogo(g); } else { larder.push(...GROCERIES); g.bag = null; letGo(g, 'R'); } while (larder.length > 9) larder.shift(); sfx.setdown(); fridge.stock(larder); if (o.in === GROCERIES) g.apples = 6; ui.say(null, o.in === GROCERIES ? 'They’ll keep. The apple bowl is full again, too.' : 'They’ll keep.', 2600); }
+        else { larder.splice(larder.indexOf(o.eat), 1); fridge.stock(larder); const hurt = M.hearts < 3; if (hurt) M.hearts++; await munch(g, o.eat, aim); ui.say(null, FOODS[o.eat].ate + (hurt ? ' One heart back.' : ''), 4600); }
         save();
       }
       await g.shot(0.5, (k, t, dt) => { fridge.open(1 - smooth(k)); aim(dt); }); fridge.open(0); sfx.setdown();
@@ -98,7 +99,8 @@ export function homeLife(g, ui, room) {
     });
   };
   return {
-    offers: () => (busy ? [] : [near(fridge) && { label: 'Open the fridge', icon: 'fridge', run: openFridge }, near(player) && { label: player.on != null ? 'Change the record' : 'Play a record', icon: 'disc', run: records }, near(dresser) && { label: 'Open the dresser', icon: 'shirt', run: clothes }].filter(Boolean)),
+    offers: () => (busy ? [] : [[near(fridge), { label: 'Open the fridge', icon: 'fridge', run: openFridge }], [near(player), { label: player.on != null ? 'Change the record' : 'Play a record', icon: 'disc', run: records }], [near(dresser), { label: 'Open the dresser', icon: 'shirt', run: clothes }]].filter(([n]) => n).map(([n, o]) => ({ ...o, ...n }))),
+    scene, fridge, tall,
     tick(dt) {
       player.tick(dt); deck.mute(isMuted());
       // On a phone everything moves down a little, so you're not behind the video

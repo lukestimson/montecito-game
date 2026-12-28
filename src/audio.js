@@ -64,6 +64,11 @@ export function pumping() {
   if (!on()) return { set() {}, stop() {} }; const n = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), o = ac.createOscillator(), h = ac.createBiquadFilter(), w = ac.createGain(), g = ac.createGain(); s.buffer = n; s.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.8; o.type = 'sawtooth'; o.frequency.value = 58; h.type = 'lowpass'; h.frequency.value = 230; w.gain.value = 0.5; g.gain.value = 0;
   s.connect(f).connect(g); o.connect(h).connect(w).connect(g); g.connect(bus.sfx); s.start(); o.start(); return { set(v, k = 1) { const t = ac.currentTime; g.gain.setTargetAtTime(v * 0.2, t, 0.05); f.frequency.setTargetAtTime(900 * k, t, 0.1); o.frequency.setTargetAtTime(58 * k, t, 0.1); }, stop() { g.gain.setTargetAtTime(0, ac.currentTime, 0.05); s.stop(ac.currentTime + 0.4); o.stop(ac.currentTime + 0.4); } };
 }
+// Butter in a hot pan: a steady hiss with little spits in it
+export function sizzle() {
+  if (!on()) return { set() {}, stop() {} }; const n = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); let spit = 0; for (let i = 0; i < d.length; i++) { if (Math.random() < 0.0009) spit = 1; spit *= 0.994; d[i] = (Math.random() * 2 - 1) * (0.35 + spit * 0.9); } const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n; s.loop = true; f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 0.5; g.gain.value = 0; s.connect(f).connect(g).connect(bus.sfx); s.start();
+  return { set(v) { g.gain.setTargetAtTime(v * 0.22, ac.currentTime, 0.12); }, stop() { g.gain.setTargetAtTime(0, ac.currentTime, 0.12); s.stop(ac.currentTime + 0.8); } };
+}
 // Everything else steps back while someone talks
 export function duck(yes) { if (!ac) return; for (const [k, v] of [['amb', 0.4], ['music', 0.45], ['sfx', 0.72]]) bus[k].gain.setTargetAtTime(WARM[k] * (yes ? v : 1), ac.currentTime, yes ? 0.06 : 0.3); }
 

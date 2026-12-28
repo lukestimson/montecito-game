@@ -30,6 +30,7 @@ import { playIntro } from './intro.js';
 import { runTasks, dress } from './tasks.js';
 import { dropOff, makeCab } from './arrival.js';
 import { savedTrip, createTrip } from './save.js';
+import './icons.js';
 import { keep } from './closet.js';
 import { createMenu } from './menu.js';
 import { countPlays } from './count.js';
@@ -74,11 +75,14 @@ const g = {
   travelDir() { return this._dir || 1; },
   // The camera goes with you through a door at once, even while a fade or a checklist has the controls
   settle() { this.snap = true; if (this.fp) firstPerson(0.016); else this.follow(0.016); this.snap = true; },
+  lookAround() { this.camYaw -= input.lookX * 0.0052; this.camPitch = clamp(this.camPitch + input.lookY * 0.0044, this.fp ? -0.85 : -0.28, this.fp ? 1.25 : 1); input.lookX = input.lookY = 0; },
+  // The camera for one frame, whichever way you're looking at things
+  film(dt) { if (this.fp) firstPerson(dt); else this.follow(dt); },
   setView(fp) { this.fp = fp; this.snap = true; },
   stow(kind, id) { keep(this, kind, id); },
   giveHat(kind = 'cowboy') { this.stow('hats', kind); this.hasHat = true; this.hat = kind; this.player.setCap(makeFineCap(kind)).scale.setScalar(1.12); this.bill.clear(); this.bill.add(makeFineBill(kind)); this.player.wear({ capped: true }); /* big hair lies flat under it */ },
   // Where the camera sits for a spot, a heading and a tilt. boom: how far back, or as far as there's room for
-  camTarget(p = this.player.pos, yaw = this.camYaw, pitch = this.camPitch, boom) { const cp = Math.cos(pitch), h = 1.45, D = this.outside ? 4.6 : 3.5; const s = 0.55, fx = Math.sin(yaw), fz = Math.cos(yaw); const look = new THREE.Vector3(p.x - fz * s * 0.6, p.y + h, p.z + fx * s * 0.6); let d = D; const low = this.outside && p.y < -0.25 && this.street?.local.sunk, blk = this.outside ? (this.high || this.within ? inside : (x, z, y) => hitsBuilding(x, z) || (low && low(x, z, y))) : this.world?.blocked, hit = (q) => blk?.(look.x - fx * cp * q, look.z - fz * cp * q, p.y + h + Math.sin(pitch) * q + 0.25); for (let q = 0.6; q <= D; q += 0.35) if (hit(q)) { let a = q - 0.35, b = q; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; } d = Math.max(0.9, a - 0.3); break; } const room = d; d = boom ?? d; const pos = new THREE.Vector3(look.x - fx * cp * d - fz * s * 0.5, p.y + h + Math.sin(pitch) * d + 0.25, look.z - fz * cp * d + fx * s * 0.5), tn = this.outside && !this.high && this.street?.plaza.tunnel(p.x, p.z);
+  camTarget(p = this.player.pos, yaw = this.camYaw, pitch = this.camPitch, boom) { const cp = Math.cos(pitch), h = 1.45 - (this.low || 0), D = this.outside ? 4.6 : 3.5; const s = 0.55, fx = Math.sin(yaw), fz = Math.cos(yaw); const look = new THREE.Vector3(p.x - fz * s * 0.6, p.y + h, p.z + fx * s * 0.6); let d = D; const low = this.outside && p.y < -0.25 && this.street?.local.sunk, blk = this.outside ? (this.high || this.within ? inside : (x, z, y) => hitsBuilding(x, z) || (low && low(x, z, y))) : this.world?.blocked, hit = (q) => blk?.(look.x - fx * cp * q, look.z - fz * cp * q, p.y + h + Math.sin(pitch) * q + 0.25); for (let q = 0.6; q <= D; q += 0.35) if (hit(q)) { let a = q - 0.35, b = q; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; } d = Math.max(0.9, a - 0.3); break; } const room = d; d = boom ?? d; const pos = new THREE.Vector3(look.x - fx * cp * d - fz * s * 0.5, p.y + h + Math.sin(pitch) * d + 0.25, look.z - fz * cp * d + fx * s * 0.5), tn = this.outside && !this.high && this.street?.plaza.tunnel(p.x, p.z);
     if (tn) { const dir = fx > 0 ? 1 : -1, c = (v) => clamp(v, tn.z0, tn.z1), q = 3.1; look.lerp(new THREE.Vector3(p.x + dir * 0.6, p.y + 1.25, c(p.z)), tn.k); pos.lerp(new THREE.Vector3(Math.max(tn.x0, p.x - dir * q), tn.y, c(p.z - fz * q)), tn.k); } // down the Vault passage the camera stays between the walls, looking along it
     return { pos, look, room }; },
   // The spot, heading, tilt and distance are each eased on their own and the camera is worked out from those, so it stays steady while you walk and turn.
@@ -98,11 +102,11 @@ const g = {
     if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); this.money.hurt(); const l = HIT_LINES[kind]; setTimeout(() => { ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
   },
 };
-input.onView = () => { if (g.control || g.driving) g.setView(!g.fp); }; let ticks = 0;
+input.onView = () => { if (g.control || g.driving || g.seat) g.setView(!g.fp); }; let ticks = 0;
 
 const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { setMuted(m); if (m) hush(); muteBtn.setAttribute('aria-pressed', String(m)); muteBtn.setAttribute('aria-label', m ? 'Unmute sound' : 'Mute sound'); };
 // Speech bubbles stay off the player, and off the dogs most of all
-ui.keep = () => { const p = g.player.group.getWorldPosition(new THREE.Vector3()), L = g.fp && g.control ? [] : [{ x: p.x, y: p.y + (g.petting ? 0.95 : 1.2), z: p.z, r: 0.42, w: g.control ? 1.2 : 2.5 }]; if (g.outside && !g.world) L.push(...g.npcs.keep(g)); return g.keep ? L.concat(g.keep) : L; };
+ui.keep = () => { const p = g.player.group.getWorldPosition(new THREE.Vector3()), L = g.fp && (g.control || g.seat) ? [] : [{ x: p.x, y: p.y + (g.petting ? 0.95 : 1.2), z: p.z, r: 0.42, w: g.control ? 1.2 : 2.5 }]; if (g.outside && !g.world) L.push(...g.npcs.keep(g)); return g.keep ? L.concat(g.keep) : L; };
 // Up to two things to do with whoever is standing there: E for the first, Q for the second
 let pets = []; const petBtns = [...document.querySelectorAll('#pets button')], doPet = (i) => { if ((g.control || g.taps) && !document.body.classList.contains('paused')) pets[i]?.run(g); }; petBtns.forEach((b, i) => { b.onclick = () => { b.blur(); doPet(i); }; }); addEventListener('keydown', (e) => { const i = ['KeyE', 'KeyQ'].indexOf(e.code); if (i >= 0 && !e.repeat) doPet(i); });
 const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.taps ? g.taps : g.outside && !g.world && g.control ? [...(g.pumps?.offers() || []), ...g.scooter.offers(), ...g.npcs.pets(), ...(g.offers?.() || [])].slice(0, 2) : g.world?.offers && g.control ? g.world.offers(g).slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
@@ -120,7 +124,7 @@ function wallStop(q, x0, z0) { if (q.y > -0.6) return; const up = (x, z) => g.st
 const WALK = [5.6, 3.1], RUN = [9.6, 4.8]; // metres a second, outside and in
 function playerMove(dt) {
   const p = g.player, W = g.world, inX = input.x, inY = input.y, mag = Math.min(1, Math.hypot(inX, inY));
-  g.camYaw -= input.lookX * 0.0052; g.camPitch = clamp(g.camPitch + input.lookY * 0.0044, g.fp ? -0.85 : -0.28, g.fp ? 1.25 : 1); input.lookX = input.lookY = 0; input.dragging = Math.max(0, input.dragging - dt);
+  g.lookAround(); input.dragging = Math.max(0, input.dragging - dt);
   const n0 = g.outside ? 0 : 1, sprint = input.run && mag > 0.4, SC = g.scoot, max = SC ? SC.top(dt, mag) : (sprint ? RUN : WALK)[n0]; g.vel = lerp(g.vel || 0, mag * max, ease(dt, SC ? (mag * max > g.vel ? 1.7 : 2.6) : g.vel > WALK[n0] ? 5 : 9)); g.kick = lerp(g.kick || 0, SC ? clamp(g.vel / 9.5, 0, 1) * 6 + SC.k * 9 : clamp((g.vel - WALK[n0]) / (RUN[n0] - WALK[n0]), 0, 1) * 8, ease(dt, 6)); const px = p.pos.x, pz = p.pos.z; let moving = g.vel > 0.15;
   if (mag > 0.05) { const a = g.camYaw + Math.atan2(-inX, inY); if (SC) { g.head = (g.head ?? a) + clamp(angDiff(g.head ?? a, a) * (1 - Math.exp(-dt * 6)), -dt * 3.6, dt * 3.6); p.group.rotation.y = g.head; } else { g.head = a; p.group.rotation.y += angDiff(p.group.rotation.y, a) * (1 - Math.exp(-dt * 12)); } if (!input.dragging && inY > -0.35) g.camYaw += angDiff(g.camYaw, a) * (1 - Math.exp(-dt * (SC ? 2 : 1.25))) * Math.min(1, Math.abs(inX) * 1.2 + 0.1); }
   // On the ground the street's simple outlines guide you. In the air or up on something, the real shapes do: over, onto or under whatever there's room for
@@ -165,7 +169,7 @@ function updateSorry(dt) {
 }
 function firstPerson(dt) {
   const p = g.player, e = g.eye || (g.eye = new THREE.Vector3()), v = (g.fpv ||= { at: -9 }), k = v.at < ticks - 1 ? 1 : ease(dt, 30); if (k === 1) { v.yaw = g.camYaw; v.pitch = g.camPitch; v.y = p.pos.y; } v.at = ticks; v.yaw += angDiff(v.yaw, g.camYaw) * k; v.pitch = lerp(v.pitch, g.camPitch, k); v.y = lerp(v.y, p.pos.y, g.air ? 1 : ease(dt, 18)); v.dip = lerp(v.dip || 0, g.outside && !g.world ? dip(p.pos.x, p.pos.z) : 0, ease(dt, 14));
-  const a = 0.2 - v.pitch, sx = Math.sin(v.yaw), sz = Math.cos(v.yaw); e.set(p.pos.x + sx * 0.1, v.y + v.dip + (g.scoot ? 0.3 : 0) + 1.6 * (look.h || 1) + Math.sin(p.ph * 2) * 0.03 * p.amp, p.pos.z + sz * 0.1); camera.position.copy(e); camera.fov = lerp(camera.fov, g.fov + 8 + (g.kick || 0), ease(dt, 12)); (g.lookAtV ||= new THREE.Vector3()).set(e.x + sx * Math.cos(a) * 3, e.y + Math.sin(a) * 3, e.z + sz * Math.cos(a) * 3); camera.lookAt(g.lookAtV);
+  const a = 0.2 - v.pitch, sx = Math.sin(v.yaw), sz = Math.cos(v.yaw); e.set(p.pos.x + sx * 0.1, v.y + v.dip + (g.scoot ? 0.3 : 0) + 1.6 * (look.h || 1) - (g.low || 0) + Math.sin(p.ph * 2) * 0.03 * p.amp, p.pos.z + sz * 0.1); camera.position.copy(e); camera.fov = lerp(camera.fov, g.fov + 8 + (g.kick || 0), ease(dt, 12)); (g.lookAtV ||= new THREE.Vector3()).set(e.x + sx * Math.cos(a) * 3, e.y + Math.sin(a) * 3, e.z + sz * Math.cos(a) * 3); camera.lookAt(g.lookAtV);
 }
 
 // Run over: completely flat, then peeled up like paper, then popped back into 3D
@@ -207,9 +211,9 @@ function tickGame(dt) {
   if (g.ready) {
     for (const t of [...g.timers]) { t.t -= dt; if (t.t < 0) { g.timers.splice(g.timers.indexOf(t), 1); t.fn(); } } for (const f of [...g.everyFrame]) f(dt);
     g.grace = Math.max(0, (g.grace || 0) - dt);
-    if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && !g.high && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
+    if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.seat) { g.vel = 0; g.seat(dt); } else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && !g.high && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
     if (g.outside && !g.world) { g.npcs.update(dt, g); g.smush.tick(dt); } if (g.world) g.world.update(dt);
-    g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); document.body.classList.toggle('scooting', !!g.scoot); lookMode(busyUI() || g.map?.on || g.roadwork.state.busy ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
+    const eyes = g.fp && (g.control || !!g.seat); g.player.mesh.visible = !eyes; if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && eyes) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving || !!g.seat; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); document.body.classList.toggle('scooting', !!g.scoot); lookMode(busyUI() || g.map?.on || g.roadwork.state.busy ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
     const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z); g.street.sky.position.set(camera.position.x, 0, camera.position.z);
   }
   g.map?.tick(dt); const host = g.world?.scene || scene; if (camera.parent !== host) host.add(camera); camera.updateProjectionMatrix();
