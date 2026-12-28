@@ -3,19 +3,20 @@ import { ownFaherty } from './faherty.js';
 import { own as wear } from './homer.js';
 import { letGo } from './carry.js';
 import { HOMER, SHOP } from './config.js';
+import { CLOTHS } from './clothes.js';
 
 const JEANS = '#3a5f94', PLAIN = { shirt: null, kurta: false, coat: false, vest: null, sash: null, scarf: null, shuka: null, tie: null, jacket: null, zip: null, stripe: null, popped: null, belt: null };
 export const TOPS = {
   own: { label: 'What I flew in' },
   whites: { label: 'Tennis whites', on: { ...PLAIN, topColor: '#fbfaf5', sleeves: 'short', under: '#fbfaf5', trim: null, bottom: 'shorts', bottomColor: '#f6f4ec', shoeColor: '#ffffff', sole: '#5f9a5a' } },
   robe: { label: 'The good robe', on: { ...PLAIN, coat: true, topColor: '#7a2436', sleeves: 'long', under: '#f4ead6', trim: null, bottom: 'pants', bottomColor: '#5f1c2b', shoeColor: '#c9a05a', sole: '#8a6a3a' } },
-  linen: { label: 'The linen shirt', bought: true }, flannel: { label: 'The flannel', bought: true },
+  ...Object.fromEntries(Object.entries(CLOTHS).map(([k, c]) => [k, { label: `${c.name} ${c.of === 'linen' ? 'linen shirt' : 'flannel'}`, bought: true }])),
 };
-export const wardrobe = (g) => (g.closet ||= { tops: [], hats: [], jeans: false, belt: false, bags: [], goods: [], on: 'own' });
+export const wardrobe = (g) => { const c = (g.closet ||= { tops: [], hats: [], jeans: false, belt: false, bags: [], goods: [], on: 'own' }); c.away ||= ['top:whites', 'top:robe']; return c; }; // away: what's been left in the closet at home. The rest is with you
 // Anything you put on for the first time gets a hanger
-export function keep(g, kind, id) { const c = wardrobe(g); if (kind === 'jeans' || kind === 'belt') c[kind] = true; else if (id != null && !c[kind].includes(id)) c[kind].push(id); }
+export function keep(g, kind, id) { const c = wardrobe(g); if (kind === 'jeans' || kind === 'belt' || kind === 'board') c[kind] = true; else if (id != null && !c[kind].includes(id)) c[kind].push(id); }
 // Whatever you're wearing, whichever shop it came from, is on the list
-export function stock(g) { const c = wardrobe(g), L = g.leather || {}; if (g.shirt) keep(g, 'tops', g.shirt); if (g.hat) keep(g, 'hats', g.hat); if (g.jeans) keep(g, 'jeans'); if (L.belt) keep(g, 'belt'); return c; }
+export function stock(g) { const c = wardrobe(g), L = g.leather || {}; if (g.shirt) keep(g, 'tops', g.shirt); if (g.hat) keep(g, 'hats', g.hat); if (g.jeans) keep(g, 'jeans'); if (L.belt) keep(g, 'belt'); if (g.board) keep(g, 'board'); for (const s of ['L', 'R']) if (L[s]) keep(g, 'bags', L[s]); if (g.bag != null && g.bag < 3) keep(g, 'goods', g.bag); return c; }
 
 // Start again from what you flew in, then put on what you chose
 export function dressAs(g, top, jeans = g.jeans) {

@@ -7,6 +7,7 @@ import { createOutlook } from './outlook.js';
 import { furnish, homeLife } from './homelife.js';
 import { makeBoard } from './board.js';
 import { cosy } from './cosy.js';
+import { hangCork } from './snaps.js';
 import { makeMirror } from './mirror.js';
 import { sfx } from './audio.js';
 
@@ -50,7 +51,7 @@ export function roomKit(X, Z0, Z1, H) {
       for (const [x, z, q] of hits) { const dx = p.x - x, dz = p.z - z, m = q + r, d = Math.hypot(dx, dz) || 1e-3; if (d < m) { p.x = x + dx / d * m; p.z = z + dz / d * m; } }
       for (const [x0, x1, z0, z1] of boxes) { const a = p.x - (x0 - r), c = x1 + r - p.x, e = p.z - (z0 - r), f = z1 + r - p.z; if (a > 0 && c > 0 && e > 0 && f > 0) { const m = Math.min(a, c, e, f); if (m === a) p.x = x0 - r; else if (m === c) p.x = x1 + r; else if (m === e) p.z = z0 - r; else p.z = z1 + r; } }
       p.x = clamp(p.x, -X + 0.4, X - 0.4); p.z = clamp(p.z, Z0 + 0.42, Z1 - 0.4);
-    }, start: [k.dx, Z1 - 1], atDoor: (p) => Math.abs(p.x - k.dx) < 0.62 && p.z > Z1 - 0.62, ...o };
+    }, board: k.board, start: [k.dx, Z1 - 1], atDoor: (p) => Math.abs(p.x - k.dx) < 0.62 && p.z > Z1 - 0.62, ...o };
   };
   return k;
 }
@@ -84,7 +85,7 @@ export const F = {
 
 const floorBoards = (k, w, len, cs) => { for (let x = -k.X, i = 0; x < k.X - 0.01; x += w, i++) for (let z = k.Z0 - (i * 0.77 % len); z < k.Z1; z += len) { const a = Math.max(z, k.Z0), e = Math.min(z + len - 0.015, k.Z1); if (e > a) k.b(w - 0.008, 0.05, e - a, P(cs), Math.min(x + w / 2, k.X), -0.025, (a + e) / 2, 0, 0, 0, 0.05); } k.b(k.X * 2, 0.02, k.Z1 - k.Z0, '#6a4a30', 0, -0.055, (k.Z0 + k.Z1) / 2); };
 const rug = (k, w, d, x, z, c, bands, ry = 0) => { const o = [bx(w, 0.016, d, c, 0, 0.008, 0, 0, 0, 0, 0.04)]; bands.forEach(([q, t, col]) => { for (const s of q ? [1, -1] : [1]) o.push(bx(w - 0.06, 0.004, t, col, 0, 0.018, s * q * d / 2)); }); for (const s of [1, -1]) for (let i = 0; i < w / 0.09; i++) o.push(bx(0.02, 0.008, 0.09, '#f4efe3', -w / 2 + 0.05 + i * 0.09, 0.005, s * (d / 2 + 0.045))); k.put(o, x, z, ry); };
-const mine = (g, k, x, z, ry, rz = 0.1) => { if (!g.board) return; const b = makeBoard(); b.position.set(x, 0.94, z); b.rotation.set(0, ry, rz, 'YXZ'); k.scene.add(b); }; // your surfboard waits against the wall
+const mine = (g, k, x, z, ry, rz = 0.1) => { const b = makeBoard(); k.board = b; b.position.set(x, 0.94, z); b.rotation.set(0, ry, rz, 'YXZ'); k.scene.add(b); }; // your surfboard waits against the wall
 
 const MAKE = {
   // One warm room up under the tiles: bed, espresso, three moons, and a little balcony over the tables
@@ -106,7 +107,7 @@ const MAKE = {
     for (const s of [1, -1]) b(0.03, 1.5, 0.03, BLK, 4.12, 0.75, 0.5 + s * 0.6); b(0.03, 0.03, 1.24, BLK, 4.12, 1.5, 0.5); for (let i = 0; i < 8; i++) k.L.push(xf(loft([{ y: -0.72, x: 0.03, z: 0.2 }, { y: -0.1, x: 0.028, z: 0.2 }, { y: 0, x: 0.015, z: 0.07 }], P(['#f4efe3', '#23344c', '#c9764e', '#8fa7a0', '#d9c39a', '#5f7a5a']), OCT, 0.05), 4.12, 1.44, 0.02 + i * 0.135)); block(3.86, X, -0.16, 1.16); rug(k, 2, 2.7, 0.35, 0.5, '#e9d3b0', [[0.86, 0.09, '#b5532f'], [0.7, 0.04, '#2f6f86'], [0, 0.16, '#b5532f'], [0.24, 0.05, '#2f6f86']]); put(F.plant(1.05), -2.95, 2.92); round(-2.95, 2.92, 0.3); put(F.plant(0.7, '#e9dcc2', 7), 4.1, -2.2); round(4.1, -2.2, 0.24);
     for (let i = 0; i <= 14; i++) { const t = i / 14; k.glow(xf(ico(0.032, 0, '#ffe7ad'), -4.3 + t * 8.6, 2.74 - Math.sin(t * Math.PI * 3) ** 2 * 0.13, Z0 + 0.1)); } mine(g, k, 1.02, Z1 - 0.28, Math.PI, 0.08);
     const life = furnish(k, { fridge: [4.02, Z1 - 0.35, Math.PI, 0.66, 1.5, '#c8392f', '#e9edee', 0.66], player: [-2.02, Z0 + 0.26, 0, '#c89a62', '#5a3a26'], dresser: [X - 0.26, -1.05, -Math.PI / 2, '#8fa79a'] });
-    return k.done({ life, bed: { x: -2, z: 1.4, r: 1.05, at: [-3.36, 1.42, Math.PI / 2], w: 1.55, c: '#fdf6e8', throwC: '#b5532f' }, couch: { x: -3.5, z: Z0 + 0.5, ry: 0, w: 1.6 }, lamp: { x: -0.35 }, bowl: { x: 2.02, y: 0.76, z: -2.03 }, mirrors: [[-1.87, Z1 - 0.02, Math.PI]], stove: { x: 2.79, y: 0.945, z: Z1 - 0.34, ry: Math.PI }, plate: { x: 2.02, y: 0.76, z: -1.62, stand: [2.02, -1.12] }, tour: [[[3.6, 1.95, 2.3], [-1.2, 1.0, -0.6]], [[1.1, 1.62, 1.5], [0.5, 1.35, -3]]] });
+    return k.done({ life, cork: [X, 2.12, 0.5, -Math.PI / 2], bed: { x: -2, z: 1.4, r: 1.05, at: [-3.36, 1.42, Math.PI / 2], w: 1.55, c: '#fdf6e8', throwC: '#b5532f' }, couch: { x: -3.5, z: Z0 + 0.5, ry: 0, w: 1.6 }, lamp: { x: -0.35 }, bowl: { x: 2.02, y: 0.76, z: -2.03 }, mirrors: [[-1.87, Z1 - 0.02, Math.PI]], stove: { x: 2.79, y: 0.945, z: Z1 - 0.34, ry: Math.PI }, plate: { x: 2.02, y: 0.76, z: -1.62, stand: [2.02, -1.12] }, tour: [[[3.6, 1.95, 2.3], [-1.2, 1.0, -0.6]], [[1.1, 1.62, 1.5], [0.5, 1.35, -3]]] });
   },
   // White walls and a lot of glass, up behind the 1220 sign
   flat(g, look) {
@@ -123,7 +124,7 @@ const MAKE = {
     for (let i = 0; i < 17; i++) b(0.045, 2.5, 0.09, P(OAK), -X + 0.12 + i * 0.165, 1.25, 1.35, 0, 0, 0, 0.05); b(2.8, 0.06, 0.12, OAK[1], -3.65, 2.5, 1.35); b(2.8, 0.05, 0.12, OAK[1], -3.65, 0.025, 1.35); block(-X, -2.24, 1.28, 1.42); put(F.bed(1.75, '#cfae82', '#ffffff', '#9fb0a0', 1.05), -3.9, 2.78, Math.PI / 2); block(-X, -2.82, 1.8, 3.72); put(F.table(0.2, 0.48, '#dcc09a', '#b98a58'), -4.65, 1.68); k.glow(xf(cyl(0.08, 0.13, 0.18, 9, '#ffe9c4', 0.02), -4.65, 0.74, 1.68)); k.L.push(xf(cyl(0.03, 0.05, 0.14, 7, '#7f9a8c'), -4.65, 0.57, 1.68));
     put(F.olive(1.25), 4.3, -2.75); round(4.3, -2.75, 0.36); put(F.plant(0.9, '#f4efe6', 10), 0.35, 3.7); round(0.35, 3.7, 0.28); mine(g, k, 3.15, Z1 - 0.28, Math.PI, 0.08);
     const life = furnish(k, { fridge: [X - 0.35, 2.52, -Math.PI / 2, 0.76, 1.95, '#d3d6d8', '#8d9296', 0], player: [-X + 0.26, 0.68, Math.PI / 2, '#dcc09a', '#b98a58'], dresser: [-0.9, Z1 - 0.26, Math.PI, '#efe7d8'] });
-    return k.done({ life, bg: '#efe9dd', bed: { x: -2.4, z: 2.8, r: 1.05, at: [-3.9, 2.78, Math.PI / 2], w: 1.75, c: '#ffffff', throwC: '#9fb0a0' }, couch: { x: -4.42, z: -1.3, ry: Math.PI / 2, w: 2.7 }, lamp: { x: 2.25 }, bowl: { x: 2.5, y: 0.96, z: 0.3 }, mirrors: [[-2.05, Z1 - 0.02, Math.PI]], stove: { x: X - 0.34, y: 0.945, z: 0.128, ry: -Math.PI / 2 }, plate: { x: 2.72, y: 0.96, z: 0.95, stand: [3.55, 0.95] }, tour: [[[4.3, 2.1, 3.2], [-2.2, 0.9, -1.4]], [[1, 1.7, 1.2], [0, 1.25, -4]]] });
+    return k.done({ life, cork: [-X, 1.78, 0.55, Math.PI / 2, 0.88], bg: '#efe9dd', bed: { x: -2.4, z: 2.8, r: 1.05, at: [-3.9, 2.78, Math.PI / 2], w: 1.75, c: '#ffffff', throwC: '#9fb0a0' }, couch: { x: -4.42, z: -1.3, ry: Math.PI / 2, w: 2.7 }, lamp: { x: 2.25 }, bowl: { x: 2.5, y: 0.96, z: 0.3 }, mirrors: [[-2.05, Z1 - 0.02, Math.PI]], stove: { x: X - 0.34, y: 0.945, z: 0.128, ry: -Math.PI / 2 }, plate: { x: 2.72, y: 0.96, z: 0.95, stand: [3.55, 0.95] }, tour: [[[4.3, 2.1, 3.2], [-2.2, 0.9, -1.4]], [[1, 1.7, 1.2], [0, 1.25, -4]]] });
   },
   // Terracotta, beams, a fire going, and the courtyard fountain below
   townhouse(g, look) {
@@ -146,7 +147,7 @@ const MAKE = {
     for (let i = 0; i < 9; i++) { const x = -1.35 - i * 0.36, y = (i + 1) * 0.2; b(0.38, 0.05, 1, '#c4704a', x, y, Z1 - 0.52, 0, 0, 0, 0.06); b(0.36, y, 0.98, PL, x, y / 2 - 0.03, Z1 - 0.52, 0, 0, 0, 0.01); for (let j = 0; j < 5; j++) b(0.02, 0.15, 0.17, (i + j) % 2 ? '#2b4fa6' : '#f2c838', x + 0.187, y - 0.1, Z1 - 0.92 + j * 0.2, 0, 0, 0, 0.08); } for (let i = 0; i < 9; i++) b(0.022, 0.86, 0.022, BLK, -1.35 - i * 0.36, (i + 1) * 0.2 + 0.43, Z1 - 1); b(3.4, 0.035, 0.04, BLK, -2.79, 1.0 + 0.88, Z1 - 1, 0, 0, -Math.atan2(0.2, 0.36)); block(-X, -1.12, Z1 - 1.06, Z1); put(F.shelf(1.5, 4, DARK[1]), -0.15, Z1 - 0.16, Math.PI); block(-0.92, 0.62, Z1 - 0.34, Z1); put(F.crate(13), 2.45, 3.9, 0.35); round(2.45, 3.9, 0.42); put(F.plant(1.15, '#2b4fa6', 11), -4.85, -3.2); round(-4.85, -3.2, 0.32); put(F.plant(0.85, '#c4704a'), 4.95, -3.35); round(4.95, -3.35, 0.27); mine(g, k, 1.75, -3.62, 0, 0.09);
     const life = furnish(k, { fridge: [X - 0.35, 0.5, -Math.PI / 2, 0.72, 1.7, '#2f5f86', '#d9b45a', 0.64], player: [-1.8, Z0 + 0.26, 0, '#553826', '#2a1a12'], dresser: [-X + 0.26, 2.55, Math.PI / 2, '#6a4430', 1.15, -0.3] });
     put(F.stove(), X - 0.33, -0.34, -Math.PI / 2); block(X - 0.66, X, -0.66, -0.02);
-    let t = 0; return k.done({ life, bg: '#e9d2b0', bed: { x: 2.85, z: 2.75, r: 1.05, at: [X - 1.17, 2.75, -Math.PI / 2], w: 1.8, c: '#fdf6e8', throwC: '#2f5f86' }, couch: { x: -1.65, z: -0.3, ry: -Math.PI / 2, w: 2.3 }, lamp: { x: 1.95 }, bowl: { x: 3.35, y: 0.79, z: -1.55, r: 1.8 }, mirrors: [[-X + 0.02, 1.4, Math.PI / 2]], stove: { x: X - 0.33, y: 0.945, z: -0.34, ry: -Math.PI / 2 }, plate: { x: 3.55, y: 0.79, z: -0.62, stand: [3.35, 0.05] }, tour: [[[4.6, 2.3, 0.6], [-3.4, 0.9, -0.2]], [[0.4, 1.75, 1.9], [0, 1.1, -4.6]]], tick(dt) { t += dt; fire.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 2.1 + i * 2) * 0.07, 1 + Math.sin(t * 2.6 + i * 1.7) * 0.1, 1); m.rotation.y = t * 0.3 + i; }); } });
+    let t = 0; return k.done({ life, cork: [2.75, 1.78, Z1, Math.PI], bg: '#e9d2b0', bed: { x: 2.85, z: 2.75, r: 1.05, at: [X - 1.17, 2.75, -Math.PI / 2], w: 1.8, c: '#fdf6e8', throwC: '#2f5f86' }, couch: { x: -1.65, z: -0.3, ry: -Math.PI / 2, w: 2.3 }, lamp: { x: 1.95 }, bowl: { x: 3.35, y: 0.79, z: -1.55, r: 1.8 }, mirrors: [[-X + 0.02, 1.4, Math.PI / 2]], stove: { x: X - 0.33, y: 0.945, z: -0.34, ry: -Math.PI / 2 }, plate: { x: 3.55, y: 0.79, z: -0.62, stand: [3.35, 0.05] }, tour: [[[4.6, 2.3, 0.6], [-3.4, 0.9, -0.2]], [[0.4, 1.75, 1.9], [0, 1.1, -4.6]]], tick(dt) { t += dt; fire.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 2.1 + i * 2) * 0.07, 1 + Math.sin(t * 2.6 + i * 1.7) * 0.1, 1); m.rotation.y = t * 0.3 + i; }); } });
   },
 };
 
@@ -157,13 +158,13 @@ export function makeHome(id, g) {
 // ---------- Going home ----------
 // first: you just bought it, so you get the tour. home: called once you're in
 export async function homeVisit(g, ui, when, id, first, home) {
-  const { player: pl, camera: cam } = g, H = HOMES.find((h) => h.id === id), out = SPOTS[id].out; g.homeId = id; g.control = false; g.setObjective(null); g.npcs.clearHazards(); sfx.door(); await ui.fade(true); const room = makeHome(id, g); const D = room.life.dresser, back = D.f(-0.19), glass = [...room.mirrors.map((m) => makeMirror(g, room, ...m)), makeMirror(g, room, back.x, back.z, D.ry, { w: 1, h: 1.2, y: 0.93, frame: '#b98652' })]; const life = homeLife(g, ui, room), home_ = cosy(g, ui, room, life), shut = () => { for (const m of glass) m.shut(); home_.stop(); life.stop(); room.shut(); }; g.temp.push(shut);
+  const { player: pl, camera: cam } = g, H = HOMES.find((h) => h.id === id), out = SPOTS[id].out; g.homeId = id; g.control = false; g.setObjective(null); g.npcs.clearHazards(); sfx.door(); await ui.fade(true); const room = makeHome(id, g); const D = room.life.dresser, back = D.f(-0.19), glass = [...room.mirrors.map((m) => makeMirror(g, room, ...m)), makeMirror(g, room, back.x, back.z, D.ry, { w: 1, h: 1.2, y: 0.93, frame: '#b98652' })]; const life = homeLife(g, ui, room), home_ = cosy(g, ui, room, life), cork = hangCork(g, ui, room, life), shut = () => { for (const m of glass) m.shut(); home_.stop(); life.stop(); room.shut(); }; g.temp.push(shut);
   g.enter(room, ...room.start, Math.PI);
   // The first time, a slow look around the place before you get to walk in
   if (first) { ui.bars(true); pl.group.visible = false; await ui.fade(false, 700); ui.marker(`Home<small>${H.address}</small>`, true); for (const [i, [a, b]] of room.tour.entries()) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), q = room.tour[i + 1]?.[0]; await g.shot(3.4, (k) => { const s = k * k * (3 - 2 * k); cam.position.copy(A); if (q) cam.position.lerp(new THREE.Vector3(...q), s * 0.45); else cam.position.z -= s * 1.1; cam.fov = cam.aspect < 1 ? 74 : 56; cam.lookAt(B); }); if (i === 0) g.cut(0.6); } ui.marker(''); pl.group.visible = true; ui.bars(false); g.cut(0.5); g.settle(); } else await ui.fade(false);
   g.control = true; home?.(); { const u = room.update; room.update = (dt) => { u(dt); life.tick(dt); home_.tick(dt); }; } ui.hint(first ? 'Put a record on, try the fridge and the dresser. Walk out the door when you’re ready' : 'Fridge, records, dresser, bed. Walk back out the door when you’re ready', 5600);
   const p = pl.pos;
-  room.offers = () => [...life.offers(), ...home_.offers()].sort((a, b) => a.d - b.d); // whatever is closest gets the buttons
+  room.offers = () => [...life.offers(), ...home_.offers(), ...cork.offers()].sort((a, b) => a.d - b.d); // whatever is closest gets the buttons
   await when(g, () => g.control && room.atDoor(p));
   g.control = false; ui.hint('', 1); sfx.door(); await ui.fade(true); g.temp.splice(g.temp.indexOf(shut), 1); shut(); g.exit(out.x, out.z, out.yaw); await ui.fade(false); g.control = true;
 }

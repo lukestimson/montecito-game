@@ -12,7 +12,7 @@ export function createMenu(g, renderer, { mute, going, redraw }) {
   const box = $('#pause'), btn = $('#menu'), [keep, who, sound, over] = box.querySelectorAll('button'), title = box.querySelector('b'); let on = false, stale = false, picker = null, asking = false;
   const M = { get on() { return on; } }, body = document.body, busy = () => el.begin.classList.contains('on');
   const words = () => { sound.textContent = isMuted() ? 'Turn sound on' : 'Turn sound off'; };
-  function open() { if (on || g.map?.on || asking || el.ask.classList.contains('on')) return false; on = true; hold(true); holdWaits(true); input.rest(); lookMode('free'); body.classList.add('paused'); return true; }
+  function open() { if (on || g.map?.on || g.inv?.on || asking || el.ask.classList.contains('on')) return false; on = true; hold(true); holdWaits(true); input.rest(); lookMode('free'); body.classList.add('paused'); return true; }
   function close() { if (!on) return; on = false; box.classList.remove('on'); body.classList.remove('paused'); holdWaits(false); hold(false); input.rest(true); }
 
   M.open = () => { if (!open()) return; title.textContent = busy() ? 'Menu' : 'Paused'; keep.textContent = busy() ? 'Go back' : 'Keep playing'; over.hidden = busy() || !going(); words(); box.classList.add('on'); keep.focus({ preventScroll: true }); };
@@ -29,14 +29,14 @@ export function createMenu(g, renderer, { mute, going, redraw }) {
   // Keys go to the menu alone while it's open: nothing leaks through to the game
   addEventListener('keydown', (e) => {
     if (asking || el.ask.classList.contains('on')) return;
-    if (!on) { if (e.code === 'Escape' && !e.repeat && !g.map?.on) { e.stopImmediatePropagation(); e.preventDefault(); M.open(); } return; }
+    if (!on) { if (e.code === 'Escape' && !e.repeat && !g.map?.on && !g.inv?.on) { e.stopImmediatePropagation(); e.preventDefault(); M.open(); } return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return; e.stopImmediatePropagation(); const up = picker?.on;
     if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) up ? picker.shut() : close(); } else if (e.code === 'KeyM' && !e.repeat) { mute(); words(); }
     else if (e.code === 'Tab') { const l = [...(up ? $('#pick') : box).querySelectorAll('button')].filter((b) => !b.hidden), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); }
     else if (up) picker.key(e); else { const d = { ArrowDown: 1, ArrowUp: -1, KeyS: 1, KeyW: -1 }[e.code]; if (d) { const l = [...box.querySelectorAll('button')].filter((b) => !b.hidden); e.preventDefault(); l[(l.indexOf(document.activeElement) + d + l.length) % l.length].focus(); } }
   }, true);
   // While the mouse is looking around, the browser keeps the first Esc for itself and only says the mouse has been let go. Switching to another window does that too, so check we're still in front
-  input.onFreed = () => setTimeout(() => { if (!on && document.hasFocus() && !document.hidden && body.classList.contains('play')) M.open(); }, 60);
+  input.onFreed = () => setTimeout(() => { if (!on && !g.inv?.on && document.hasFocus() && !document.hidden && body.classList.contains('play')) M.open(); }, 60);
   addEventListener('resize', () => { if (picker?.on) picker.layout(); }); M.stale = () => { stale = true; };
 
   // Runs instead of the game, once a frame

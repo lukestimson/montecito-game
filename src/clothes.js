@@ -2,11 +2,20 @@
 import * as THREE from 'three';
 import { box, cyl, loft, xf, lerp, clamp, OCT, HEX } from './geo.js';
 
-// Modeled from the photos on fahertybrand.com. pitch: how far apart the lines sit, line: how wide they are
+// Modeled from the photos on fahertybrand.com. pitch: how far apart the lines sit, line: how wide they are. of: which shirt it is, name: what we call the color
+const linen = (name, base, cap, dark, light, deep) => ({ of: 'linen', name, base, cap, dark, button: '#f4f1ea', pitch: 0.044, line: 0.022, long: false, col: (r, c) => (r !== c ? light : deep) });
+const flannel = (name, base, cap, dark, cross, across, down, button = '#cfc6a6') => ({ of: 'flannel', name, base, cap, dark, button, pitch: 0.062, line: 0.0105, long: true, col: (r, c, i, j) => (r && c ? cross : r ? across[i % 2 ? 0 : 1] : c ? down[j % 2 ? 0 : 1] : base) });
 export const CLOTHS = {
-  linen: { base: '#b9c9e6', cap: '#c0ceea', dark: '#a3b6d8', button: '#f4f1ea', pitch: 0.044, line: 0.022, long: false, col: (r, c) => (r !== c ? '#c6d3ec' : '#b4c5e4') }, // Palma, Blue Basketweave
-  flannel: { base: '#2f3b44', cap: '#36434c', dark: '#27323a', button: '#cfc6a6', pitch: 0.062, line: 0.0105, long: true, col: (r, c, i, j) => (r && c ? '#dcd2a8' : r ? (i % 2 ? '#a7a888' : '#6d8794') : c ? (j % 2 ? '#a7a888' : '#6d8794') : '#2f3b44') }, // Timberline, Alpine Moss Plaid
+  linen: linen('Blue', '#b9c9e6', '#c0ceea', '#a3b6d8', '#c6d3ec', '#b4c5e4'), // Palma, Blue Basketweave
+  'linen-coral': linen('Coral', '#eeb29b', '#f2bba6', '#d9977f', '#f6cdbc', '#eaa68d'),
+  'linen-sage': linen('Sage', '#b3c5a2', '#bccdac', '#9bb088', '#c8d6ba', '#abbf99'),
+  'linen-sand': linen('Sand', '#ecdcb9', '#f1e3c5', '#d6c298', '#f6ebd2', '#e7d4ab'),
+  flannel: flannel('Moss', '#2f3b44', '#36434c', '#27323a', '#dcd2a8', ['#a7a888', '#6d8794'], ['#a7a888', '#6d8794']), // Timberline, Alpine Moss Plaid
+  'flannel-red': flannel('Red', '#a63a2e', '#b04337', '#862b22', '#f3dfc0', ['#24272c', '#e6b06a'], ['#24272c', '#e6b06a'], '#f0e2c6'),
+  'flannel-ochre': flannel('Ochre', '#c98f3c', '#d29a48', '#a87229', '#fbf1d8', ['#5a3a26', '#f3dfb4'], ['#5a3a26', '#f3dfb4'], '#5a3a26'),
+  'flannel-cream': flannel('Cream', '#ebe1cb', '#f1e8d5', '#d3c6aa', '#23344c', ['#4f7391', '#b9683f'], ['#4f7391', '#b9683f'], '#8a6242'),
 };
+export const colorsOf = (kind) => Object.keys(CLOTHS).filter((k) => CLOTHS[k].of === kind);
 const _c = new THREE.Color(), mod = (a, n) => ((a % n) + n) % n;
 // Like loft(), but cut into the cells of a pattern. Rows line up with height, so sleeves match the body
 export function woven(rings, section, W) {

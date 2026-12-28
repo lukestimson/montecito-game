@@ -284,12 +284,14 @@ async function iceCream(g) {
 }
 
 // ---------- Honor Market ----------
-const BAG = 12, GOODS = [{ label: 'Porcelain poodle', price: '$340', cost: 340, make: () => dogStatue('poodle'), line: 'Great choice. He’s from Portugal. He doesn’t like children.' }, { label: '“Beige: A Life”', price: '$195', cost: 195, make: () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), line: 'Stunning. Nobody has ever opened one.' }, { label: 'Mini Porsche', price: '$1,250', cost: 1250, make: () => miniPorsche('#d3241d'), line: 'Smart. It’s the only one you can park on this street.' }, { label: 'Groceries', price: '$94', cost: 94, make: () => groceries(), line: 'Six strawberries, oat milk and an egg with a name. You’re basically a farmer.' }];
+const BAG = 12; export const GOODS = [{ label: 'Porcelain poodle', price: '$340', cost: 340, make: () => dogStatue('poodle'), line: 'Great choice. He’s from Portugal. He doesn’t like children.' }, { label: '“Beige: A Life”', price: '$195', cost: 195, make: () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), line: 'Stunning. Nobody has ever opened one.' }, { label: 'Mini Porsche', price: '$1,250', cost: 1250, make: () => miniPorsche('#d3241d'), line: 'Smart. It’s the only one you can park on this street.' }, { label: 'Groceries', price: '$94', cost: 94, make: () => groceries(), line: 'Six strawberries, oat milk and an egg with a name. You’re basically a farmer.' }];
 const PACK = [[[0, 0.35, 0], 0.64], [[Math.PI / 2, 0, 0], 0.95], [[Math.PI / 2, Math.PI, 0], 0.72], [[0, 0, 0], 0.95]]; // how each one sits in the bag: turn, size
+// One of them in its Honor Market bag, in your hand
+export function holdGood(g, i) { const tote = makeTote(), it = GOODS[i].make(), at = tote.fit(it, ...PACK[i]); tote.put(it, at); tote.open(1); carryBag(g, tote); g.bag = i; }
 // Back from a break: everything you had on you
 export function dress(g, o) {
   g.closet = o.closet || null; g.larder = o.larder || []; g.togo = o.togo || []; if (o.hat) g.giveHat(o.hat); if (o.jeans) { g.player.recolorPants(JEANS); g.jeans = true; g.stow('jeans'); } if (o.shirt) ownFaherty(g, o.shirt); g.signed = !!o.signed; g.apples = o.apples; g.egg = o.egg || null; g.metGene = !!o.gene;
-  if (GOODS[o.bag]) { const tote = makeTote(), it = GOODS[o.bag].make(), at = tote.fit(it, ...PACK[o.bag]); tote.put(it, at); tote.open(1); carryBag(g, tote); g.bag = o.bag; }
+  if (GOODS[o.bag]) holdGood(g, o.bag);
   const L = o.leather; if (L) { if (L.belt) wear(g, 'belt'); if (L.R) wear(g, L.R, 'R'); if (L.L) wear(g, L.L, 'L'); } if (g.togo.length) carryTogo(g); if (TOPS[g.closet?.on]?.on) dressAs(g, g.closet.on); if (o.board) ownFaherty(g, 'board'); g.fahertyDone = !!o.faherty;
 }
 // Wait for something to be true, checked every frame

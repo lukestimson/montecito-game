@@ -32,6 +32,7 @@ import { dropOff, makeCab } from './arrival.js';
 import { savedTrip, createTrip } from './save.js';
 import './icons.js';
 import { keep } from './closet.js';
+import { createInventory } from './inventory.js';
 import { createMenu } from './menu.js';
 import { countPlays } from './count.js';
 import { makeDoorway, spill } from './doorway.js';
@@ -198,7 +199,7 @@ function updateObjective(dt, now) {
 }
 
 const pace = createPace(renderer, resize); g.pace = pace;
-function frame(t) { requestAnimationFrame(frame); const dt = pace.step(t, !!(g.ready || g.renderOverride)); if (dt) g.menu?.on ? g.menu.tick(dt) : tickGame(dt); }
+function frame(t) { requestAnimationFrame(frame); const dt = pace.step(t, !!(g.ready || g.renderOverride)); if (dt) g.menu?.on ? g.menu.tick(dt) : g.inv?.on ? g.inv.tick(dt) : tickGame(dt); }
 // Shadows are drawn on a grid. Moving that grid in whole squares keeps their edges from crawling as you walk
 const SX = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(), SY = SUN.clone().cross(SX), SQ = 60 / sun.shadow.mapSize.x;
 function aimSun(x, z) { const p = sun.target.position.set(x, 0, z), a = Math.round(p.dot(SX) / SQ) * SQ, b = Math.round(p.dot(SY) / SQ) * SQ, c = p.dot(SUN); p.set(0, 0, 0).addScaledVector(SX, a).addScaledVector(SY, b).addScaledVector(SUN, c); sun.position.copy(p).addScaledVector(SUN, 60); }
@@ -217,7 +218,7 @@ function tickGame(dt) {
     const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z); g.street.sky.position.set(camera.position.x, 0, camera.position.z);
   }
   g.map?.tick(dt); const host = g.world?.scene || scene; if (camera.parent !== host) host.add(camera); camera.updateProjectionMatrix();
-  g.sound?.update(dt); draw(); dissolve.draw(dt); if (g.ready && !g.renderOverride) updateBubbles(camera, dt);
+  g.sound?.update(dt); draw(); if (g.onDrawn) { const f = g.onDrawn; g.onDrawn = null; f(canvas); } dissolve.draw(dt); if (g.ready && !g.renderOverride) updateBubbles(camera, dt);
 }
 
 function parkedCars() {
@@ -251,7 +252,7 @@ async function boot() {
   if (!(again && old.step !== 'intro' && old.p) && params.get('skip') !== '2') { g.cab = makeCab(look); scene.add(g.cab.group); g.cab.room.visible = true; g.cab.group.add(g.cab.arm); }
   camera.position.set(12, 2, 6); camera.lookAt(-60, 1, 0); renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } }); renderer.render(scene, camera); scene.traverse((o) => { if (o.isMesh) o.frustumCulled = o.userData.fc; }); dissolve.warm(); if (g.cab) g.cab.group.visible = false;
   g.gulls = createGulls(g); g.everyFrame.add((dt) => g.gulls.update(dt)); g.map = createMap(g, renderer); g.map.warm();
-  g.sound = createSoundscape(g); setHome(T.country); g.menu = createMenu(g, renderer, { mute: () => toggleMute(!isMuted()), going: () => { const s = g.trip.step || (again && old.step); return !!s && s !== 'intro'; }, redraw: draw }); requestAnimationFrame(frame);
+  g.sound = createSoundscape(g); setHome(T.country); g.menu = createMenu(g, renderer, { mute: () => toggleMute(!isMuted()), going: () => { const s = g.trip.step || (again && old.step); return !!s && s !== 'intro'; }, redraw: draw }); g.inv = createInventory(g, renderer, draw); requestAnimationFrame(frame);
   if (again && old.step !== 'intro' && old.p) return comeBack();
   g.trip.start(); if (!params.has('skip')) await playIntro(g);
   if (!params.has('task') && !params.has('at')) g.npcs.visits.greet('nicholas', -1.6, 10.6);

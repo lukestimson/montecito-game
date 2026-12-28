@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { box, cyl, cone, ico, blob, loft, paint, xf, mesh, textPlane, lerp, clamp, smooth, MAT, MAT_SHINY, MAT_GLOW, OCT, HEX, RECT } from './geo.js';
 import { makePerson, randomLocal } from './people.js';
-import { hungShirt, CLOTHS } from './clothes.js';
+import { hungShirt, CLOTHS, colorsOf } from './clothes.js';
 import { boardParts, makeBoard, carryBoard, HERO } from './board.js';
 import { hitsBuilding } from './street.js';
 import { FAHERTY } from './config.js';
@@ -18,8 +18,8 @@ const TEES = ['#f4efe3', '#b9c9dc', '#e2c9a0', '#8fa7a0', '#d98f6a', '#23344c', 
 // ---------- On you ----------
 // Straight out of the shop: the new shirt goes on over whatever you flew in
 export function ownFaherty(g, kind) {
-  if (kind === 'board') { carryBoard(g, hitsBuilding); g.board = true; return; } if (!CLOTHS[kind]) return;
-  g.stow?.('tops', kind); g.shirt = kind; g.player.wear({ shirt: kind, sleeves: CLOTHS[kind].long ? 'long' : 'short', topColor: CLOTHS[kind].base, under: kind === 'linen' ? g.look.skin : '#f3ead6', kurta: false, coat: false, vest: null, sash: null, scarf: null, shuka: null, tie: null, jacket: null });
+  if (kind === 'board') { g.stow?.('board'); carryBoard(g, hitsBuilding); g.board = true; return; } if (!CLOTHS[kind]) return;
+  g.stow?.('tops', kind); g.shirt = kind; g.player.wear({ shirt: kind, sleeves: CLOTHS[kind].long ? 'long' : 'short', topColor: CLOTHS[kind].base, under: CLOTHS[kind].of === 'linen' ? g.look.skin : '#f3ead6', kurta: false, coat: false, vest: null, sash: null, scarf: null, shuka: null, tie: null, jacket: null });
 }
 
 // ---------- The shop ----------
@@ -92,11 +92,11 @@ export function makeFaherty() {
   { const t = textPlane('FAHERTY', 0.4, { color: NAVY, font: FUT, weight: 600, pad: 8 }); t.position.set(-1.35, 2.66, Z0 + 0.02); scene.add(t); for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) { const u = (i - 4) / 4; b(0.055, 0.02, 0.008, '#3f7898', -1.35 + u * (0.2 - k * 0.045), 2.36 - k * 0.055 + Math.sin(u * 3.4 + k) * 0.018, Z0 + 0.02, 0, 0, Math.cos(u * 3.4 + k) * 0.3); } }
 
   // ---------- The three things worth taking home ----------
-  const items = {}, u = -0.12; for (const s of [1, -1]) { b(0.04, 1.86, 0.04, BLK, u + s * 0.66, 0.93, RAIL); b(0.04, 0.04, 0.5, BLK, u + s * 0.66, 0.02, RAIL); } b(1.36, 0.04, 0.04, BLK, u, 1.86, RAIL); b(1.32, 0.05, 0.34, OAK[1], u, 0.34, RAIL); for (const [x, n] of [[-0.42, 5], [0, 3], [0.42, 6]]) fold(u + x, 0.365, RAIL, n, 0.34, 0.28); hits.push([u - 0.4, RAIL, 0.36], [u, RAIL, 0.36], [u + 0.4, RAIL, 0.36]);
+  const items = {}, u = -0.12; for (const s of [1, -1]) { b(0.04, 1.86, 0.04, BLK, u + s * 0.66, 0.93, RAIL); b(0.04, 0.04, 0.5, BLK, u + s * 0.66, 0.02, RAIL); } b(1.36, 0.04, 0.04, BLK, u, 1.86, RAIL); b(1.32, 0.05, 0.34, OAK[1], u, 0.34, RAIL); for (const [x, k] of [[-0.42, 'linen'], [0.02, 'flannel']]) colorsOf(k).forEach((q, i) => fold(u + x, 0.365 + i * 0.039, RAIL, 1, 0.34, 0.28, 0, [CLOTHS[q].base])); fold(u + 0.45, 0.365, RAIL, 5, 0.32, 0.28); // every color they make, folded underneath hits.push([u - 0.4, RAIL, 0.36], [u, RAIL, 0.36], [u + 0.4, RAIL, 0.36]);
   b(0.62, 0.1, 0.42, OLD[0], 1.05, 0.05, RAIL - 0.02); for (const s of [1, -1]) b(0.06, 0.34, 0.06, OLD[1], 1.05 + s * 0.25, 0.26, RAIL + 0.02); hits.push([1.05, RAIL, 0.4]);
   for (const o of FAHERTY.items) {
-    const board = o.kind === 'board', gr = new THREE.Group(), home = board ? V3(1.05, 1.0, RAIL + 0.02) : V3(u + (o.kind === 'linen' ? -0.33 : 0.33), 1.78, RAIL + 0.05); gr.add(board ? makeBoard(HERO) : mesh(hungShirt(o.kind), MAT)); if (!board) for (const c of gr.children) c.castShadow = true;
-    gr.position.copy(home); scene.add(gr); items[o.kind] = { g: gr, home, rx: board ? -0.05 : 0, mid: board ? 0 : -0.45, tall: board ? 1.86 : 0.86 }; gr.rotation.x = items[o.kind].rx;
+    const board = o.kind === 'board', gr = new THREE.Group(), home = board ? V3(1.05, 1.0, RAIL + 0.02) : V3(u + (o.kind === 'linen' ? -0.33 : 0.33), 1.78, RAIL + 0.05); const cuts = {}; if (board) gr.add(makeBoard(HERO)); else for (const k of colorsOf(o.kind)) { const m = cuts[k] = mesh(hungShirt(k), MAT); m.visible = k === o.kind; gr.add(m); }
+    gr.position.copy(home); scene.add(gr); items[o.kind] = { cuts, color: o.kind, dye(k) { this.color = k; for (const q in cuts) cuts[q].visible = q === k; }, g: gr, home, rx: board ? -0.05 : 0, mid: board ? 0 : -0.45, tall: board ? 1.86 : 0.86 }; gr.rotation.x = items[o.kind].rx;
     const t = textPlane('$' + o.price.toLocaleString('en-US'), 0.085, { color: NAVY, bg: '#fdf9ee', border: '#c9b48c', font: FUT, weight: 600, pad: 24 }); board ? t.position.set(1.05, 0.2, RAIL + 0.2) : t.position.set(home.x, 0.72, RAIL + 0.19); t.rotation.x = -0.12; scene.add(t);
   }
   scene.add(mesh(L), mesh(S, MAT_SHINY), mesh(G, MAT_GLOW, false, false));
@@ -135,9 +135,12 @@ async function atRail(g, ui, room, say, had, free) {
     const it = items[o.kind], board = o.kind === 'board', d = it.tall * (tall ? 1.02 : low ? 1.32 : 1.16) + (board ? 0.35 : 0.42), hold = E.clone().addScaledVector(fw, d).addScaledVector(up, (tall ? 0.13 : 0) * d - it.mid); let spin = 0; sfx.pop();
     const show = (dt) => { spin += dt; const q = Math.max(0, spin - 1.5) * 0.62; aim(); it.g.position.copy(hold); it.g.position.y += Math.sin(spin * 1.6) * 0.006; it.g.rotation.set(0, yaw + q - Math.sin(q) * 0.5, 0); };
     await g.shot(0.75, (k) => { const s = smooth(k); aim(); it.g.position.lerpVectors(it.home, hold, s); it.g.position.y += Math.sin(s * Math.PI) * 0.12; it.g.rotation.set(it.rx * (1 - s), yaw * s, 0); });
-    ui.shop(o, FAHERTY); say(o.line, 5); const take = await g.hold(ui.choose([{ label: 'I’ll take it' }, { label: 'Put it back' }]), show), p0 = it.g.position.clone(), r0 = it.g.rotation.y; clearBubbles(); ui.shop(null);
+    ui.shop(o, FAHERTY); say(o.line, 5); let take = 1; const dyes = board ? [] : colorsOf(o.kind);
+    // Try it in every color before you decide
+    for (;;) { const rest = dyes.filter((k) => k !== it.color), n = await g.hold(ui.choose([{ label: board ? 'I’ll take it' : `Take the ${CLOTHS[it.color].name.toLowerCase()} one` }, ...rest.map((k) => ({ label: CLOTHS[k].name, swatch: CLOTHS[k].base })), { label: 'Put it back' }]), show); if (n > 0 && n <= rest.length) { it.dye(rest[n - 1]); sfx.rustle(); spin = 0.4; continue; } take = n; break; }
+    const p0 = it.g.position.clone(), r0 = it.g.rotation.y; clearBubbles(); ui.shop(null);
     if (take === 0 && g.money.buy(o.price, { story: !free && !got, least: Math.min(...FAHERTY.items.map((q) => q.price)) })) {
-      sfx.coin(); const down = hold.clone().addScaledVector(up, -d * 1.05).addScaledVector(fw, -d * 0.2); await g.shot(0.5, (k) => { aim(); it.g.position.lerpVectors(p0, down, k * k); }); it.g.visible = false; ownFaherty(g, o.kind); got++; sfx.snap();
+      sfx.coin(); const down = hold.clone().addScaledVector(up, -d * 1.05).addScaledVector(fw, -d * 0.2); await g.shot(0.5, (k) => { aim(); it.g.position.lerpVectors(p0, down, k * k); }); it.g.visible = false; ownFaherty(g, board ? 'board' : it.color); got++; sfx.snap();
       // Turn round and have a look at yourself
       const at = V3(0, 0, 0.1), w = V3(tall ? 0.25 : 0.55, 1.4, tall ? 3.5 : 2.85), l = V3(0, board ? 1 : 1.06, 0.1), was = pl.pos.clone(), face = Math.atan2(w.x - at.x, w.z - at.z), bs = pl.board?.side || 1; pl.group.visible = true; pl.pos.copy(at); if (pl.board) pl.board.show = board; say(board ? FAHERTY.wave : FAHERTY.sold, 3.6); kai.pose('wave'); g.after(1.5, () => { if (kai.poseName === 'wave') kai.pose(null); });
       await g.shot(3, (k, t, dt) => { cam.position.copy(w); cam.fov = tall ? 60 : 50; cam.lookAt(l); pl.group.rotation.y = face + (board ? bs * (-0.95 + 0.35 * Math.sin(t * 1.3)) : 0.62 * Math.sin(t * 1.55)); pl.update(dt, 0); });

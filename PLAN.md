@@ -83,6 +83,10 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/eat.js` | Eating, seen from behind your own hands (`src/viewhands.js`) |
 | `src/mirror.js` | Mirrors that work |
 | `src/icons.js` | Extra pictures for the action buttons |
+| `src/inventory.js` | Your things: press I or the shirt button. Also the closet screen at home |
+| `src/things.js` | The list of everything you own, and putting it on, carrying it or storing it |
+| `src/snaps.js` | Selfies, and the corkboard at home they're pinned to |
+| `tools/play-check.js` | Helpers for trying the game from the browser console |
 | `src/closet.js` | What's in the dresser: everything bought, plus two outfits that come with the house |
 | `src/deck.js` | The small YouTube player for records. Loads nothing until a record is put on; must stay visible and at least 200 px a side |
 | `src/voices.js` | Plays each character's recorded line (`public/voices`) from where they stand |

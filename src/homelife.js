@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { box, cyl, ico, loft, paint, xf, mesh, textPlane, smooth, lerp, clamp, RECT, MAT, MAT_SHINY, MAT_GLOW } from './geo.js';
 import { sfx, isMuted } from './audio.js';
 import { FOODS, GROCERIES, carryTogo } from './larder.js';
-import { TOPS, bagName, belt, dressAs, hatName, hatOn, holding, putDown, stock, take, trousers, wardrobe } from './closet.js';
-import { dogStatue, fancyBook, miniPorsche } from './market.js';
+import { stock } from './closet.js';
+import { boardHome, list, model } from './things.js';
 import { letGo } from './carry.js';
 import { RECORDS } from './config.js';
 import { createDeck } from './deck.js';
@@ -43,8 +43,9 @@ function makeDresser(c, w = 1.15) {
   // A dish for your keys. The mirror over it is a real one (mirror.js)
   S.push(xf(cyl(0.07, 0.045, 0.025, 9, '#7f9a8c'), w / 2 - 0.085, H + 0.032, 0.14)); g.add(mesh(L), mesh(S, MAT_SHINY));
   const drawer = new THREE.Group(), dw = w - 0.07; drawer.add(mesh([bx(dw, 0.2, 0.02, c, 0, 0, 0), bx(dw - 0.06, 0.015, 0.34, '#d9c39a', 0, -0.08, -0.18), ...[1, -1].map((s) => bx(0.015, 0.13, 0.34, '#d9c39a', s * (dw / 2 - 0.03), -0.03, -0.18)), ...['#b9c9e6', '#f4efe3', '#2f3b44', '#c9764e', '#3a5f94'].map((q, i) => bx(0.17, 0.06 + (i % 2) * 0.02, 0.26, q, -0.4 + i * 0.2, -0.04, -0.18)), ...[1, -1].map((s) => xf(ico(0.018, 0, '#d9b45a'), s * w / 4, 0, 0.022))])); drawer.position.set(0, 0.72, D / 2 - 0.035); g.add(drawer);
-  const top = new THREE.Group(), make = [() => dogStatue('poodle'), () => fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), () => miniPorsche('#d3241d')]; top.position.y = H + 0.02; g.add(top);
-  return { g, open(k) { drawer.position.z = D / 2 - 0.035 + k * 0.27; }, show(goods) { top.clear(); goods.forEach((i) => { const o = make[i](); o.position.set([-w / 2 + 0.17, 0.06, w / 2 - 0.36][i], 0, 0.02); o.rotation.y = [0.4, 0.1, 0.9][i]; o.scale.setScalar(0.92); top.add(o); }); } };
+  const top = new THREE.Group(); top.position.y = H + 0.02; g.add(top);
+  // Bags and good purchases you've left at home stand on top, as many as fit
+  return { g, open(k) { drawer.position.z = D / 2 - 0.035 + k * 0.27; }, show(things) { top.clear(); const n = Math.min(4, things.length), room = (w - 0.16) / Math.max(n, 2); things.slice(0, n).forEach((o, i) => { const b = new THREE.Box3().setFromObject(o), k = Math.min(1, (room - 0.03) / (b.max.x - b.min.x), 0.42 / (b.max.y - b.min.y)); o.scale.setScalar(k); o.position.set((i - (n - 1) / 2) * room - 0.04, -b.min.y * k, -0.02); o.rotation.y = (i % 2 ? -1 : 1) * 0.16; top.add(o); }); } };
 }
 
 // ---------- Put them in a room ----------
@@ -58,7 +59,7 @@ export function furnish(k, at) {
 // ---------- Using them ----------
 // Returns { offers, tick, stop }. offers go on the action buttons, stop when you leave
 export function homeLife(g, ui, room) {
-  const { fridge, player, dresser } = room.life, pl = g.player, cam = g.camera, deck = createDeck(), M = g.money, larder = (g.larder ||= []); let busy = false, low = 0; const c = stock(g); fridge.stock(larder); fridge.open(0); dresser.show(c.goods);
+  const { fridge, player, dresser } = room.life, pl = g.player, cam = g.camera, deck = createDeck(), M = g.money, larder = (g.larder ||= []); let busy = false, low = 0; stock(g); fridge.stock(larder); fridge.open(0); const kept = () => { if (room.board) room.board.visible = boardHome(g); return list(g, true).filter((id) => /^(good|bag)/.test(id)).map((id) => model(g, id).o); }; dresser.show(kept());
   const near = (o, r = 0.95) => { const d = Math.hypot(pl.pos.x - o.spot.x, pl.pos.z - o.spot.z); return d < r && { d }; }, save = () => g.trip.write?.(), tall = () => cam.aspect < 1;
   // The camera eases to a spot, holds there while you choose, and lets go again. You're put where the scene wants you
   const scene = async (eye, look, fov, fn) => {
@@ -87,19 +88,13 @@ export function homeLife(g, ui, room) {
   const clothes = () => {
     const eye = dresser.f(tall() ? 3.6 : 3.35, tall() ? dresser.a * 0.4 : dresser.a).setY(1.45), look = dresser.f(0.7, tall() ? 0 : 0.1).setY(tall() ? 0.78 : 1), me = dresser.f(0.82, -0.12); return scene(eye, look, tall() ? 62 : 51, async (aim, ask, also) => {
       const p0 = pl.pos.clone(), face = Math.atan2(eye.x - me.x, eye.z - me.z), w = Math.atan2(me.x - p0.x, me.z - p0.z); await g.shot(0.6, (k, t, dt) => { pl.pos.lerpVectors(p0, me, smooth(k)); pl.group.rotation.y += Math.atan2(Math.sin((k < 0.5 ? w : face) - pl.group.rotation.y), Math.cos((k < 0.5 ? w : face) - pl.group.rotation.y)) * Math.min(1, dt * 9); pl.update(dt, 1.4 * (1 - k)); dresser.open(smooth(k * 1.6 - 0.6)); aim(dt); }); pl.group.rotation.y = face; sfx.rustle(); let sway = 0, pop = 0;
-      also((dt) => { sway += dt; pop = Math.max(0, pop - dt * 3); pl.group.rotation.y = face + Math.sin(sway * 0.9) * 0.28; pl.group.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.035); }); const swap = (fn) => { fn(); sfx.rustle(); sfx.pop(); pop = 1; save(); };
-      for (let page = 'main'; page;) {
-        const at = c.on, L = page === 'main' ? [{ label: 'Clothes', go: 'tops' }, ...(c.hats.length ? [{ label: 'Hats', go: 'hats' }] : []), ...(c.bags.length || holding(g) ? [{ label: 'Bags', go: 'bags' }] : []), { label: 'Done', go: null }]
-          : page === 'tops' ? [...Object.entries(TOPS).filter(([k, o]) => !o.bought || c.tops.includes(k)).map(([k, o]) => ({ label: (at === k ? '✓ ' : '') + o.label, do: () => dressAs(g, k) })), ...(c.jeans ? [{ label: (g.jeans ? '✓ ' : '') + 'Gene’s jeans', do: () => trousers(g) }] : []), ...(c.belt ? [{ label: (g.leather?.belt ? '✓ ' : '') + 'The belt', do: () => belt(g) }] : []), { label: 'Back', go: 'main' }]
-          : page === 'hats' ? [{ label: (g.hat ? '' : '✓ ') + 'No hat', do: () => hatOn(g, null) }, ...c.hats.slice(-6).map((k) => ({ label: (g.hat === k ? '✓ ' : '') + hatName(k), do: () => hatOn(g, k) })), { label: 'Back', go: 'main' }]
-          : [...(holding(g) ? [{ label: 'Put everything down', do: () => { putDown(g); dresser.show(c.goods); } }] : []), ...c.bags.filter((k) => g.leather?.L !== k && g.leather?.R !== k).map((k) => ({ label: bagName(k), do: () => take(g, k) })), { label: 'Back', go: 'main' }];
-        const o = await ask(L); if (!o) break; if ('go' in o) page = o.go; else swap(o.do);
-      }
+      also((dt) => { sway += dt; pop = Math.max(0, pop - dt * 3); pl.group.rotation.y = face + Math.sin(sway * 0.9) * 0.28; pl.group.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.035); });
+      await g.inv.open(true); dresser.show(kept()); pop = 1; await g.shot(0.9, (k, t, dt) => aim(dt));
       also(null); pl.group.scale.setScalar(1); await g.shot(0.35, (k, t, dt) => { dresser.open(1 - smooth(k)); aim(dt); }); dresser.open(0);
     });
   };
   return {
-    offers: () => (busy ? [] : [[near(fridge), { label: 'Open the fridge', icon: 'fridge', run: openFridge }], [near(player), { label: player.on != null ? 'Change the record' : 'Play a record', icon: 'disc', run: records }], [near(dresser), { label: 'Open the dresser', icon: 'shirt', run: clothes }]].filter(([n]) => n).map(([n, o]) => ({ ...o, ...n }))),
+    offers: () => (busy ? [] : [[near(fridge), { label: 'Open the fridge', icon: 'fridge', run: openFridge }], [near(player), { label: player.on != null ? 'Change the record' : 'Play a record', icon: 'disc', run: records }], [near(dresser), { label: 'Open the closet', icon: 'shirt', run: clothes }]].filter(([n]) => n).map(([n, o]) => ({ ...o, ...n }))),
     scene, fridge, tall,
     tick(dt) {
       player.tick(dt); deck.mute(isMuted());

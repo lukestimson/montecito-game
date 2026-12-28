@@ -54,7 +54,7 @@ export const ui = {
       el.choices.innerHTML = '';
       const done = this._done = (i) => { this._done = null; removeEventListener('keydown', key); el.choices.innerHTML = ''; res(i); };
       const key = (e) => { const i = /^(Digit|Numpad)[1-9]$/.test(e.code) ? +e.code.slice(-1) - 1 : -1; if (i >= 0 && i < list.length) done(i); };
-      list.forEach((c, i) => { const b = document.createElement('button'); b.style.animationDelay = i * 70 + 'ms'; b.innerHTML = `${c.svg || ''}${c.label}<kbd>${i + 1}</kbd>`; b.onclick = () => done(i); el.choices.append(b); });
+      list.forEach((c, i) => { const b = document.createElement('button'); b.style.animationDelay = i * 70 + 'ms'; b.innerHTML = `${c.svg || ''}${c.swatch ? `<i style="background:${c.swatch}"></i>` : ''}${c.label}<kbd>${i + 1}</kbd>`; b.onclick = () => done(i); el.choices.append(b); });
       addEventListener('keydown', key); document.body.style.setProperty('--pick', el.choices.offsetHeight + 'px');
     });
   },
