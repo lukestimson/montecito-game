@@ -56,8 +56,8 @@ export function createScooter(g) {
   Object.assign(S, { off, kick, mount, spot: () => spot, group: sc.group,
     offers() {
       const p = g.player.pos, q = sc.group.position; if (S.on) return g.vel < 4.5 ? [{ label: 'Hop off', icon: 'scoot', run: off }] : [];
-      if (!S.parked && T.on && T.mode === 2 && T.talked && !g.air && !g.high && p.y < 0.5 && Math.hypot(T.group.position.x - p.x, T.group.position.z - p.z) < 3.2) return [{ label: 'Take his scooter', icon: 'scoot', run: kick }];
-      if (S.parked && !g.air && Math.abs(q.y - p.y) < 0.6 && Math.hypot(q.x - p.x, q.z - p.z) < 1.9) return [{ label: 'Ride the scooter', icon: 'scoot', run: () => { g.player.pos.copy(q); mount(sc.group.rotation.y); sfx.jump(); } }]; return [];
+      if (!g.scoot && !S.parked && T.on && T.mode === 2 && T.talked && !g.air && !g.high && p.y < 0.5 && Math.hypot(T.group.position.x - p.x, T.group.position.z - p.z) < 3.2) return [{ label: 'Take his scooter', icon: 'scoot', run: kick }];
+      if (S.parked && !g.scoot && !g.air && Math.abs(q.y - p.y) < 0.6 && Math.hypot(q.x - p.x, q.z - p.z) < 1.9) return [{ label: 'Ride the scooter', icon: 'scoot', run: () => { g.player.pos.copy(q); mount(sc.group.rotation.y); sfx.jump(); } }]; return [];
     },
     update(dt) {
       if (S.on && !g.control && !g.map?.on) off(); const p = g.player.pos;

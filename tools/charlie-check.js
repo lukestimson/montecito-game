@@ -1,0 +1,15 @@
+// Charlie, played fast from many places: does he ever go through a car, and does he manage to pull over? On a ?skip=2&at=-400,20 page: (await import('/tools/charlie-check.js')).run([150, 300], [11.3, -11.3])
+const T = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function run(at = [150], ds = [11.3], stopping = true, limit = 30) {
+  const g = window.__g, N = g.npcs, R = g.street.road, B = N.charlie, st = await import(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /src\/street\.js/.test(n))[0]), out = []; g.shotFn = null; g.control = true; N.enabled = false; N.visits.off = true; N.tbone.hide(); let bad = 0; const keep = g.renderOverride; g.renderOverride = { scene: new g.scene.constructor(), cam: g.camera }; // nothing to draw, so it runs many times faster
+  for (const s0 of at) for (const d of ds) for (const way of [1, -1]) {
+    if (s0 - way * 80 < 24 || s0 - way * 80 > R.length - 14) continue; { const K = N.block, e = Math.max(24, Math.min(R.length - 14, s0 - way * 150)), z = s0 + way * 120; if (K && Math.min(e, z) < K.b + 14 && Math.max(e, z) > K.a - 14) continue; } B.hide(); const put = () => { const q = R.at(s0, d); g.player.pos.set(q.x, 0, q.z); g.flat = null; g.control = true; }; put(); for (let i = 0; i < 120; i++) { put(); window.__tick(1 / 60); } B.hide(); B.due(); if (!stopping) for (let i = 0; i < 1; i++) B.send(s0, way); B.send(s0, way); if (!stopping) B.pass = true;
+    let hit = 0, car = 0, t = 0, px = null, jump = 0, where = '', lanes = 0, side = 0, min = 99, hello = 0, back = 0, slow = 0, hits = [], ya = null, turn = 0; const ms = new Set();
+    for (; t < limit && B.on; t += 1 / 60) {
+      if (Math.round(t * 60) % 600 === 599) await T(1); put(); window.__tick(1 / 60); const p = B.group.position, q = { x: p.x, y: 0, z: p.z }; ms.add(B.mode); st.collide(q, 0.28); if (Math.hypot(q.x - p.x, q.z - p.z) > 0.03) { hit++; const w = `m${B.mode} s${B.s.toFixed(0)} d${B.d.toFixed(1)}`; if (hits.at(-1) !== w) hits.push(w); }
+      for (const c of N.traffic) if (c.car.group.visible) { const [x, z] = N.local(c.car.group, p); if (Math.abs(x) < c.car.hw + 0.32 && Math.abs(z) < c.car.half + 0.8) { car++; hits.push(`CAR${c.tr ? ' trolley' : ''} m${B.mode} d${B.d.toFixed(1)} v${B.v.toFixed(0)} k${((B.s - s0) * way).toFixed(0)}`); } }
+      if (px) { const j = Math.hypot(p.x - px[0], p.z - px[1]) * 60; if (j > jump) { jump = j; where = `m${B.mode} d${B.d.toFixed(1)}`; } } px = [p.x, p.z]; const L = Math.sign(Math.round(B.d / 2)); if (L !== side) { lanes++; side = L; } if (B.v < 12 && !B.mode) slow += 1 / 60; if (B.mode === 2 && !hello) hello = t; if (hello && B.mode === 0 && !back) back = t;
+    }
+    if (car || hit) bad++; out.push(`${s0}/${d}/${way > 0 ? '+' : '-'}: ${t.toFixed(1)}s, stop ${hello ? hello.toFixed(1) + ' to ' + back.toFixed(1) + ' at d' + B.stop?.d?.toFixed(1) : '-'}, lane changes ${lanes}, slow ${slow.toFixed(1)}s, walls ${hit}, cars ${car} [${[...new Set(hits)].slice(0, 5)}], top ${jump.toFixed(0)} ${where}`);
+  } g.renderOverride = keep; return `${bad} bad of ${out.length}\n` + out.join('\n');
+}

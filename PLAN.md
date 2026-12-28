@@ -26,6 +26,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Road crew | Skip leaves the whole scene. They dig, wait a minute, put every slab back where it was and drive off, and the road is open for good | You |
 | Celebrities | Nine of them take turns walking the street, and you can stop them for a selfie. They also turn up at the valet stand with their own cars. Every voice is made up; nobody is imitated | You |
 | T-bone's scooter | When he stops to say hi you can kick him off and ride it. Leave it far enough behind and he finds it | You |
+| Charlie's motorcycle | He tears up and down cutting through traffic, and every so often stops to say hello and offers you a test drive. You've got a minute to bring it back, then he comes after you on foot. Scratches cost you. Leave it lying around and he fetches it | You |
 | Regulars | One at a time. Nicholas and Blake are outside Lucky’s to meet every new arrival. Tino, Julie, Nicolie, and Tanto and Pavo about every four to five minutes of play; the others take the turns in between, longest unseen first | You |
 | People | Nobody walks through anybody. Walk into someone and they stop, look at you and step around | You |
 | Dinner | A coin toss each trip between the Honor Bar and Los Arroyos. The other one stays open to walk in and order | You |
@@ -61,6 +62,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/climb.js` | What you can land on, bump your head on and climb, read from the same shapes that get drawn |
 | `src/stars.js` | Celebrities on the street, and the selfie |
 | `src/tbone.js`, `src/scooter.js` | T-bone, and taking his scooter |
+| `src/charlie.js`, `src/cbr.js`, `src/pullover.js` | Charlie: weaving through traffic, the test drive and the chase; his motorcycle and leathers; how riders pull over (T-bone uses it too) |
 | `src/kid.js` | Hudson and the dropped ice cream |
 | `src/copper.js` | Copper, Brenda, and petting him |
 | `src/tanto.js` | Tanto and Pavo |
@@ -127,7 +129,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 8. **See what's blocking the road**: a crew is digging it up for a new freeway while locals complain. Then free roam.
 9. Off-task: pulsing deep-orange edges, glow at the objective, arrow in the same color. Completed tasks get a pen stroke.
 10. Obstacles: dog-walking mom, stroller families, G wagons and Maseratis that drift onto the sidewalk, silver Cybertrucks with a Halloween skeleton in the bed. Each gets a pop-up warning.
-11. Regulars: Tanto and Pavo, Brenda and Copper, Wayne and Sharol in ski gear, Andreas and Roscoe, T-bone, Tino, Janet and Brad, Julie with cookies, Vadim, Ryan and Angela, Nicolie, Nicholas and Blake, Jason and Jennifer (orange hard hat, blonde bob, and a petition to reform the Montecito County permitting laws that you can sign, as often as you like), Harrison (always jumping, always flexing; every few minutes somebody walking by says they've seen him), Sunny Rose (a very serious ballerina: walks, spins, leaps, curtsies, walks on), Mayor Randy (Randy Rowse: enormous, white mustache, key to the city, and a handshake that lifts you off the sidewalk), a dog in a Montecito cap, the celebrity-homes trolley. Also Gene Montesano's roll-up with jeans, Terry Pillow, Rob Lowe + security, Ellen and Portia, seagulls.
+11. Regulars: Tanto and Pavo, Brenda and Copper, Wayne and Sharol in ski gear, Andreas and Roscoe, T-bone, Charlie on his motorcycle, Tino, Janet and Brad, Julie with cookies, Vadim, Ryan and Angela, Nicolie, Nicholas and Blake, Jason and Jennifer (orange hard hat, blonde bob, and a petition to reform the Montecito County permitting laws that you can sign, as often as you like), Harrison (always jumping, always flexing; every few minutes somebody walking by says they've seen him), Sunny Rose (a very serious ballerina: walks, spins, leaps, curtsies, walks on), Mayor Randy (Randy Rowse: enormous, white mustache, key to the city, and a handshake that lifts you off the sidewalk), a dog in a Montecito cap, the celebrity-homes trolley. Also Gene Montesano's roll-up with jeans, Terry Pillow, Rob Lowe + security, Ellen and Portia, seagulls.
 12. Local, exterior only: walk past the host stand and down the stairs to the patio. The dining room is behind glass.
 13. Places to wander into: Homer (1129) and the 1284 entry patio with its tiled fountain.
 14. Occasional thoughts and comments about Montecito versus Nairobi, Seoul or Mumbai, including place-specific ones.

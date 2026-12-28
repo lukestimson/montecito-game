@@ -16,7 +16,7 @@ export function createSmush(g) {
   const scan = (D) => { near.length = 0; g.scene.traverseVisible((o) => { const p = o.userData.person || o.userData.dog; if (!p || o === g.player.group || !root(o)) return; o.getWorldPosition(w); if (Math.hypot(w.x - D.x, w.z - D.z) < 17) { const P = o.userData.person || null, r = root(o), s = N.list.find((e) => e.kind === 'stroller' && e.root === r); near.push({ o, person: P, hop: s ? r : P && (P.o.h || 1) < 0.88 ? P.flat : null }); } }); };
   // Whose walk is on hold while they're down
   const owner = (d) => {
-    const P = d.person, wk = P && N.walkers.find((q) => q.p === P); if (wk) return { set: (v) => { wk.down = v; if (!v) { wk.fume = 2.6; wk.calm = 6; } } }; const T = N.tbone; if (T?.group && (T.group === d.root || d.root === T.p?.group)) return { set: (v) => { T.down = v; } };
+    const P = d.person, wk = P && N.walkers.find((q) => q.p === P); if (wk) return { set: (v) => { wk.down = v; if (!v) { wk.fume = 2.6; wk.calm = 6; } } }; const T = N.tbone; if (T?.group && (T.group === d.root || d.root === T.p?.group)) return { set: (v) => { T.down = v; } }; const C = N.charlie; if (C && (d.root === C.group || d.root === C.man.group)) return { set: (v) => { C.down = v; } };
     let best = null, bd = 6; for (const V of N.visits.out) { const W = N.guests[V.k].walk, q = N.st.road.at(W.s, W.side * 11.2), l = Math.hypot(q.x - w.x, q.z - w.z); if (l < bd) { bd = l; best = V; } } if (best) return { set: (v) => { best.down = v; } }; const e = N.list.find((q) => q.objs.includes(d.root)); return e ? { set: (v) => { e.down = v; } } : null;
   };
   function squash(o, person, D) {
@@ -28,7 +28,7 @@ export function createSmush(g) {
     if (Math.abs(D.v) < 1.1) return; for (const q of near) if (!q.hop && q.o.visible && q.o.parent && !down.some((d) => d.o === q.o) && over(D, q.o, q.person ? 0.12 : 0.04)) squash(q.o, q.person, D); }
   // The same three beats as when it happens to you: flat, peeled up like paper, pop
   function tick(dt) {
-    const D = g.driving; if (D && !D.hold) drive(D, dt); for (const [o, v] of up) { v.on -= dt; v.y = lerp(v.y, v.on > 0 ? 2.35 : 0, Math.min(1, dt * (v.on > 0 ? 13 : 7))); if (v.on < 0 && v.y < 0.01) { o.position.y = 0; up.delete(o); } else o.position.y = v.y; }
+    const D = g.driving || g.scoot?.D; if (D && !D.hold) drive(D, dt); for (const [o, v] of up) { v.on -= dt; v.y = lerp(v.y, v.on > 0 ? 2.35 : 0, Math.min(1, dt * (v.on > 0 ? 13 : 7))); if (v.on < 0 && v.y < 0.01) { o.position.y = 0; up.delete(o); } else o.position.y = v.y; }
     for (let i = down.length - 1; i >= 0; i--) {
       const d = down[i], p = d.person; d.t += dt; d.root.position.x = d.at.x; d.root.position.z = d.at.z; if (!d.o.parent || !d.root.parent) { d.own?.set(false); down.splice(i, 1); continue; } if (d.t < 1.4 || (D && over(D, d.o, 0.5))) d.off = 0; else d.off += dt; const t = d.off, q = p ? p.flat : d.o;
       if (p) {

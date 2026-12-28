@@ -15,7 +15,7 @@ export function boardParts({ L = 1.8, c = '#eeb443', band = '#f7efdc', tail, str
 export const HERO = { L: 1.8, c: '#eeb443', band: '#fbf4e2', tail: '#d9702f', fins: '#2f4a5c' };
 export const makeBoard = (o = HERO, m = MAT_SHINY) => mesh(boardParts(o), m);
 
-const HIDE = new Set(['sit', 'stool', 'sitwave', 'lounge', 'loungewave', 'loungegive', 'drive', 'scoot', 'scoothiL', 'scoothiR', 'ski', 'drink', 'push', 'shake']);
+const HIDE = new Set(['sit', 'stool', 'sitwave', 'lounge', 'loungewave', 'loungegive', 'drive', 'scoot', 'scoothiL', 'scoothiR', 'moto', 'motoL', 'motoR', 'ski', 'drink', 'push', 'shake']);
 // Under the arm, on its edge, nose forward and a touch up. It tips upright when a wall is in the way, and waits outside when you go in somewhere
 export function carryBoard(g, hits) {
   const pl = g.player; if (pl.board) return; const b = makeBoard(), side = g.hands?.L && !g.hands?.R ? -1 : 1, sp = pl.bone('spine'), at = new THREE.Vector3(), M = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)), Q = new THREE.Quaternion().setFromRotationMatrix(M), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0); let tip = 0.1; sp.add(b);

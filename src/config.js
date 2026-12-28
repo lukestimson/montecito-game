@@ -50,8 +50,8 @@ export const FAHERTY = {
 };
 
 // Money. start: what you land with. every: seconds between bundles of cash turning up on the sidewalk. heal: seconds to get a heart back.
-// medical: the bill each time you're flattened. vet: the bill each time you flatten a dog. clinic: where you wake up if you run out of hearts, and which way you face
-export const MONEY = { start: 300, every: [25, 45], heal: 75, medical: 1000, vet: 1000, clinic: [71, -17.6, 0] };
+// medical: the bill each time you're flattened. vet: the bill each time you flatten a dog. scratch: each time you put a mark on Charlie's bike. clinic: where you wake up if you run out of hearts, and which way you face
+export const MONEY = { start: 300, every: [25, 45], heal: 75, medical: 1000, vet: 1000, scratch: 200, clinic: [71, -17.6, 0] };
 
 // Famous faces. They stroll by now and then, and they turn up at the valet, where they tip like it's a sport. Everything they say here is made up, and the voices are nobody's.
 // car: [type in cars.js, color, what it's called]. valet: handing over the car. enzo: what Enzo says once they've paid. gas: how many dollars, and how they ask for it at the pumps. street: walking by. pic: after a selfie

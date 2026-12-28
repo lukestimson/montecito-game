@@ -6,7 +6,7 @@ import { curls } from './roscoe.js';
 import { MEDIAN, laneD } from './signs.js';
 import { bubble } from './ui.js';
 import { sfx } from './audio.js';
-import { collide } from './street.js';
+import { createPullover, sm } from './pullover.js';
 import { speaking, spokenTime } from './voices.js';
 
 export function makeScooter() {
@@ -40,7 +40,7 @@ export function makeTbone() {
   for (const [n, s] of [['legL', 1], ['legR', -1]]) p.bone(n).add(mesh([xf(box(0.01, 0.34, 0.026, satin), s * 0.083, -0.18, 0, 0, 0, s * -0.05)])); return p;
 }
 
-const SAY = ['T-bone, coming through!', 'On your left! Now your right! Left again!', 'They said black tie. I heard blue tie.', 'This thing does fifty! I’ve done fifty-two!'], AGAIN = ['Me again! Still street legal! Mostly!', 'You look like you need a ride! I only have the one seat!'], BACK = 'Found her! You parked very politely!', HELLO = 'Just came all the way down from San Francisco!', SLOTS = [-5.1, 0, 5.1], sm = (k) => k * k * (3 - 2 * k);
+const SAY = ['T-bone, coming through!', 'On your left! Now your right! Left again!', 'They said black tie. I heard blue tie.', 'This thing does fifty! I’ve done fifty-two!'], AGAIN = ['Me again! Still street legal! Mostly!', 'You look like you need a ride! I only have the one seat!'], BACK = 'Found her! You parked very politely!', HELLO = 'Just came all the way down from San Francisco!', SLOTS = [-5.1, 0, 5.1];
 
 // The first time by, and every other time after that, he pulls over to say hello: RIDE up, swing IN to the curb beside you, STAY for a wave and a word, swing OUT again. In between he only shouts. While he's stopped you can take the scooter off him (scooter.js)
 const RIDE = 0, IN = 1, STAY = 2, OUT = 3;
@@ -51,15 +51,7 @@ export function createTbone(npcs) {
   let wait = rr(14, 20), s = 0, dir = 1, d = 0, vd = 0, slot = 1, hold = 0, v = 9, n = 0, runs = 0, said = false, passed = false, a = 0, m = RIDE, stop = null, t0 = 0, talk = -1, hi = false, slope = 0, foot = 0, lastPs = 0, pv = 0, T = null, look = 0, held = 0, tries = 0, idle = 0; const met = () => !!npcs.seen.tbone, on = () => group.visible, off = () => { group.visible = false; m = RIDE; wait = met() ? rr(100, 160) : 9; }; let line = HELLO, gone = false, found = false, stops = 0;
   // Would crossing that lane right now put him through a car?
   const clear = (side, sp = v, until = 1.15) => { for (const t of npcs.traffic) { if (!t.car.group.visible || (t.dir > 0 ? -1 : 1) !== side) continue; const k = (t.s - s) * dir, rel = sp - t.v * (t.dir === dir ? 1 : -1); for (let u = 0.05; u < until; u += 0.15) if (Math.abs(k - rel * u) < 2.6 + t.car.half) return false; } return true; };
-  // Is that bit of road empty of parked cars, lamps and trees? And a whole swing from one side to another?
-  const q = { x: 0, y: 0, z: 0 }, open = (at, o) => { const p = R.at(at, o); q.x = p.x; q.y = 0; q.z = p.z; collide(q, 0.42); return Math.hypot(q.x - p.x, q.z - p.z) < 0.02; }, swing = (at, o0, o1, len) => { for (let i = 0; i <= 14; i++) if (!open(at + dir * len * i / 14, o0 + (o1 - o0) * sm(i / 14))) return false; return true; }, ahead = (o, far) => { for (let k = 0; k <= far; k += 1) if (!open(s + dir * k, o)) return false; return true; };
-  // The nearest gap along your curb that he can ride into and back out of. Where it's parked solid, he just stops in the lane and the cars can wait
-  const gap = (ps, pd) => {
-    const side = pd < 0 ? -1 : 1, B = npcs.block; let best = null, low = 99;
-    for (let i = 0; i < 41 && i * 0.25 < low; i++) for (const o1 of [9.3, 9, 3.3]) { const o = (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 0.5, at = ps - dir * (Math.abs(Math.abs(pd) - o1) < 1.5 ? 2.7 : 1.3) + o; if (Math.abs(o) >= low || (B && at > B.a - 24 && at < B.b + 24) || at < 70 || at > R.length - 40) continue;
-      const L = o1 < 4 ? [7, 5] : [14, 11.5, 9.5, 8, 7], off = (x) => Math.abs(x - MEDIAN.s) > 9, len = L.find((l) => (at - s) * dir > l + 0.4 && off(at - dir * l) && swing(at - dir * l, 0, side * o1, l)), out = len && L.find((l) => ((e) => e < -18 || e > 9)((at + dir * l - MEDIAN.s) * dir) && swing(at, side * o1, 0, l)); if (!out) continue; const c = Math.abs(o) + (o1 < 4 ? 6 : (14 - len) * 0.25 + (14 - out) * 0.1); if (c < low) { low = c; best = { s: at, d: side * o1, len, out }; } }
-    return best;
-  };
+  const pull = createPullover(npcs), ahead = (o, far) => pull.ahead(s, dir, o, far), gap = (ps, pd) => pull.gap(s, dir, ps, pd);
   const wave = (left) => { hi = true; foot = left ? 1 : -1; man.pose(left ? 'scoothiL' : 'scoothiR'); man.reach = left ? { R: Rr } : { L }; }, drive = () => { hi = false; man.pose('scoot'); man.reach = BARS; };
   return { group, man, get talked() { return talk >= 0; }, get stolen() { return gone; },
     // Kicked off: hands him over, standing where he stood. And back on again once he's found it
@@ -68,7 +60,7 @@ export function createTbone(npcs) {
     hit(pl) { if (!on() || m) return false; const [x, z] = npcs.local(group, pl); return Math.abs(x) < 0.52 && Math.abs(z) < 0.95 && pl.y < 1.5; },
     update(dt, g, pl, pr) {
       if (gone) return; const ps = pr.s, B = npcs.block; pv = lerp(pv, clamp((ps - lastPs) / Math.max(dt, 1e-3), -9, 9), Math.min(1, dt * 3)); lastPs = ps;
-      if (!on()) { if (!g.control || g.shift || Math.abs(pr.d) > 22 || (wait -= dt) > 0) return; const w0 = Math.random() < 0.6 ? -g.travelDir() : g.travelDir(), way = [w0, -w0].find((w) => { const a0 = ps - w * 95, b0 = ps + w * 110; return a0 >= 14 && a0 <= R.length - 14 && !(B && Math.min(a0, b0) < B.b + 12 && Math.max(a0, b0) > B.a - 12); }); if (!way) { wait = 4; return; } this.send(ps, way); }
+      if (!on()) { if (!g.control || g.shift || npcs.charlie?.busy || Math.abs(pr.d) > 22 || (wait -= dt) > 0) return; const w0 = Math.random() < 0.6 ? -g.travelDir() : g.travelDir(), way = [w0, -w0].find((w) => { const a0 = ps - w * 95, b0 = ps + w * 110; return a0 >= 14 && a0 <= R.length - 14 && !(B && Math.min(a0, b0) < B.b + 12 && Math.max(a0, b0) > B.a - 12); }); if (!way) { wait = 4; return; } this.send(ps, way); }
       const near = Math.hypot(group.position.x - pl.x, group.position.z - pl.z), k = (s - ps) * dir; if (!m && (k > 112 || s < 8 || s > R.length - 8 || (B && Math.abs(s - (B.a + B.b) / 2) < (B.b - B.a) / 2 + 9))) return off();
       const sign = Math.abs(s + dir * 9 - MEDIAN.s) < 15; let ad = 0; // that wooden sign in the divider doesn't move
       if (!m) {

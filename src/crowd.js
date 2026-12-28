@@ -17,7 +17,7 @@ export function createCrowd(npcs) {
   const thing = (o, s, d, side, r, l, v, far, now = d) => { const q = (things[n++] ||= {}); q.o = o; q.s = s; q.d = d; q.side = side; q.r = r; q.l = l; q.v = v; q.far = far; q.now = now; };
   function gather(g, pr) {
     n = 0; const pl = g.player.pos; if (Math.abs(pr.d) > 7.5 && pl.y < 1.2 && !g.ride) thing('you', pr.s, Math.abs(pr.d), Math.sign(pr.d), 0.34, 0.34, 0, 3.4);
-    const D = g.driving; if (D && Math.abs(pr.d) > 6.2) { const e = road.at(pr.s, 0); thing(D, pr.s, Math.abs(pr.d), Math.sign(pr.d), D.car.hw + 0.3, D.car.half + 0.25, D.v * (Math.sin(D.a) * e.tx + Math.cos(D.a) * e.tz), 15); }
+    const D = g.driving || g.scoot?.D; if (D && Math.abs(pr.d) > 6.2) { const e = road.at(pr.s, 0); thing(D, pr.s, Math.abs(pr.d), Math.sign(pr.d), D.car.hw + 0.3, D.car.half + 0.25, D.v * (Math.sin(D.a) * e.tx + Math.cos(D.a) * e.tz), 15); }
     for (const k of npcs.about) { const W = npcs.guests[k]; for (const p of [...W.keep?.(g) || [], ...(W.mom ? [W.mom.pos] : []), ...(k === 'tanto' ? [npcs.tanto.group.position] : [])]) { const q = road.project(p.x, p.z); thing(W, q.s, Math.abs(q.d), Math.sign(q.d), 0.42, 0.45, 0, 5); } }
     for (const e of npcs.list) {
       if (e.kind === 'stroller') thing(e, e.s - e.dir * (0.2 + e.file * 1.35), e.mid, e.side, e.half, 1.3 + e.file * 1.35, e.dir * e.v, 12); else if (e.kind === 'dogs') thing(e, e.s, Math.abs(e.d), Math.sign(e.d), 1.5, 1.5, e.dir * 1.25, 9);
@@ -25,6 +25,7 @@ export function createCrowd(npcs) {
       else if (e.cameo && e.cameo !== 'gene') { const q = road.project(e.root.position.x, e.root.position.z); if (Math.abs(q.d) < 15) thing(e, q.s, Math.abs(q.d), Math.sign(q.d), e.cameo === 'rob' ? 1.35 : e.cameo === 'ellen' ? 0.75 : 0.4, 0.7, 0, 6); }
     }
     const T = npcs.tbone; if (T?.on && T.mode && Math.abs(T.d) > 7) thing(T, T.s, Math.abs(T.d), Math.sign(T.d), 0.45, 1.1, 0, 5); // pulled over to say hello
+    const C = npcs.charlie; if (C?.on && C.stop && Math.abs(C.d) > 7) thing(C, C.s, Math.abs(C.d), Math.sign(C.d), 0.45, 1.15, 0, 5); else if (C?.out) { const q = road.project(C.where.x, C.where.z); if (Math.abs(q.d) > 7 && Math.abs(q.d) < 15) thing(C, q.s, Math.abs(q.d), Math.sign(q.d), 0.4, 0.4, 0, 4); }
     for (const w of npcs.walkers) if (w.o) thing(w, w.s, w.o, w.side, ME, ME, w.dir * (w.v ?? w.sp), 4);
   }
   // A car coming down the sidewalk: some people leap clear, and some are on their phone

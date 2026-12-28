@@ -258,8 +258,8 @@ export class Person {
     const bd = this.board?.on && this.board, hug = bd && (bd.side > 0 ? { armL: [s * 0.05 * A, 0, 0.44], foreL: [-0.05, 0, -0.4] } : { armR: [-s * 0.05 * A, 0, -0.44], foreR: [-0.05, 0, 0.4] }); // surfboard under one arm
     for (const n in REST) { const b = this.bone(n), t = (hug && hug[n]) || (P && P[n]) || w[n]; b.rotation.x = lerp(b.rotation.x, t[0], k); b.rotation.y = lerp(b.rotation.y, t[1], k); b.rotation.z = lerp(b.rotation.z, t[2], k); }
     const h = this.bone('hips'); h.position.y = lerp(h.position.y, this.hipY + (P && P.y ? P.y : -Math.abs(s) * 0.035 * A + Math.sin(this.t * 2) * 0.004), k);
-    if (['wave', 'sitwave', 'loungewave', 'scoothiR'].includes(this.poseName)) this.bone('foreR').rotation.z = 0.3 + Math.sin(this.t * 11) * 0.45;
-    if (this.poseName === 'waveL' || this.poseName === 'scoothiL') this.bone('foreL').rotation.z = -0.3 + Math.sin(this.t * 11) * 0.45;
+    if (['wave', 'sitwave', 'loungewave', 'scoothiR', 'motoR'].includes(this.poseName)) this.bone('foreR').rotation.z = 0.3 + Math.sin(this.t * 11) * 0.45;
+    if (this.poseName === 'waveL' || this.poseName === 'scoothiL' || this.poseName === 'motoL') this.bone('foreL').rotation.z = -0.3 + Math.sin(this.t * 11) * 0.45;
     if (this.poseName === 'petdog') { this.bone('armR').rotation.x = -1.02 + Math.sin(this.t * 10) * 0.13; this.bone('armR').rotation.z = 0.16 + Math.sin(this.t * 5) * 0.12; }
     if (this.poseName === 'pat') this.bone('armR').rotation.x = -1.42 + Math.sin(this.t * 9) * 0.14;
     if (this.poseName === 'shake' && !this.reach) { const q = Math.sin(this.t * 26) * 0.28; this.bone('foreL').rotation.x = -1.2 + q; this.bone('foreR').rotation.x = -1.2 + q; }
