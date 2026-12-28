@@ -10,6 +10,7 @@ import { mouth } from './carpark.js';
 import { createStreet, collide, addCircle, hitsBuilding, shades, carTop, landedIn, stall, stallAt, DIG } from './street.js';
 import { slide, footing, lid, top, fits, inside, BODY } from './climb.js';
 import { LIMIT } from './roundabout.js';
+import { dip, settle, lift } from './curb.js';
 import { createRoadwork } from './roadwork.js';
 import { createHomesick } from './homesick.js';
 import { updatePet } from './copper.js';
@@ -36,6 +37,7 @@ import { makeDoorway, spill } from './doorway.js';
 import { makeMarket } from './market.js';
 import { wearBelt } from './homer.js';
 import { createMoney } from './money.js';
+import { createSmush } from './smush.js';
 import { createCheat } from './cheat.js';
 import { createSigns } from './homes.js';
 
@@ -162,8 +164,8 @@ function updateSorry(dt) {
   if (f.t > 2.6 && f.k === true) { f.k = 2; p.pose(null); } if (f.t > 3) { g.sorry = null; g.control = true; g.grace = 2.5; g.vel = 0; }
 }
 function firstPerson(dt) {
-  const p = g.player, e = g.eye || (g.eye = new THREE.Vector3()), v = (g.fpv ||= { at: -9 }), k = v.at < ticks - 1 ? 1 : ease(dt, 30); if (k === 1) { v.yaw = g.camYaw; v.pitch = g.camPitch; v.y = p.pos.y; } v.at = ticks; v.yaw += angDiff(v.yaw, g.camYaw) * k; v.pitch = lerp(v.pitch, g.camPitch, k); v.y = lerp(v.y, p.pos.y, g.air ? 1 : ease(dt, 18));
-  const a = 0.2 - v.pitch, sx = Math.sin(v.yaw), sz = Math.cos(v.yaw); e.set(p.pos.x + sx * 0.1, v.y + (g.scoot ? 0.3 : 0) + 1.6 * (look.h || 1) + Math.sin(p.ph * 2) * 0.03 * p.amp, p.pos.z + sz * 0.1); camera.position.copy(e); camera.fov = lerp(camera.fov, g.fov + 8 + (g.kick || 0), ease(dt, 12)); (g.lookAtV ||= new THREE.Vector3()).set(e.x + sx * Math.cos(a) * 3, e.y + Math.sin(a) * 3, e.z + sz * Math.cos(a) * 3); camera.lookAt(g.lookAtV);
+  const p = g.player, e = g.eye || (g.eye = new THREE.Vector3()), v = (g.fpv ||= { at: -9 }), k = v.at < ticks - 1 ? 1 : ease(dt, 30); if (k === 1) { v.yaw = g.camYaw; v.pitch = g.camPitch; v.y = p.pos.y; } v.at = ticks; v.yaw += angDiff(v.yaw, g.camYaw) * k; v.pitch = lerp(v.pitch, g.camPitch, k); v.y = lerp(v.y, p.pos.y, g.air ? 1 : ease(dt, 18)); v.dip = lerp(v.dip || 0, g.outside && !g.world ? dip(p.pos.x, p.pos.z) : 0, ease(dt, 14));
+  const a = 0.2 - v.pitch, sx = Math.sin(v.yaw), sz = Math.cos(v.yaw); e.set(p.pos.x + sx * 0.1, v.y + v.dip + (g.scoot ? 0.3 : 0) + 1.6 * (look.h || 1) + Math.sin(p.ph * 2) * 0.03 * p.amp, p.pos.z + sz * 0.1); camera.position.copy(e); camera.fov = lerp(camera.fov, g.fov + 8 + (g.kick || 0), ease(dt, 12)); (g.lookAtV ||= new THREE.Vector3()).set(e.x + sx * Math.cos(a) * 3, e.y + Math.sin(a) * 3, e.z + sz * Math.cos(a) * 3); camera.lookAt(g.lookAtV);
 }
 
 // Run over: completely flat, then peeled up like paper, then popped back into 3D
@@ -197,7 +199,7 @@ function frame(t) { requestAnimationFrame(frame); const dt = pace.step(t, !!(g.r
 const SX = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(), SY = SUN.clone().cross(SX), SQ = 60 / sun.shadow.mapSize.x;
 function aimSun(x, z) { const p = sun.target.position.set(x, 0, z), a = Math.round(p.dot(SX) / SQ) * SQ, b = Math.round(p.dot(SY) / SQ) * SQ, c = p.dot(SUN); p.set(0, 0, 0).addScaledVector(SX, a).addScaledVector(SY, b).addScaledVector(SUN, c); sun.position.copy(p).addScaledVector(SUN, 60); }
 function draw() { scenery(); g.map?.draw(); }
-function scenery() { const host = g.world?.scene || scene; if (g.renderOverride) renderer.render(g.renderOverride.scene, g.renderOverride.cam); else if (g.ready) renderer.render(host, camera); }
+function scenery() { const host = g.world?.scene || scene; if (g.renderOverride) renderer.render(g.renderOverride.scene, g.renderOverride.cam); else if (g.ready) { if (host === scene) settle(scene); renderer.render(host, camera); lift(); } }
 const busyUI = () => el.choices.childElementCount > 0 || [el.ask, el.begin, el.shop].some((q) => q.classList.contains('on'));
 function tickGame(dt) {
   ticks++; const now = (g.now = (g.now || 0) + dt);
@@ -206,7 +208,7 @@ function tickGame(dt) {
     for (const t of [...g.timers]) { t.t -= dt; if (t.t < 0) { g.timers.splice(g.timers.indexOf(t), 1); t.fn(); } } for (const f of [...g.everyFrame]) f(dt);
     g.grace = Math.max(0, (g.grace || 0) - dt);
     if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && !g.high && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
-    if (g.outside && !g.world) g.npcs.update(dt, g); if (g.world) g.world.update(dt);
+    if (g.outside && !g.world) { g.npcs.update(dt, g); g.smush.tick(dt); } if (g.world) g.world.update(dt);
     g.player.mesh.visible = !(g.fp && g.control); if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && g.fp && g.control) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); document.body.classList.toggle('scooting', !!g.scoot); lookMode(busyUI() || g.map?.on || g.roadwork.state.busy ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
     const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z); g.street.sky.position.set(camera.position.x, 0, camera.position.z);
   }
@@ -217,7 +219,7 @@ function tickGame(dt) {
 function parkedCars() {
   // The Lucky's valet line-up, nose in, gaps to weave through
   const line = [['gwagon', '#17181b', -18.2], ['jaguar', '#1d4a33', -14.6], ['benz', '#c9ced2', -11.1], ['f8', '#d3202a', -5.4], ['rolls', '#1c2a4a', -1.8], ['targa', '#f3eee2', 1.8], ['corvette', '#2b3542', 19], ['lambo', '#8fc31f', 22.8]];
-  const all = [], put = (t, c, x, z, r, o) => { const m = makeCar(t, c, { parked: true, ...o }); m.group.position.set(x, 0, z); m.group.rotation.y = r; scene.add(m.group); all.push(m.group); const n = 3, top = new THREE.Box3().setFromObject(m.group).max.y; for (let i = 0; i < n; i++) { const k = (i / (n - 1) - 0.5) * (m.half * 2 - 1.6); addCircle(x + Math.sin(r) * k, z + Math.cos(r) * k, m.hw * 0.92).top = top * (i === 2 ? 0.66 : 0.96); } parked(m, x, z, r); };
+  const all = [], put = (t, c, x, z, r, o) => { const m = makeCar(t, c, { parked: true, ...o }); m.group.position.set(x, 0, z); m.group.rotation.y = r; scene.add(m.group); all.push(m.group); const n = 3, top = new THREE.Box3().setFromObject(m.group).max.y; for (let i = 0; i < n; i++) { const k = (i / (n - 1) - 0.5) * (m.half * 2 - 1.6); addCircle(x + Math.sin(r) * k, z + Math.cos(r) * k, m.hw * 0.92).top = top * (i === 2 ? 0.66 : 0.96); } parked(m, x, z, r); m.group.position.y = dip(x, z); };
   for (const [t, c, x] of line) { const q = g.street.road.at(g.street.near(x), 6.5); put(t, c, x, q.z, 0.12, { s: t === 'gwagon' ? 1.08 : 1 }); }
   const R = g.street.road; const cols = ['#e9e6df', '#1d1f22', '#8e9aa5', '#27466b', '#6b2a30', '#cfd3d0', '#3f5a4a']; let i = 0;
   for (let s = R.project(-36, 6).s; s < R.length - 90; s += 10.8) for (const d of [6.5, -6.5]) { i++; if ((i * 7) % 5 > 2 || (s > DIG.s - 24 && s < DIG.s + 30)) continue; const q = R.at(s + (d > 0 ? 0 : 4), d); if (d > 0 && (driveway(q.x, 4) || mouth(q.x, 2.5))) continue; const c = g.street.circle.project(q.x, q.z); if (Math.abs(c.d) < 9 || (d > 0 && Math.abs(s - R.project(g.street.places.honorDoor.x, g.street.places.honorDoor.z).s) < 10)) continue; const P = stall(R, stallAt(R.project(q.x, q.z).s), Math.sign(d)); const [t, hue] = i % 9 === 4 ? ['corvette', '#2b3542'] : i % 9 === 7 ? ['targa', '#f3eee2'] : i % 11 === 8 ? ['f8', '#d3202a'] : i % 13 === 6 ? ['pagoda', '#b9cdd1'] : [['benz', 'audi', 'gwagon', 'x5m', 'benz', 'range', 'm4', 'audi', 'x5m', 'maserati', 'range'][(i * 4) % 11], cols[(i * 5) % 7]]; put(t, hue, P.x, P.z, P.a); }
@@ -228,7 +230,7 @@ function parkedCars() {
   for (const [k, l] of lots) scene.add(mesh(l, k.endsWith('g') ? MAT_GLOW : MAT_SHINY, !k.endsWith('g'), !k.endsWith('g')));
   // Valets, either side of the red carpet. Enzo, by the stand, runs the show
   g.valets = [];
-  for (const [x, z, r] of [[-6.3, 12.1, 2.6], [-9.95, 13.05, -2.4]]) { const v = makePerson({ skin: r > 0 ? '#b9805a' : '#e8b48c', hair: 'fade', hairColor: '#241a17', topColor: '#fdfaf2', vest: '#b8322c', bottomColor: '#17171a', shoeColor: '#111', tie: '#111', smile: true }); v.pos.set(x, 0, z); v.group.rotation.y = r; v.pose(r > 0 ? 'wave' : 'hold', 1); scene.add(v.group); g.valets.push(v); g.everyFrame.add((dt) => { if (g.outside && g.player.pos.x > -60) v.update(dt, 0); }); addCircle(x, z, 0.32); }
+  for (const [x, z, r] of [[-6.3, 12.1, 2.6], [-9.95, 13.05, -2.4]]) { const v = makePerson({ skin: r > 0 ? '#b9805a' : '#e8b48c', hair: 'fade', hairColor: '#241a17', topColor: '#fdfaf2', vest: '#b8322c', bottomColor: '#17171a', shoeColor: '#111', tie: '#111', smile: true }); v.pos.set(x, 0, z); v.group.rotation.y = r; v.pose(r > 0 ? 'wave' : 'hold', 1); scene.add(v.group); g.valets.push(v); g.everyFrame.add((dt) => { if (g.outside && g.player.pos.x > -60) v.update(dt, 0); }); addCircle(x, z, 0.32).who = true; }
 }
 
 async function boot() {
@@ -238,7 +240,7 @@ async function boot() {
   g.outfit = {}; g.player.wear = (o) => { Object.assign(g.outfit, o); const p = makePerson({ ...look, ...g.outfit, tuck: !!g.leather?.belt }); g.player.mesh.geometry.dispose(); g.player.mesh.geometry = p.mesh.geometry; g.player.dress?.(g.outfit); if (g.leather?.belt) wearBelt(g); };
   g.player.recolorPants = (c) => g.player.wear({ bottom: 'pants', kurta: false, bottomColor: c });
   g.bill = new THREE.Group(); g.bill.position.set(0, 0.148, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
-  g.npcs = new NPCs(scene, g.street); g.npcs.solo = idOf(T) === 'BLAKE'; g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g, again && old.works); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.scooter = createScooter(g); g.everyFrame.add((dt) => g.scooter.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); createCheat(g); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); countPlays(mobile ? 'phone' : 'computer', () => g.trip.step); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, idOf(T)); warmVoices(); g.player.pos.set(4, 0, 5);
+  g.npcs = new NPCs(scene, g.street); g.npcs.solo = idOf(T) === 'BLAKE'; g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g, again && old.works); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.scooter = createScooter(g); g.everyFrame.add((dt) => g.scooter.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); createCheat(g); g.smush = createSmush(g); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); countPlays(mobile ? 'phone' : 'computer', () => g.trip.step); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, idOf(T)); warmVoices(); g.player.pos.set(4, 0, 5);
   // The market's doors stand open: picture the room behind them once, and keep it for the first time you walk in
   { const D = g.street.plaza.doorway, m = makeDoorway(renderer, g.shop = makeMarket(), { eye: [0.2, 1.55, 4.6], min: [-5.6, 0, -8], max: [5, 4.1, 7.15], door: [0.2, D.y, 7] }, D.w, D.h), l = spill(2.6, 2.4); m.position.set(D.x, D.y, D.z); m.rotation.y = l.rotation.y = D.ry; l.position.set(D.x, 0.075, D.z).add(new THREE.Vector3(0, 0, 1.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), D.ry)); scene.add(m, l); }
   // Upload the whole street behind the black screen so the cut from montage to cab doesn't hitch

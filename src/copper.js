@@ -92,7 +92,7 @@ export function makeCopper() {
     ears.forEach((e, i) => { const k = i ? -1 : 1; e.rotation.z = k * (0.07 + Math.abs(Math.sin(ph - 0.5)) * 0.14 * A) - head.rotation.z * 0.5; e.rotation.x = Math.sin(ph * 2 - 0.8) * 0.12 * A - head.rotation.x; });
     tongue.rotation.x = 0.8 + Math.sin(t * 9) * 0.1; tongue.scale.z = 1 + Math.sin(t * 9) * 0.06;
   } };
-  C.update(0.01); return C;
+  group.userData.dog = true; C.update(0.01); return C;
 }
 
 const HEART = (() => { const s = new THREE.Shape(); s.moveTo(0, -0.1); s.lineTo(0.1, 0.012); s.lineTo(0.085, 0.07); s.lineTo(0.045, 0.085); s.lineTo(0, 0.045); s.lineTo(-0.045, 0.085); s.lineTo(-0.085, 0.07); s.lineTo(-0.1, 0.012); s.closePath(); return paint(new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1 }), '#ff5d86', 0.08); })();

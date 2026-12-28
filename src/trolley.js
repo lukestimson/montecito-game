@@ -72,7 +72,7 @@ export function makeTrolley() {
   for (const s of [1, -1]) { put(sideArt(), s * 1.24, 1.1, 0.4, s * Math.PI / 2); const t = put(textPlane('MONTECITO TOURS OF THE CELEBRITY HOMES', 0.27, { color: '#f3d183', pad: 10, lit: true }), s * 1.365, 2.62, 0, s * Math.PI / 2); t.scale.setScalar(Math.min(1, 7.6 / t.geometry.parameters.width)); }
   const bell = new THREE.Group(); bell.add(mesh([loft([{ y: -0.2, x: 0.15, z: 0.15 }, { y: -0.15, x: 0.115, z: 0.115 }, { y: -0.03, x: 0.09, z: 0.09 }, { y: 0.02, x: 0.03, z: 0.03 }], BRASS, OCT, 0.04), xf(blob(0.03, '#8d6a24', 0, 0), 0, -0.21, 0)], MAT_SHINY)); bell.position.set(0, 3.13, 3.62); inner.add(bell, mesh([xf(box(0.05, 0.36, 0.05, OAK2), 0.2, 2.98, 3.62), xf(box(0.05, 0.36, 0.05, OAK2), -0.2, 2.98, 3.62), xf(box(0.46, 0.05, 0.06, OAK2), 0, 3.16, 3.62)]));
   for (const z of WZ) { const w = new THREE.Group(); w.add(mesh([1, -1].flatMap((s) => wheel().map((q) => xf(q, s * 1.02, 0, 0))))); w.position.set(0, R, z); inner.add(w); spin.push(w); }
-  return { group: g, inner, spin, bell, crowd, r: R, type: 'trolley', half: 4.5, hw: 1.3, roll(d) { for (const w of spin) w.rotation.x += d / R; } };
+  const car = { group: g, inner, spin, bell, crowd, r: R, type: 'trolley', half: 4.5, hw: 1.3, roll(d) { for (const w of spin) w.rotation.x += d / R; } }; g.userData.car = car; return car;
 }
 
 // The guide rides the running board, one hand on the oak, one on the megaphone

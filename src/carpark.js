@@ -6,7 +6,7 @@ import { frontage } from './storefronts.js';
 
 const ASPHALT = '#66686f', LINE = '#ece8dd', BLK = '#1d1e21', WHITE = '#fbf8f0', BOARD = '#cfc4b0', TRIM = '#4a3a32', GREEN = ['#5f8f4a', '#4f7f42', '#6fa052', '#3f6d3c'], OLIVE = ['#8a9a6a', '#7d8f62', '#97a679'], PINE = ['#3d5f3f', '#476b45', '#35553a'], FUT = 'Futura, Avenir, sans-serif', SER = 'Georgia, serif';
 // Where the driveways meet the road (no stripes, parked cars or street trees there), and the ground the lots cover
-export const mouth = (x, pad = 0) => [[-168.4, -159.4], [-154, -145.4]].some(([a, b]) => x > a - pad && x < b + pad);
+export const MOUTHS = [[-168.4, -159.4], [-154, -145.4]], mouth = (x, pad = 0) => MOUTHS.some(([a, b]) => x > a - pad && x < b + pad);
 export const onCarpark = (x, z) => (x > -169 && x < -100 && z > 58 && z < 122) || (x > -201 && x < -157 && z > 90 && z < 119);
 
 export function buildCarpark(k) {

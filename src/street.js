@@ -1,9 +1,9 @@
 // Coast Village Road, generated from OpenStreetMap footprints (meters; +x east, +z south).
 import * as THREE from 'three';
 import data from './data/street.json';
-import { buildCarpark, mouth, onCarpark } from './carpark.js';
+import { buildCarpark, mouth, MOUTHS, onCarpark } from './carpark.js';
 import { buildVillage, redrawn, inTheWay, VILLAGE_SHOPS } from './village.js';
-import { buildPoint, driveway, onLot, POINT_CORNERS, POINT_SHOPS } from './pointmarket.js';
+import { buildPoint, driveway, PUMP, onLot, POINT_CORNERS, POINT_SHOPS } from './pointmarket.js';
 import { CONFIG } from './config.js';
 import { buildLuckys, buildHonor, buildArroyos } from './landmarks.js';
 import { buildPlaza, GARAGE } from './plaza.js';
@@ -12,7 +12,8 @@ import { buildSigns, MEDIAN, laneD } from './signs.js';
 import { buildRoundabout, EAST, FREEWAY, FREEWAY_CUT } from './roundabout.js';
 import { buildStorefronts, STORES, replaced } from './storefronts.js';
 import { solid, top, footing } from './climb.js';
-import { srand, rnd, rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, merge, textPlane, clamp, MAT, MAT_GLOW, OCT, RECT, ico } from './geo.js';
+import { aprons, curbstones, lower, lowerAll, mapCurbs, offCurb, ZONE } from './curb.js';
+import { dice, srand, rnd, rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, merge, textPlane, clamp, MAT, MAT_GLOW, OCT, RECT, ico } from './geo.js';
 
 const V = (x, z) => ({ x, z });
 
@@ -67,15 +68,18 @@ export const stall = (road, i, side) => { const s = 51 + i * 3.6, q = road.at(s,
 // ---------- Diggable road ----------
 // The road crew tears out a grid of slabs centered at s. The road and ground shader skips any slab marked in uDug.
 export const DIG = { s: 222, NU: 5, NV: 3, CU: 3, CV: 4.8, uniforms: { uCut: { value: FREEWAY.map((p) => new THREE.Vector2(p[0], p[1])) }, uC: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2(1, 0) }, uDug: { value: new Array(15).fill(0) } } };
-const ROAD_MAT = MAT.clone(); ROAD_MAT.onBeforeCompile = (sh) => {
-  Object.assign(sh.uniforms, DIG.uniforms); const { NU, NV, CU, CV } = DIG, f = (n) => n.toFixed(3), R = GARAGE, L = SUNK;
+// edge: leave out whatever is over the road, this many metres from the curb. The sidewalk stops there and the road, lower down, shows
+const paving = (edge) => { const m = MAT.clone(); m.customProgramCacheKey = () => `paving${edge}`; m.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, DIG.uniforms, ZONE); const { NU, NV, CU, CV } = DIG, f = (n) => n.toFixed(3), R = GARAGE, L = SUNK;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRW; uniform vec2 uC; uniform vec2 uT; uniform float uDug[${NU * NV}]; uniform vec2 uCut[${FREEWAY.length}];`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRW; uniform vec2 uC; uniform vec2 uT; uniform float uDug[${NU * NV}]; uniform vec2 uCut[${FREEWAY.length}]; uniform sampler2D uZone; uniform vec4 uZoneAt;`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${edge === undefined ? '' : `
+    { vec2 q = (vRW.xz - uZoneAt.xy) * uZoneAt.zw; if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0 && (texture2D(uZone, q).r * 2.0 - 1.0) * 2.0 < ${f(edge)}) discard; }`}
     if (vRW.x > ${f(R.x0)} && vRW.x < ${f(R.x1)} && vRW.z > ${f(R.z0)} && vRW.z < ${f(R.z1)}) discard;
     { vec2 q = vRW.xz - vec2(${f(L.a[0])}, ${f(L.a[1])}); float u = dot(q, vec2(${f(L.U[0])}, ${f(L.U[1])})), n = dot(q, vec2(${f(L.N[0])}, ${f(L.N[1])})); if (u > ${f(L.u0)} && u < ${f(L.u1)} && n > ${f(L.n0)} && n < ${f(L.n1)}) discard; } // Local's patio
     if (vRW.z + 0.62 * vRW.x > 40.0) { float w = 1e9; for (int i = 0; i < ${FREEWAY.length - 1}; i++) { vec2 a = uCut[i], v = uCut[i + 1] - a, q = vRW.xz - a; w = min(w, length(q - v * clamp(dot(q, v) / dot(v, v), 0.0, 1.0))); } if (w < ${f(FREEWAY_CUT)}) discard; } // the 101 runs below
     { vec2 q = vRW.xz - uC; ivec2 c = ivec2(floor(vec2((dot(q, uT) + ${f(NU * CU / 2)}) / ${f(CU)}, (dot(q, vec2(uT.y, -uT.x)) + ${f(NV * CV / 2)}) / ${f(CV)}))); if (c.x >= 0 && c.x < ${NU} && c.y >= 0 && c.y < ${NV} && uDug[c.x * ${NV} + c.y] > 0.5) discard; }`);
-};
+}; return m; };
+const ROAD_MAT = paving(), WALK_MAT = paving(0.12), CURB_MAT = paving(-0.3); CURB_MAT.side = THREE.DoubleSide;
 
 // ---------- Collision ----------
 const polys = [], circles = [];
@@ -119,6 +123,8 @@ export function collide(pos, r = 0.35, free = null, up = false) {
   }
 }
 
+// People standing about don't stop a car. What happens next is up to smush.js
+export const folk = { has: (o) => o.who === true };
 // The outlines you came down inside of, by jumping over their edge. They let you be until you've walked out again
 export function landedIn(x, z, r, was) {
   const s = new Set(); for (const c of circles) if ((!was || was.has(c)) && Math.hypot(x - c.x, z - c.z) < c.r + r - 0.02) s.add(c);
@@ -260,13 +266,15 @@ export function createStreet(scene) {
   // Ground
   const gnd = new THREE.PlaneGeometry(1900, 900, 60, 30).toNonIndexed(); gnd.rotateX(-Math.PI / 2);
   { const p = gnd.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, -0.03); }
-  const ground = mesh(xf(paint(gnd, '#b7b183', 0.05), -480, 0, 0), ROAD_MAT, false, true); scene.add(ground);
+  const ground = mesh(xf(paint(gnd, '#b7b183', 0.05), -480, 0, 0), WALK_MAT, false, true); scene.add(ground);
 
-  const flat = [];
-  flat.push(road.ribbon(9, 13.2, 0.0, C.walk, 0.045, EAST), road.ribbon(-13.2, -9, 0.0, C.walk, 0.045, EAST));
-  flat.push(road.ribbon(13.2, 21, -0.012, '#c9b998', 0.05, EAST), road.ribbon(-21, -13.2, -0.012, '#c9b998', 0.05, EAST));
-  flat.push(road.ribbon(8.75, 9.05, 0.035, '#efe5d2', 0.05, EAST), road.ribbon(-9.05, -8.75, 0.035, '#efe5d2', 0.05, EAST));
-  flat.push(circle.ribbon(5.2, 7.4, 0.01, C.walk, 0.045), circle.ribbon(-7.4, -5.2, 0.01, C.walk, 0.045));
+  // Where the curbs run, and the driveways that cut through them
+  const ds = (x) => road.project(x, 8).s, cs = (z) => circle.project(-58.5, z).s, drive = (l) => l.map(([a, b]) => ({ P: road, e: 1, s0: ds(b), s1: ds(a) })), gs = [cs(GARAGE.z0), cs(GARAGE.z1)].sort((a, b) => a - b); mapCurbs(road, circle, [8.8, 5.2], [...drive([PUMP.in, PUMP.out, ...MOUTHS]), { P: circle, e: Math.sign(circle.project(-66, 67).d), s0: gs[0], s1: gs[1] }]);
+  const walk = [], flat = [];
+  walk.push(road.ribbon(9, 13.2, 0.0, C.walk, 0.045, EAST), road.ribbon(-13.2, -9, 0.0, C.walk, 0.045, EAST));
+  walk.push(road.ribbon(13.2, 21, -0.012, '#c9b998', 0.05, EAST), road.ribbon(-21, -13.2, -0.012, '#c9b998', 0.05, EAST));
+  for (const q of [8.75, -9.05]) { const l = road.ribbon(q, q + 0.3, 0.035, '#efe5d2', 0.05, EAST), P = l.attributes.position.array, i = P.findIndex((v, j) => j % 18 === 0 && road.project(v, P[j + 2]).s > 46.5); for (const k of ['position', 'normal', 'color']) l.setAttribute(k, new THREE.BufferAttribute(l.attributes[k].array.slice(0, i), 3)); flat.push(l); } // past here the curb stands up (curb.js)
+  walk.push(circle.ribbon(5.2, 7.4, 0.01, C.walk, 0.045), circle.ribbon(-7.4, -5.2, 0.01, C.walk, 0.045));
   flat.push(road.ribbon(-8.8, 8.8, 0.045, C.asphalt, 0.045, EAST));
   flat.push(circle.ribbon(-5.2, 5.2, 0.05, '#62646d', 0.045, 0, circle.length - 8));
   flat.push(road.ribbon(3.95, 4.1, 0.07, '#f3efe4', 0, EAST), road.ribbon(-4.1, -3.95, 0.07, '#f3efe4', 0, EAST));
@@ -276,7 +284,8 @@ export function createStreet(scene) {
   for (let s = 49.2; s < S - 20; s += 3.6) for (const d of [6.4, -6.4]) { const q = road.at(s, d), line = xf(box(5.2, 0.02, 0.1, '#e9e5da', 0), q.x, 0.068, q.z, Math.atan2(-q.tz, q.tx) - 1.05); if (zebra.some((z) => Math.abs(z - s) < 2.9) || (d > 0 && (driveway(q.x, 1.6) || mouth(q.x, 0.8) || valet(q.x) || Math.abs(circle.project(q.x, q.z).d) < 5.6))) continue; flat.push(line); }
   for (const cx of WALKS) { const s = near(cx); for (let k = -7.5; k <= 7.5; k += 1.5) { const q = road.at(s, k); flat.push(xf(box(3.2, 0.02, 0.7, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
   { const s = circle.length - 16; for (let k = -4.2; k <= 4.2; k += 1.4) { const q = circle.at(s, k); flat.push(xf(box(3, 0.02, 0.65, '#f3efe4', 0), q.x, 0.075, q.z, Math.atan2(-q.tz, q.tx))); } }
-  const fm = mesh(flat, ROAD_MAT, false, true); scene.add(fm);
+  scene.add(mesh(flat.map(lowerAll), ROAD_MAT, false, true), mesh(walk, WALK_MAT, false, true));
+  { const d0 = dice(), c = '#e9dfcc', s = [paint(curbstones(road, 8.8, 47, S - 2, (x, z) => Math.abs(circle.project(x, z).d) - 5.2), c, 0.05), paint(curbstones(circle, 5.2, 0, circle.length, (x, z) => Math.abs(road.project(x, z).d) - 8.8), c, 0.05)], a = paint(aprons(), '#cfc4b0', 0.04); srand(d0); scene.add(mesh(s, CURB_MAT, false, true), mesh(a, MAT, false, true)); }
 
   // ----- Buildings from map footprints -----
   const allEdges = [];
@@ -350,7 +359,7 @@ export function createStreet(scene) {
   // ----- The storefronts from Lucky's to Portico Gallery, and Faherty -----
   const village = buildVillage({ ...kit, lamp }), point = buildPoint({ ...kit, lamp }), carpark = buildCarpark({ ...kit, lamp });
 
-  for (const [k, l] of tiles) { const m = mesh(l, k.endsWith('g') ? MAT_GLOW : MAT, !k.endsWith('g'), !k.endsWith('g')); solid(l, m.geometry); scene.add(m); }
+  for (const [k, l] of tiles) { l.forEach(lower); const m = mesh(l, k.endsWith('g') ? MAT_GLOW : MAT, !k.endsWith('g'), !k.endsWith('g')); solid(l, m.geometry); scene.add(m); }
   tiles.clear(); settle();
 
   // ----- Santa Ynez Mountains to the north, sun low in the west -----
@@ -371,6 +380,7 @@ export function createStreet(scene) {
   const clouds = []; for (let i = 0; i < 22; i++) { const a = rr(0, 6.28), r = rr(500, 900), x = Math.cos(a) * r - 480, z = Math.sin(a) * r, y = rr(120, 260); for (let k = 0; k < 3; k++) clouds.push(xf(blob(rr(20, 36), '#ffd9c4', 0.15), x + k * 34, y + rr(-6, 6), z, 0, 0, 0, [1.3, 0.35, 0.8])); }
   scene.add(mesh(clouds, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: '#5a3a44' }), false, false));
 
+  for (const o of scene.children) o.userData.still = true; // none of this ever moves, so curb.js can leave it be
   return {
     road, circle, near, signs, sky, arroyos, local, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, village, point, carpark, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
     places: {

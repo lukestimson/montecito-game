@@ -235,7 +235,7 @@ const PALM = new THREE.Vector3(0, -0.29, 0.012), [_t, _u, _p, _e, _v, _f] = Arra
 // How high to lift someone so their thighs rest on a seat whose top is at y
 export const seatY = (p, y) => y - 0.388 * (p.o.h || 1);
 export class Person {
-  constructor(group, flat, m, bones, o) { Object.assign(this, { group, flat, mesh: m, bones, o }); this.ph = Math.random() * 6; this.blink = Math.random() * 4; this.poseName = null; this.speed = 0; this.t = Math.random() * 9; this.amp = 0; this.hipY = bones[1].position.y; }
+  constructor(group, flat, m, bones, o) { Object.assign(this, { group, flat, mesh: m, bones, o }); this.ph = Math.random() * 6; this.blink = Math.random() * 4; this.poseName = null; this.speed = 0; this.t = Math.random() * 9; this.amp = 0; this.hipY = bones[1].position.y; group.userData.person = this; }
   get pos() { return this.group.position; }
   bone(n) { return this.bones[B[n]]; }
   pose(name, snap) { this.poseName = name; if (snap) for (let i = 0; i < 40; i++) this.update(0.05, 0); return this; }
@@ -330,7 +330,7 @@ export function makeDog(o = {}) {
   a.add(mesh([leg(0.065, 0.17 * L), leg(-0.065, -0.17 * L)].map((q) => xf(q, 0, -legH / 2, 0)))); b.add(mesh([leg(-0.065, 0.17 * L), leg(0.065, -0.17 * L)].map((q) => xf(q, 0, -legH / 2, 0))));
   a.position.y = b.position.y = legH; g.add(a, b);
   const tail = new THREE.Group(); tail.add(mesh([xf(box(0.04, 0.2, 0.04, c), 0, 0.09, 0, 0, -0.5)])); tail.position.set(0, by + 0.05, -0.24 * L); g.add(tail);
-  g.scale.setScalar(s);
+  g.scale.setScalar(s); g.userData.dog = true;
   let t = Math.random() * 9;
   return { group: g, update(dt, sp = 1) { t += dt; a.rotation.x = Math.sin(t * 14) * 0.5 * Math.min(1, sp); b.rotation.x = -a.rotation.x; tail.rotation.z = Math.sin(t * 16) * 0.6; g.children[0].position.y = Math.abs(Math.sin(t * 14)) * 0.02 * sp; } };
 }

@@ -11,7 +11,8 @@ export function solid(list, geo) {
     const n = g.attributes.position.count * 3, o = at; at += n; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = o; i < o + n; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
     if (Math.max(x1 - x0, y1 - y0, z1 - z0) < 0.2 || (y1 < 0.3 && y0 > -0.3) || Math.max(x1 - x0, z1 - z0) > 400) continue; // bulbs and buttons, paving, the ground itself
-    const p = { P, o, n, x0, x1, y0, y1, z0, z1, soft: !!g.userData.soft && y1 > 1.7 }; pieces.push(p); // leaves overhead give way, a hedge doesn't
+    const d = g.userData.down, Q = d ? P.slice(o, o + n) : P; if (d) { for (let i = 1; i < n; i += 3) Q[i] -= d; y0 -= d; y1 -= d; } // it stands on the road, which is only drawn lower
+    const p = { P: Q, o: d ? 0 : o, n, x0, x1, y0, y1, z0, z1, soft: !!g.userData.soft && y1 > 1.7 }; pieces.push(p); // leaves overhead give way, a hedge doesn't
     for (let i = Math.floor((x0 - 0.35) / CELL); i <= Math.floor((x1 + 0.35) / CELL); i++) for (let j = Math.floor((z0 - 0.35) / CELL); j <= Math.floor((z1 + 0.35) / CELL); j++) { const k = key(i, j), l = cells.get(k); l ? l.push(p) : cells.set(k, [p]); }
   }
 }

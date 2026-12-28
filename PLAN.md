@@ -182,7 +182,7 @@ Walk up and ask. A shift is about two minutes, pays by how well you do, and you 
 | Bartender | Honor Bar, next to Luke | Read the ticket, pick the right glass, bottles and garnish, then shake on the beat | $3,000 to $12,000 with tips |
 | Retail | Faherty, with Kai | Customers describe what they want. Find it on the rails before they lose patience | $3,000 to $10,000 plus commission |
 
-Valet came first, because driving a car is also what 3D needs. **It's built:** talk to Enzo at the valet stand. The driving lives in `src/drive.js`, so a car of your own can use it later. The pumps (`src/pumps.js`) and the UPS counter (`src/ups.js`) share their clock, card and pay in `src/shift.js`; every price and line is in `src/config.js`.
+Valet came first, because driving a car is also what 3D needs. **It's built:** talk to Enzo at the valet stand. The driving lives in `src/drive.js`, so a car of your own can use it later. You can drive anywhere on the map: the curbs are real (`src/curb.js`), each wheel finds its own height, and first person sits you behind the wheel (`src/cockpit.js`). Running somebody over flattens them and sends you the bill (`src/smush.js`); children, and anybody pushing one, hop over the car instead. `tools/drive-check.js` puts you in any car for a look. The pumps (`src/pumps.js`) and the UPS counter (`src/ups.js`) share their clock, card and pay in `src/shift.js`; every price and line is in `src/config.js`.
 
 ### 3C and 3D
 

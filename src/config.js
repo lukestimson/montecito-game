@@ -80,7 +80,7 @@ export const VALET = {
   good: 'That’s the shift. You’re a natural. Don’t let it go to your head.',
   rough: 'That’s the shift. I’m told the insurance is very good.',
   quit: 'Leaving early? Fine. The cars will remember.',
-  dents: { car: ['THAT’LL BUFF OUT', 'IT’S A LEASE. PROBABLY.', 'NOBODY SAW THAT', 'MONTECITO KISS'], curb: ['CURB CHECK', 'THAT WAS THE CURB'] },
+  dents: ['THAT’LL BUFF OUT', 'IT’S A LEASE. PROBABLY.', 'NOBODY SAW THAT', 'MONTECITO KISS'],
   guests: [
     { who: 'Mitzi', cars: [['rolls', '#e9e2d0', 'Rolls-Royce'], ['audi', '#7a1f2b', 'burgundy sedan']], lines: ['Don’t adjust the seat. It knows me.', 'If it smells like gardenias, that’s me.'], look: { fem: true, skin: '#f0c9ab', hair: 'bob', hairColor: '#e6e2da', topColor: '#d43f7a', bottom: 'wide', bottomColor: '#fbf6ea', shoeColor: '#c9a86c', earrings: '#f2c14e', glasses: '#26211f', lips: '#c4304c', h: 0.95 } },
     { who: 'Trent', cars: [['cybertruck', '#c3c9cd', 'Cybertruck'], ['lambo', '#e8862a', 'Lamborghini']], lines: ['It drives itself. Mostly into things.', 'If it talks to you, don’t answer. It learns.'], look: { skin: '#e8b48c', hair: 'short', hairColor: '#6b4a30', topColor: '#7f8a95', under: '#20242c', vest: '#2b3542', bottomColor: '#3a3f4a', shoeColor: '#f4f4f0', sole: '#d9d9d2', h: 1.02 } },

@@ -10,7 +10,7 @@ import { linger } from './linger.js';
 const FUR = ['#f4e9d2', '#fcf6e9', '#dfba80'].map((c) => new THREE.Color(c)), coat = (g, tint, vary) => dye(g, typeof tint === 'function' ? tint : () => tint, vary, FUR), BIG = 1.66;
 
 export function makeRoscoe() {
-  const group = new THREE.Group(), root = new THREE.Group(), neck = new THREE.Group(), head = new THREE.Group(), jaw = new THREE.Group(), tail = new THREE.Group(); group.add(root); root.add(neck); neck.add(head); head.add(jaw);
+  const group = new THREE.Group(), root = new THREE.Group(), neck = new THREE.Group(), head = new THREE.Group(), jaw = new THREE.Group(), tail = new THREE.Group(); group.userData.dog = true; group.add(root); root.add(neck); neck.add(head); head.add(jaw);
   // Trunk: deep chest, level back, long feathers underneath
   const T = [coat(ruffle(along([[-0.32, 0.07, 0.08, 0.02], [-0.27, 0.118, 0.128, 0.008], [-0.13, 0.12, 0.128, 0.004], [0.03, 0.13, 0.15, -0.012], [0.16, 0.142, 0.172, -0.016], [0.255, 0.118, 0.156, 0.008], [0.31, 0.07, 0.1, 0.03]]), 0.009), (x, y, z) => (y > 0.07 ? 0.3 : y < -0.06 ? -0.8 : 0.05) - (z > 0.2 ? 0.4 : 0))];
   for (let i = 0; i < 9; i++) T.push(coat(tuft((i % 3 - 1) * 0.055, -0.12 - (i % 2) * 0.012, 0.2 - i * 0.05, 0.13, 0.045, 0, 0.25, (i % 3 - 1) * 0.3), i % 2 ? -0.6 : 0.25)); for (const [x, y, z, l] of [[0, 0.03, 0.31, 0.17], [0.06, 0.05, 0.285, 0.16], [-0.06, 0.05, 0.285, 0.16], [0.035, -0.05, 0.3, 0.16], [-0.035, -0.05, 0.3, 0.16], [0, -0.1, 0.27, 0.16], [0.095, 0, 0.245, 0.14], [-0.095, 0, 0.245, 0.14]]) T.push(coat(tuft(x, y, z, l, 0.05, 0, 0.32, x * 3), y > 0 ? 0.32 : -0.7));
