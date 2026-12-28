@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { box, cyl, cone, ico, blob, loft, xf, mesh, paint, textPlane, rr, pick, clamp, MAT, MAT_SHINY, MAT_GLOW, OCT, RECT } from './geo.js';
 import { makePerson } from './people.js';
 import { makeCar } from './cars.js';
+import { groceries } from './larder.js';
 
 const FUT = 'Futura, Avenir, sans-serif', RED = '#8a2422', BLK = '#1d1e21', WALNUT = '#7a4526', BRASS = '#c9a05a', MARBLE = ['#efece6', '#e6e2da', '#f4f2ed'];
 
@@ -70,9 +71,9 @@ export function makeMarket() {
   const table = (x, z, len) => { for (const [y, w] of [[0.32, 1.35], [0.66, 1.3], [1, 1.2]]) { const sh = OCT.map(([a, b]) => [a, b]); L.push(xf(loft([{ y: y - 0.055, x: w / 2, z: len / 2 }, { y, x: w / 2, z: len / 2 }], pick(MARBLE), sh.map(([a, b]) => [clamp(a * 1.5, -1, 1), b]), 0.03), x, 0, z)); } for (const a of [-0.42, 0.42]) for (const b of [-0.38, 0.38]) { S.push(xf(cyl(0.032, 0.032, 1, 7, BRASS), x + a, 0.48, z + b * len), xf(ico(0.055, 0, BLK), x + a, 0.05, z + b * len)); } solid(x - 0.68, z - len / 2, x + 0.68, z + len / 2); };
   table(1.8, 1.5, 3); table(1.8, -3.9, 3.2);
   const cup = (x, y, z, c) => { S.push(xf(cyl(0.05, 0.045, 0.1, 8, c), x, y + 0.05, z), xf(box(0.012, 0.05, 0.05, c), x, y + 0.055, z + 0.065)); }, candle = (x, y, z, c = '#f4efe2') => { S.push(xf(cyl(0.05, 0.05, 0.11, 8, c), x, y + 0.055, z)); G.push(xf(cone(0.012, 0.045, 4, '#ffc45a', 0), x, y + 0.14, z)); }, tray = (x, y, z, r) => { for (let i = 0; i < 3; i++) L.push(xf(box(0.42, 0.035, 0.6, pick([WALNUT, '#8a5230', '#6d3d22'])), x, y + 0.02 + i * 0.045, z, r + i * 0.03)); }, vase = (x, y, z, c, f) => { S.push(xf(loft([{ y: 0, x: 0.05, z: 0.05 }, { y: 0.12, x: 0.085, z: 0.085 }, { y: 0.24, x: 0.035, z: 0.035 }, { y: 0.28, x: 0.05, z: 0.05 }], c), x, y, z)); for (let i = 0; i < 6; i++) { const a = i * 1.05; L.push(xf(cyl(0.006, 0.006, 0.26, 4, '#5f8f4a'), x + Math.cos(a) * 0.04, y + 0.38, z + Math.sin(a) * 0.04, -a, 0, -0.25), xf(cone(0.032, 0.075, 5, f), x + Math.cos(a) * 0.085, y + 0.52, z + Math.sin(a) * 0.085)); } };
-  // Hero table by the door. These three are the ones you can buy.
-  const T = 1, hero = [at(dogStatue('poodle'), 1.42, T, 1.0, -Math.PI / 2 + 0.5, 1.02), at(fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), 1.44, T, 1.5, -Math.PI / 2, 1), at(miniPorsche('#d3241d'), 1.45, T, 1.98, -0.5, 1)];
-  for (const [p, z] of [['$340', 1.0], ['$195', 1.5], ['$1,250', 1.98]]) tag(p, 1.24, T, z, -Math.PI / 2);
+  // Hero table by the door. These four are the ones you can buy.
+  const T = 1, hero = [at(dogStatue('poodle'), 1.42, T, 0.86, -Math.PI / 2 + 0.5, 1.02), at(fancyBook('BEIGE\nA LIFE', '#cdb491', '#3b2d20'), 1.44, T, 1.32, -Math.PI / 2, 1), at(miniPorsche('#d3241d'), 1.45, T, 1.8, -0.5, 1), at(groceries(), 1.44, T, 2.24, -Math.PI / 2, 1)];
+  for (const [p, z] of [['$340', 0.86], ['$195', 1.32], ['$1,250', 1.8], ['$94', 2.24]]) tag(p, 1.24, T, z, -Math.PI / 2);
   at(dogStatue('dachs', '#27466b'), 2.05, T, 0.85, 2.2, 1.05); at(dogStatue('frenchie', '#26282b'), 2.1, T, 1.35, 1.8, 1); at(horse(), 2.05, T, 1.85, 1.2, 0.95); vase(2.05, T, 2.35, '#f4f1ea', '#d8323c'); tag('$890', 2.28, T, 1.85, Math.PI / 2); tag('$410', 2.28, T, 1.35, Math.PI / 2); tray(1.5, T, 2.55, 0.2); tray(1.6, T, 0.38, -0.2); candle(1.55, T + 0.13, 0.4); candle(2.0, T, 0.4, '#b7c9b0');
   // Second table
   at(miniPorsche('#e8c14a'), 1.45, T, -3.2, -0.6); at(miniPorsche('#dfe6ec'), 1.45, T, -3.7, -0.6); at(miniPorsche('#2f6f8a'), 1.45, T, -4.2, -0.6); tag('$1,250', 1.23, T, -3.45, -Math.PI / 2); at(fancyBook('POLO\nMOSTLY', '#2f5d50'), 2.1, T, -3, Math.PI / 2); at(fancyBook('HEDGES\nOF\nMONTECITO', '#7a2a26'), 2.1, T + 0.047, -3.02, Math.PI / 2 + 0.12); at(dogStatue('frenchie', '#f7f4ee'), 2.1, T, -3.6, 1.6); at(dogStatue('poodle', '#e8a5b4'), 2.1, T, -4.05, 1.9); at(dogStatue('dachs', '#d9b45a'), 2.05, T, -4.5, 1.8); tag('$620', 2.28, T, -4.05, Math.PI / 2); at(fancyBook('MY OTHER\nHOUSE', '#e9ddc7', '#3b2d20'), 1.5, T, -4.75, -Math.PI / 2); tag('$210', 1.23, T, -4.75, -Math.PI / 2); vase(1.75, T, -5.15, '#8fb3b0', '#f2c33d'); candle(1.7, T, -2.6);

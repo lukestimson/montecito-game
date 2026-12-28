@@ -171,3 +171,25 @@ export const SHIPPING = {
   const L = { Howard: { skin: '#e8b48c', hair: 'bald', hairColor: '#d8d3ca', topColor: '#7a8f6a', under: '#f4f1ea', bottomColor: '#b9a27a', belt: '#5a3a28', shoeColor: '#f4f4f0', sole: '#d9d9d2', belly: 0.05, h: 0.98 }, Juniper: { fem: true, skin: '#d9a077', hair: 'braid', hairColor: '#8a4a2c', topColor: '#d9a441', sleeves: 'short', bottom: 'wide', bottomColor: '#6f7f5a', shoeColor: '#a5683f', earrings: '#d9b45a', smile: true, h: 0.98 }, Nadine: { fem: true, skin: '#8a5a40', hair: 'bun', hairColor: '#cfc8bd', topColor: '#3f7f8c', bottom: 'skirt', bottomColor: '#f0e6cf', shoeColor: '#7a4526', earrings: '#f2c14e', smile: true, h: 0.94 } };
   for (const q of SHIPPING.guests) q.look = L[q.who] || VALET.guests.find((o) => o.who === q.who).look;
 }
+
+// Ca' Dario's tables out front. Marco has worked every one of them since before the hedges
+export const CADARIO = {
+  waiter: 'Marco', dish: 'Spaghetti & meatballs', price: 42,
+  hello: 'Buonasera! Best table on the road. What can I bring you?',
+  asks: ['Spaghetti and meatballs', 'What’s good here?', 'Just a small salad'],
+  order: ['Of course. Nobody comes here for the salad.', 'The spaghetti and meatballs. I have worked here thirty years. I never learned the rest of the menu.', 'A small salad. Very good. I will bring you the spaghetti and meatballs.'],
+  serve: 'Ecco! Mind the meatballs, they have a mind of their own. Parmigiano? Say when.',
+  early: 'That is it? My grandmother is watching, you know.', right: 'Perfetto. A person of culture.', late: 'This is no longer pasta. This is a cheese.',
+  roll: 'Leave it, leave it! The seagulls had a reservation.',
+  all: 'All of it! I must call my mother. She will be so proud.', box: 'A little box for the fridge. Tomorrow, it is even better.',
+  bill: 'Forty-two dollars. The sunset is included.',
+};
+
+// The records at home. Each one plays from the artist's own YouTube upload, in a small player on screen while it spins. label, sleeve: the colors on the shelf
+export const RECORDS = [
+  { id: 'YlUKcNNmywk', song: 'Californication', by: 'Red Hot Chili Peppers', label: '#e8622e', sleeve: ['#2f7fa8', '#f0792f'] },
+  { id: '8DyziWtkfBw', song: 'Can’t Stop', by: 'Red Hot Chili Peppers', label: '#c8322a', sleeve: ['#f4ead8', '#c8322a'] },
+  { id: 'ApXoWvfEYVU', song: 'Sunflower', by: 'Post Malone & Swae Lee', label: '#f2c33d', sleeve: ['#f2c33d', '#3a2a1a'] },
+  { id: 'N8NcQzMQN_U', song: 'Feliz Navidad', by: 'José Feliciano', label: '#2f7a43', sleeve: ['#2f7a43', '#d8322f'] },
+  { id: 'XqZsoesa55w', song: 'Baby Shark', by: 'Pinkfong', label: '#f28ab0', sleeve: ['#3fa8c8', '#f2d03d'] },
+];

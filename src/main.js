@@ -29,6 +29,7 @@ import { playIntro } from './intro.js';
 import { runTasks, dress } from './tasks.js';
 import { dropOff, makeCab } from './arrival.js';
 import { savedTrip, createTrip } from './save.js';
+import { keep } from './closet.js';
 import { createMenu } from './menu.js';
 import { countPlays } from './count.js';
 import { makeDoorway, spill } from './doorway.js';
@@ -72,7 +73,8 @@ const g = {
   // The camera goes with you through a door at once, even while a fade or a checklist has the controls
   settle() { this.snap = true; if (this.fp) firstPerson(0.016); else this.follow(0.016); this.snap = true; },
   setView(fp) { this.fp = fp; this.snap = true; },
-  giveHat(kind = 'cowboy') { this.hasHat = true; this.hat = kind; this.player.setCap(makeFineCap(kind)).scale.setScalar(1.12); this.bill.clear(); this.bill.add(makeFineBill(kind)); this.player.wear({ capped: true }); /* big hair lies flat under it */ },
+  stow(kind, id) { keep(this, kind, id); },
+  giveHat(kind = 'cowboy') { this.stow('hats', kind); this.hasHat = true; this.hat = kind; this.player.setCap(makeFineCap(kind)).scale.setScalar(1.12); this.bill.clear(); this.bill.add(makeFineBill(kind)); this.player.wear({ capped: true }); /* big hair lies flat under it */ },
   // Where the camera sits for a spot, a heading and a tilt. boom: how far back, or as far as there's room for
   camTarget(p = this.player.pos, yaw = this.camYaw, pitch = this.camPitch, boom) { const cp = Math.cos(pitch), h = 1.45, D = this.outside ? 4.6 : 3.5; const s = 0.55, fx = Math.sin(yaw), fz = Math.cos(yaw); const look = new THREE.Vector3(p.x - fz * s * 0.6, p.y + h, p.z + fx * s * 0.6); let d = D; const low = this.outside && p.y < -0.25 && this.street?.local.sunk, blk = this.outside ? (this.high || this.within ? inside : (x, z, y) => hitsBuilding(x, z) || (low && low(x, z, y))) : this.world?.blocked, hit = (q) => blk?.(look.x - fx * cp * q, look.z - fz * cp * q, p.y + h + Math.sin(pitch) * q + 0.25); for (let q = 0.6; q <= D; q += 0.35) if (hit(q)) { let a = q - 0.35, b = q; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; } d = Math.max(0.9, a - 0.3); break; } const room = d; d = boom ?? d; const pos = new THREE.Vector3(look.x - fx * cp * d - fz * s * 0.5, p.y + h + Math.sin(pitch) * d + 0.25, look.z - fz * cp * d + fx * s * 0.5), tn = this.outside && !this.high && this.street?.plaza.tunnel(p.x, p.z);
     if (tn) { const dir = fx > 0 ? 1 : -1, c = (v) => clamp(v, tn.z0, tn.z1), q = 3.1; look.lerp(new THREE.Vector3(p.x + dir * 0.6, p.y + 1.25, c(p.z)), tn.k); pos.lerp(new THREE.Vector3(Math.max(tn.x0, p.x - dir * q), tn.y, c(p.z - fz * q)), tn.k); } // down the Vault passage the camera stays between the walls, looking along it

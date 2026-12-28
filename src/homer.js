@@ -64,7 +64,7 @@ export function wearBelt(g) {
 }
 // What you bought is yours: the belt on, a bag in whichever hand is free
 export function own(g, kind, side) {
-  if (kind === 'belt') { (g.leather ||= {}).belt = true; return g.player.wear({}); } if (!MAKE[kind]) return; const it = MAKE[kind](MAT), t = new THREE.Group(), held = g.leather || {}; t.add(it.g); it.g.position.y = -it.H; t.floor = -it.H; t.grip = it.grip; carryBag(g, t, side || (held.R === kind ? 'R' : held.L === kind || !g.hands?.L || g.hands.R ? 'L' : 'R'), kind);
+  if (kind === 'belt') { g.stow?.('belt'); (g.leather ||= {}).belt = true; return g.player.wear({}); } if (!MAKE[kind]) return; g.stow?.('bags', kind); const it = MAKE[kind](MAT), t = new THREE.Group(), held = g.leather || {}; t.add(it.g); it.g.position.y = -it.H; t.floor = -it.H; t.grip = it.grip; carryBag(g, t, side || (held.R === kind ? 'R' : held.L === kind || !g.hands?.L || g.hands.R ? 'L' : 'R'), kind);
 }
 
 // ---------- In the shop ----------

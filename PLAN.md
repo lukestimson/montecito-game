@@ -72,6 +72,12 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/img/campaign.jpg` | Campaign photo for the easel, cropped to 608 × 760 |
 | `src/data/baja.json` | Traced outlines of the logos, box print and throw pattern |
 | `src/interiors.js` | Drinks, sandwich |
+| `src/carpark.js` | Driveways, trees and the parking lot between Cos Bar and Portico Gallery |
+| `src/cadario.js` | Ca' Dario's patio, Marco, and the spaghetti dinner |
+| `src/larder.js` | Food you can carry: to-go bags, groceries, and how each sits in a fridge |
+| `src/homelife.js` | Fridge, record player and dresser, in all three homes |
+| `src/closet.js` | What's in the dresser: everything bought, plus two outfits that come with the house |
+| `src/deck.js` | The small YouTube player for records. Loads nothing until a record is put on; must stay visible and at least 200 px a side |
 | `src/voices.js` | Plays each character's recorded line (`public/voices`) from where they stand |
 | `src/linekey.js` | Names a line's recording from who says it and what they say |
 | `src/soundscape.js` | Passing cars, surf, birds, bar music, room murmur, footsteps by surface |

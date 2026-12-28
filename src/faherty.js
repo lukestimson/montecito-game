@@ -19,7 +19,7 @@ const TEES = ['#f4efe3', '#b9c9dc', '#e2c9a0', '#8fa7a0', '#d98f6a', '#23344c', 
 // Straight out of the shop: the new shirt goes on over whatever you flew in
 export function ownFaherty(g, kind) {
   if (kind === 'board') { carryBoard(g, hitsBuilding); g.board = true; return; } if (!CLOTHS[kind]) return;
-  g.shirt = kind; g.player.wear({ shirt: kind, sleeves: CLOTHS[kind].long ? 'long' : 'short', topColor: CLOTHS[kind].base, under: kind === 'linen' ? g.look.skin : '#f3ead6', kurta: false, coat: false, vest: null, sash: null, scarf: null, shuka: null, tie: null, jacket: null });
+  g.stow?.('tops', kind); g.shirt = kind; g.player.wear({ shirt: kind, sleeves: CLOTHS[kind].long ? 'long' : 'short', topColor: CLOTHS[kind].base, under: kind === 'linen' ? g.look.skin : '#f3ead6', kurta: false, coat: false, vest: null, sash: null, scarf: null, shuka: null, tie: null, jacket: null });
 }
 
 // ---------- The shop ----------

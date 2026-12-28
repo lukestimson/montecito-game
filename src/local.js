@@ -6,6 +6,7 @@ import { solid } from './climb.js';
 import { makePerson, randomLocal, fancy } from './people.js';
 import { frontage } from './storefronts.js';
 import { bubble } from './ui.js';
+import { buildPatio } from './cadario.js';
 
 // Along the front: u runs left to right as you face it, n comes out toward the road. The ground shader leaves the pit open
 const A = [-338.7, 72.5], E = [-424.26, 63.84], LEN = Math.hypot(E[0] - A[0], E[1] - A[1]), U = [(E[0] - A[0]) / LEN, (E[1] - A[1]) / LEN], N = [-U[1], U[0]];
@@ -119,6 +120,7 @@ export function buildLocal(k) {
   const hu = 65.2, hn = 5.6; B(0.74, 1.02, 0.46, '#7b5337', hu, 0.51, hn); for (let i = 0; i < 7; i++) B(0.095, 0.9, 0.02, pick(CEDAR), hu - 0.31 + i * 0.103, 0.52, hn + 0.24); B(0.86, 0.05, 0.6, '#3d2a1e', hu, 1.06, hn, 0, 0.12); B(0.44, 0.02, 0.32, '#fbf8f1', hu - 0.08, 1.1, hn, 0, 0.12); B(0.02, 0.012, 0.18, BLK, hu + 0.24, 1.1, hn + 0.02, 0.4, 0.12); H(xf(cyl(0.012, 0.012, 0.3, 5, '#c9a05a'), hu + 0.33, 1.23, hn - 0.14)); H(xf(cone(0.09, 0.1, 8, '#c9a05a'), hu + 0.33, 1.42, hn - 0.14)); H(xf(ico(0.045, 0, '#ffe2a2'), hu + 0.33, 1.36, hn - 0.14), true); f.sign('LOCAL', 0.24, { color: '#fff6e2', font: SER, weight: 600, pad: 6 }, hu, 0.62, hn + 0.256); f.poly(hu - 0.42, hn - 0.3, hu + 0.42, hn + 0.3, true);
   { const u = hu - 0.6, n = hn - 1.1; H(xf(cyl(0.04, 0.04, 2.7, 7, '#b98652'), u, 1.35, n)); H(xf(cone(1.35, 0.5, 8, '#f3ead6', 0.05), u, 2.68, n)); H(xf(cyl(1.35, 1.35, 0.1, 8, '#fbf5e6'), u, 2.4, n)); H(xf(cyl(0.26, 0.3, 0.1, 8, '#4a4038'), u, 0.05, n)); f.circle(u, n, 0.14); const q = f.at(u, n); k.shades.push({ x: q[0], z: q[1], r: 1.35, y: 2.36 }); }
 
+  const cadario = buildPatio(f, k); // Ca' Dario's tables, out in front of its door
   { const m = mesh(solidL); solid(solidL, m.geometry); G.add(m, mesh(glowL, MAT_GLOW, false, false)); }
   // Fire: two sets of flames that rise and fall against each other
   const fires = [0, 1].map((s) => { const l = []; for (let i = s; i < 27; i += 2) { const h = rr(0.2, 0.46), x = (i - 13) * 0.086 + rr(-0.02, 0.02), z = rr(-0.07, 0.07); l.push(xf(loft([{ y: 0, x: 0.035, z: 0.03 }, { y: h * 0.28, x: 0.058, z: 0.045 }, { y: h * 0.62, x: 0.032, z: 0.026, ox: rr(-0.03, 0.03) }, { y: h, x: 0.003, z: 0.003, ox: rr(-0.05, 0.05) }], pick(['#ff5a06', '#ff7d10', '#f53d00', '#ff9420']), OCT, 0.08), x, 0, z), xf(cone(0.03, h * 0.5, 5, '#ffc93a', 0), x, h * 0.25, z + 0.04)); } const m = mesh(l, MAT_GLOW, false, false), q = f.at(fu, fn); m.position.set(q[0], FL + 0.44, q[1]); m.rotation.y = f.ry; G.add(m); return m; }); k.scene.add(G);
@@ -133,7 +135,7 @@ export function buildLocal(k) {
   const groundY = (x, z) => { if (Math.abs(x - mid[0]) > 22 || Math.abs(z - mid[1]) > 22) return 0; const [u, n] = uv(x, z); if (u < U0 || u > U1 || n < N0 - 0.3 || n > N1) return 0; if (u > SU - 0.1 && n > SN) return step(n); return FL; };
   let t = 0, said = 0, wait = 0; const near = (p, d) => Math.hypot(p.x - hq[0], p.z - hq[1]) < d;
   return {
-    foot, at: f.at, host, crowd, groundY, hostAt: hq,
+    foot, at: f.at, host, crowd, cadario, groundY, hostAt: hq,
     ups: (() => { const v = (u, n) => { const q = f.at(u, n); return { x: q[0], z: q[1] }; }; return { door: v(UPS.u, -1.75), out: { ...v(UPS.u, -0.55), yaw: f.ry }, view: { ...v(UPS.u - UPS.x, -2.4), y: 0, ry: f.ry } }; })(),
     over: (x, z) => { const [u, n] = uv(x, z); return u > -1 && u < 87 && n > -30 && n < 11; },
     // Down on the patio the camera stays out of the earth around it
@@ -141,7 +143,7 @@ export function buildLocal(k) {
     // With your back to a wall there's no room behind you, so the camera slides along inside it
     keep(p) { const k = 1 - smooth((p.y - 0.12) / 0.4); if (k <= 0) return; const [u, n] = uv(p.x, p.z), du = Math.min(U1 - 0.28, Math.max(U0 + 0.28, u)) - u, dn = Math.min(N1 + 0.5, Math.max(N0 + 0.3, u > SU - 0.3 ? n : Math.min(n, N1 - 0.3))) - n; p.x += (U[0] * du + N[0] * dn) * k; p.z += (U[1] * du + N[1] * dn) * k; },
     update(dt, g) {
-      if (!g.outside || g.world) return; const P = g.player.pos, d = Math.hypot(P.x - mid[0], P.z - mid[1]); G.visible = d < 260; if (d > 95) { for (const p of crowd) p.group.visible = false; return; } t += dt;
+      if (!g.outside || g.world) return; cadario.update(dt, g); const P = g.player.pos, d = Math.hypot(P.x - mid[0], P.z - mid[1]); G.visible = d < 260; if (d > 95) { for (const p of crowd) p.group.visible = false; return; } t += dt;
       fires.forEach((m, i) => m.scale.set(1, 0.85 + 0.28 * Math.sin(t * 9 + i * 2.6) + 0.13 * Math.sin(t * 21 + i), 1)); for (const p of crowd) { p.group.visible = true; if (d < 48) p.update(dt, 0); }
       // The host asks once, thinks it over, and lets you off
       wait -= dt; if (said === 0 && near(P, 4.2) && g.control && P.y > -1) { said = 1; wait = 5.2; host.pose('wave'); bubble(host.group, 'Welcome to Local. Are you a local?', { who: 'Host', y: 2.05, t: 3.6 }); } else if (said === 1 && wait < 3 && host.poseName === 'wave') host.pose(null); else if (said === 1 && wait < 0) { said = 2; if (near(P, 14)) bubble(host.group, 'It’s okay. Nobody here is.', { who: 'Host', y: 2.05, t: 3.4 }); } else if (said === 2 && !near(P, 11)) said = 0;
