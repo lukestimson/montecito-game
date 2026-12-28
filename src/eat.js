@@ -76,3 +76,17 @@ export async function munch(g, kind, aim = () => {}, plate) {
   }
   crumb.done(); hands.done();
 }
+// Straight off a plate in front of you: hand down, pick it up, to your mouth, and it goes a piece at a time. each: [what to lift, [what vanishes at each bite, or [] to just get smaller]]
+export async function fromPlate(g, each, colors, aim = () => {}) {
+  aim(0); g.camera.updateMatrixWorld(true); const hands = viewHands(g), { root, R } = hands, crumb = crumbs(root, colors), low = new V3(0.24, -0.46, -0.36), at = low.clone(), MOUTH = new V3(0.0, -0.1, -0.33), B = new THREE.Box3(), home = new V3(), from = new V3(), W = new V3(); let nod = 0, t = 0;
+  const all = (dt) => { t += dt; crumb.tick(dt); aim(dt); nod = Math.max(0, nod - dt * 5); g.camera.rotateX(-Math.sin(nod * Math.PI) * 0.014); }, hand = (p, r = 0) => R.set(W.copy(p).add(from.set(r, 0, 0)), [-0.85, -0.35, -0.1], [-0.3, -0.35, -0.9], 'pinch');
+  for (const [o, parts] of each) {
+    const C = new THREE.Group(); B.setFromObject(o).getCenter(home); const wide = (B.max.x - B.min.x) / 2; o.parent.add(C); o.parent.worldToLocal(C.position.copy(home)); C.attach(o); root.attach(C); const p0 = C.position.clone(), s0 = C.scale.x, q0 = C.quaternion.clone(), small = s0 * Math.min(1, 0.062 / wide), s1 = at.clone(), up = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, -0.25, 0)).multiply(q0); let has = false;
+    await g.shot(0.36, (k, q, dt) => { hand(at.lerpVectors(s1, home.copy(p0).add(from.set(wide * 0.8, 0.01, 0)), smooth(k))); all(dt); }); sfx.rustle(); has = true; const pick = at.clone();
+    const HOLD = new V3(0.04, -0.13, -0.42), lift = (k) => { C.position.lerpVectors(p0, HOLD, k); C.scale.setScalar(lerp(s0, small, k)); C.quaternion.slerpQuaternions(q0, up, k); hand(at.lerpVectors(pick, home.copy(HOLD).add(from.set(0.052, -0.012, 0.01)), k)); };
+    await g.shot(0.4, (k, q, dt) => { lift(smooth(k)); all(dt); });
+    for (const b of parts) { let hit = false; await g.shot(0.5, (k, q, dt) => { const s = smooth(k / 0.4) * (1 - smooth((k - 0.55) / 0.45)); C.position.lerpVectors(HOLD, MOUTH, s); hand(at.copy(C.position).add(from.set(0.052, -0.012, 0.01))); if (!hit && k > 0.42) { hit = true; nod = 1; sfx.bite(); const L = [b].flat(); if (!L.length) C.scale.multiplyScalar(0.74); for (const m of L) m.visible = false; crumb.burst(from.copy(MOUTH).setY(-0.09)); } all(dt); }); }
+    C.removeFromParent();
+  }
+  const s1 = at.clone(); await g.shot(0.3, (k, q, dt) => { hand(at.lerpVectors(s1, low, k * k)); all(dt); }); crumb.done(); hands.done();
+}

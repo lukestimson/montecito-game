@@ -67,6 +67,30 @@ export const STARS = [
   { who: 'Gwyneth Paltrow', car: ['audi', '#f4f3ef', 'white Audi'], valet: 'It runs on electricity and good intentions.', gas: [20, 'It’s electric. Twenty dollars of ambience, please.'], enzo: 'That was Gwyneth Paltrow. The tip is gluten-free.', street: ['I’m only eating light today. The actual light.', 'This air is raw. You can tell.'], pic: 'THE SELFIE WAS CRUELTY-FREE', look: { fem: true, skin: '#f3cfb4', hair: 'long', hairColor: '#e3c88e', topColor: '#f4efe4', bottomColor: '#e2d8c4', shoeColor: '#cbb791', h: 1.05, w: 0.95 } },
 ];
 
+// Riding the tour trolley. price: every time you hop on
+export const TOUR = {
+  price: 80,
+  hello: 'Welcome aboard! Sit anywhere you like! Keep your arms inside, and your opinions about the hedges to yourself!',
+  again: 'You’re back! It’s a brand new tour! It is not!',
+  party: ['Confetti! Yes! That’s the spirit! The neighbors love it!', 'More! Throw more! Somebody famous has to sweep that up!', 'Wooo! That’s how we do it on Coast Village Road!'],
+  facts: ['Fun fact! That hedge has its own agent!', 'Everybody look left! Now right! Now act like you didn’t see anybody!', 'We are now passing a very expensive tree!'],
+  bye: 'Thanks for riding! Tell your friends! Tell the famous ones!',
+};
+// Tanto and the paper airplane: [who, what]
+export const PLANE = { made: ['tanto', 'Well, look at that. You made me an airplane.'], again: ['tanto', 'Another one? Now we’ve got ourselves an air force.'], ready: ['tanto', 'Stand back, kid. Watch this.'], gone: ['tanto', 'That’s not coming down. Ever.'], where: ['pavo', 'Tanto, where is it going?'] };
+
+// The emptiest store on the street. James is made up, and so is his purse
+export const JAMES = {
+  note: 'James, 1221 Coast Village Road',
+  hello: 'Welcome. This is the collection.',
+  show: 'It’s a purse. It took nine years.',
+  sold: 'That was the store. Thank you.',
+  bye: 'No rush. It’s not going anywhere. There’s just the one.',
+  short: 'It’s eighteen thousand. I can hold it for you. I’m already holding it.',
+  again: ['You have the collection. I’m just enjoying the space.', 'The fall line is the same purse.', 'People ask what else I have. I have the quiet.'],
+  items: [{ kind: 'james', short: 'The purse', name: 'The Purse', price: 18000 }],
+};
+
 // Parking cars at Lucky's. time: seconds before the last car. wage: for turning up. A tip is `tip` plus up to `fast` for hurrying and `straight` for lining it up, less `dent` for every scrape. Celebrities pay `star`, from and to.
 // Enzo and the guests are made up. Each guest turns up in one of their own cars: [type in cars.js, color, what it's called]
 export const VALET = {

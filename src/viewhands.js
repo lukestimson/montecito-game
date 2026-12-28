@@ -13,7 +13,7 @@ export function viewHands(g, parent = g.camera, elbow = [0.42, -0.52, 0.02]) {
     return { h, arm, at: new V3(), hide() { h.visible = arm.visible = false; }, // pos: the point it holds. palm, fingers: which way each of them points
       set(pos, palm, fingers, kind = 'pinch') {
         for (const k in kinds) kinds[k].visible = k === (kind === 'flat' ? 'pinch' : kind); h.visible = arm.visible = true; Y.set(...fingers).normalize().negate(); X.set(...palm).multiplyScalar(left ? -1 : 1); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); h.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); const q = GRIP[kind]; W.set(left ? -q[0] : q[0], q[1], q[2]).multiplyScalar(S).applyQuaternion(h.quaternion); this.at.copy(pos); h.position.copy(pos).sub(W);
-        arm.position.copy(h.position); arm.quaternion.setFromUnitVectors(UP, W.copy(E).sub(h.position).normalize()); } };
+        arm.position.copy(h.position); W.copy(E).sub(h.position); arm.scale.y = Math.max(S, W.length() / 0.46); arm.quaternion.setFromUnitVectors(UP, W.normalize()); } }; // a long reach never shows where the arm ends
   };
   return { root, R: make(1), L: make(-1), done() { root.removeFromParent(); root.traverse((o) => o.geometry?.dispose()); } };
 }

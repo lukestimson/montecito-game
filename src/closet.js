@@ -30,4 +30,4 @@ export function belt(g) { const L = (g.leather ||= {}); if (L.belt) { L.belt = f
 export function putDown(g) { const c = wardrobe(g), L = g.leather || {}; for (const s of ['L', 'R']) if (L[s]) { keep(g, 'bags', L[s]); letGo(g, s); } if (g.bag != null && g.bag < 3) { keep(g, 'goods', g.bag); g.bag = null; letGo(g, 'R'); } }
 export const holding = (g) => !!(g.leather?.L || g.leather?.R || (g.bag != null && g.bag < 3));
 export const take = (g, kind) => wear(g, kind);
-export const hatName = (k) => SHOP.caps.find((o) => o.kind === k)?.short || (k[0].toUpperCase() + k.slice(1)), bagName = (k) => HOMER.items.find((o) => o.kind === k)?.short || k;
+export const hatName = (k) => SHOP.caps.find((o) => o.kind === k)?.short || (k[0].toUpperCase() + k.slice(1)), bagName = (k) => HOMER.items.find((o) => o.kind === k)?.short || { bino: 'Jason’s binoculars', james: 'The James purse' }[k] || k;

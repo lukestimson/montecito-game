@@ -75,6 +75,9 @@ const LOGO = {
   homer(x, p) { // the leather bag, in the navy window
     p.line(box(-44, -44, 88, 80), { closed: true, fill: '#25375f' }); p.text('HOMER', 0, -29, font(BOLD, 24), { c: CREAM, sp: 3 }); x.beginPath(); x.arc(0, -2, 16, Math.PI, TAU); x.lineWidth = 6; x.strokeStyle = INK; x.stroke(); x.lineWidth = 3; x.strokeStyle = '#c98a4a'; x.stroke(); p.line([[-28, -3], [28, -3], [32, 26], [-32, 26]], { closed: true, fill: '#b9743a' }); p.line([[-30, 7], [30, 7]], { w: 2 }); p.line(box(-5, 3, 10, 9), { closed: true, fill: '#e3bf62', w: 2 });
   },
+  james(x, p) { // one purse, a lot of room
+    p.line(box(-44, -40, 88, 76), { closed: true, fill: '#d9d0c2' }); x.beginPath(); x.arc(0, 2, 15, Math.PI, TAU); x.lineWidth = 6; x.strokeStyle = INK; x.stroke(); x.lineWidth = 2.5; x.strokeStyle = '#b3a48f'; x.stroke(); p.line([[-19, 1], [-8, 7], [8, 7], [19, 1], [17, 22], [0, 27], [-17, 22]], { closed: true, fill: '#b3a48f' });
+  },
   faherty(x, p) { // sun, wave, board
     p.spot(0, -8, 32, '#f0a94a'); for (let i = 0; i < 9; i++) { const a = Math.PI + (i / 8) * Math.PI; p.line([[Math.cos(a) * 37, -8 + Math.sin(a) * 37], [Math.cos(a) * 47, -8 + Math.sin(a) * 47]], { w: 3 }); }
     x.save(); x.beginPath(); x.arc(0, -8, 32, 0, TAU); x.clip(); x.beginPath(); x.moveTo(-40, 8); for (let i = 0; i < 4; i++) x.quadraticCurveTo(-30 + i * 20, -4, -20 + i * 20, 8); x.lineTo(40, 40); x.lineTo(-40, 40); x.fillStyle = '#4f7f8f'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = INK; x.stroke(); x.restore();
@@ -115,6 +118,7 @@ export function sights(g) {
     { k: 'local', at: v(g.street.local.hostAt), w: [-6, 66, 116], t: [-44, 122, 130] },
     { k: 'ups', name: 'The UPS Store', at: g.street.local.ups.door, w: [-20, 178, 92], t: [-44, 262, 100] },
     { k: 'point', at: g.street.point.pump, w: [22, 104, 112], t: [36, 146, 118] },
+    { k: 'james', name: 'James', at: P.jamesDoor, w: [0, 74, 96], t: [0, 118, 104] },
     { k: 'faherty', at: P.fahertyDoor, w: [-34, 78, 122], t: [0, 122, 130] },
     { k: 'trelune', at: v(S.treLune), w: [14, 190, 124], t: [34, 268, 130] },
     { k: 'deli', name: 'Montesano Deli', at: v(S.deli), w: [-10, -92, 112], t: [-20, -124, 118] },

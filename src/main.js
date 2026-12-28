@@ -38,6 +38,9 @@ import { countPlays } from './count.js';
 import { makeDoorway, spill } from './doorway.js';
 import { makeMarket } from './market.js';
 import { wearBelt } from './homer.js';
+import { createBino } from './bino.js';
+import { createTour } from './tour.js';
+import { createPlane } from './plane.js';
 import { createMoney } from './money.js';
 import { createSmush } from './smush.js';
 import { createCheat } from './cheat.js';
@@ -110,7 +113,8 @@ const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { set
 ui.keep = () => { const p = g.player.group.getWorldPosition(new THREE.Vector3()), L = g.fp && (g.control || g.seat) ? [] : [{ x: p.x, y: p.y + (g.petting ? 0.95 : 1.2), z: p.z, r: 0.42, w: g.control ? 1.2 : 2.5 }]; if (g.outside && !g.world) L.push(...g.npcs.keep(g)); return g.keep ? L.concat(g.keep) : L; };
 // Up to two things to do with whoever is standing there: E for the first, Q for the second
 let pets = []; const petBtns = [...document.querySelectorAll('#pets button')], doPet = (i) => { if ((g.control || g.taps) && !document.body.classList.contains('paused')) pets[i]?.run(g); }; petBtns.forEach((b, i) => { b.onclick = () => { b.blur(); doPet(i); }; }); addEventListener('keydown', (e) => { const i = ['KeyE', 'KeyQ'].indexOf(e.code); if (i >= 0 && !e.repeat) doPet(i); });
-const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.taps ? g.taps : g.outside && !g.world && g.control ? [...(g.pumps?.offers() || []), ...g.scooter.offers(), ...g.npcs.pets(), ...(g.offers?.() || [])].slice(0, 2) : g.world?.offers && g.control ? g.world.offers(g).slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
+const outdoors = () => { const l = [...(g.pumps?.offers() || []), ...g.scooter.offers(), ...g.npcs.pets(), ...(g.offers?.() || []), ...(g.bino?.offers() || [])]; l.splice(1, 0, ...(g.tour?.offers() || [])); return l.slice(0, 2); }; // the bus won't wait, so it's never pushed off the list
+const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.taps ? g.taps : g.outside && !g.world && g.control ? outdoors() : g.world?.offers && g.control ? g.world.offers(g).slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
 muteBtn.onclick = () => { toggleMute(!isMuted()); muteBtn.blur(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleMute(!isMuted()); }); toggleMute(isMuted());
 
 
@@ -252,7 +256,7 @@ async function boot() {
   if (!(again && old.step !== 'intro' && old.p) && params.get('skip') !== '2') { g.cab = makeCab(look); scene.add(g.cab.group); g.cab.room.visible = true; g.cab.group.add(g.cab.arm); }
   camera.position.set(12, 2, 6); camera.lookAt(-60, 1, 0); renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } }); renderer.render(scene, camera); scene.traverse((o) => { if (o.isMesh) o.frustumCulled = o.userData.fc; }); dissolve.warm(); if (g.cab) g.cab.group.visible = false;
   g.gulls = createGulls(g); g.everyFrame.add((dt) => g.gulls.update(dt)); g.map = createMap(g, renderer); g.map.warm();
-  g.sound = createSoundscape(g); setHome(T.country); g.menu = createMenu(g, renderer, { mute: () => toggleMute(!isMuted()), going: () => { const s = g.trip.step || (again && old.step); return !!s && s !== 'intro'; }, redraw: draw }); g.inv = createInventory(g, renderer, draw); requestAnimationFrame(frame);
+  g.sound = createSoundscape(g); setHome(T.country); g.menu = createMenu(g, renderer, { mute: () => toggleMute(!isMuted()), going: () => { const s = g.trip.step || (again && old.step); return !!s && s !== 'intro'; }, redraw: draw }); g.bino = createBino(g); g.tour = createTour(g); g.plane = createPlane(g); g.inv = createInventory(g, renderer, draw); requestAnimationFrame(frame);
   if (again && old.step !== 'intro' && old.p) return comeBack();
   g.trip.start(); if (!params.has('skip')) await playIntro(g);
   if (!params.has('task') && !params.has('at')) g.npcs.visits.greet('nicholas', -1.6, 10.6);

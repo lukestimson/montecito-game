@@ -7,10 +7,12 @@ import { bubble, clearBubbles } from './ui.js';
 import { sfx } from './audio.js';
 import { speak } from './voices.js';
 import { carryBag } from './carry.js';
+import { makeBino } from './bino.js';
+import { makePurse } from './purse.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), TAN = '#c87b3a', DEEP = '#a4561f', SUEDE = '#b1977a', IRON = '#38312c', CREAM = '#f3e4c6', HOLE = '#54290f', SER = 'Georgia, serif';
 // Shop light that needs no lamp: a lit-from-the-upper-left look, the same whichever way you turn the piece
-let glow = null; const shopLight = () => {
+let glow = null; export const shopLight = () => {
   if (glow) return glow; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(46, 36, 4, 64, 64, 84); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#f6efe6'); g.addColorStop(0.75, '#b9aca2'); g.addColorStop(1, '#7d7069'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (glow = new THREE.MeshMatcapMaterial({ matcap: t, vertexColors: true, flatShading: true }));
 };
@@ -50,7 +52,7 @@ function makeKelley(m) { // big soft suede, long thin handles on round tabs, tas
   for (const [x, y, a] of [[0.112, 0.238, 0.05], [0.142, 0.212, -0.07]]) { l.push(...along([[0.1, 0.288, 0.092], [x, y, 0.101]], rolled(0.0028, DEEP)), xf(loft([{ y: -0.022, x: 0.0095, z: 0.0085 }, { y: 0, x: 0.007, z: 0.007 }], DEEP, OCT, 0.05), x, y, 0.102)); for (let i = 0; i < 7; i++) l.push(xf(xf(box(0.0045, 0.088, 0.0035, i % 2 ? '#b8632a' : DEEP, 0.08), 0, -0.044, 0), x + (i - 3) * 0.0022, y - 0.02, 0.1025 + (i % 2) * 0.003, 0, 0, a + (i - 3) * 0.055)); }
   g.add(mesh(l, m)); return handles(o, m, 0.278, 0.093, 0.28, () => along(Array.from({ length: 17 }, (_, i) => { const a = i / 16 * Math.PI; return [-Math.cos(a) * 0.095, Math.sin(a) ** 0.6 * 0.28, 0]; }), rolled(0.0062, '#bf6a2c')));
 }
-export const MAKE = { belt: makeBelt, mini: makeMini, kelley: makeKelley };
+export const MAKE = { belt: makeBelt, mini: makeMini, kelley: makeKelley, bino: makeBino, james: makePurse };
 
 // ---------- On you ----------
 // The belt goes round whatever you're wearing: the outline of your clothes at the waist, a finger wider
