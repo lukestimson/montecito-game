@@ -47,10 +47,10 @@ export function meet(R, p, A) {
   A.end = (g) => { const P = g.player; P.reach = null; P.pose(null); g.petting = null; g.control = true; g.grace = 2.5; g.vel = 0; A.done = true; A.wait = 1.1; };
   // Step up to arm's length and look each other in the eye
   A.face = (g, dt, want) => { const P = g.player, dx = p.pos.x - P.pos.x, dz = p.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, mv = clamp(l - want, -dt * 1.7, dt * 1.9); P.group.rotation.y += angDiff(P.group.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 9); if (Math.abs(l - want) > 0.02) { P.pos.x += dx / l * mv; P.pos.z += dz / l * mv; } return Math.abs(mv) > 0.004 ? 1.4 : 0; };
-  A.film = (g, dt, f, end, r = 2.9, h = 1.62, at = 1.18) => { const P = g.player.pos, dx = p.pos.x - P.x, dz = p.pos.z - P.z, T = g.camTarget(), mx = (P.x + p.pos.x) / 2, mz = (P.z + p.pos.z) / 2, a = Math.atan2(dx, dz) + f.side * 1.22, tall = g.camera.aspect < 0.8 ? 1.25 : 1, pos = end ? T.pos : new V3(mx + Math.sin(a) * r * tall, h, mz + Math.cos(a) * r * tall), look = end ? T.look : new V3(mx, at, mz), k = 1 - Math.exp(-dt * (end ? 8 : 5)), cam = g.camera; cam.position.lerp(pos, k); cam.fov = lerp(cam.fov, g.fov, k); g.lookAtV = (g.lookAtV || look.clone()).lerp(look, k); cam.lookAt(g.lookAtV); };
+  A.film = (g, dt, f, end, r = 2.9, h = 1.62, at = 1.18, turn = 1.22) => { const P = g.player.pos, dx = p.pos.x - P.x, dz = p.pos.z - P.z, T = g.camTarget(), mx = (P.x + p.pos.x) / 2, mz = (P.z + p.pos.z) / 2, a = Math.atan2(dx, dz) + f.side * turn, tall = g.camera.aspect < 0.8 ? 1.25 : 1, pos = end ? T.pos : new V3(mx + Math.sin(a) * r * tall, h, mz + Math.cos(a) * r * tall), look = end ? T.look : new V3(mx, at, mz), k = 1 - Math.exp(-dt * (end ? 8 : 5)), cam = g.camera; cam.position.lerp(pos, k); cam.fov = lerp(cam.fov, g.fov, k); g.lookAtV = (g.lookAtV || look.clone()).lerp(look, k); cam.lookAt(g.lookAtV); };
   return A;
 }
-function stroll(npcs, o) {
+export function stroll(npcs, o) {
   const R = npcs.st.road, p = o.p, S = { s: 0, dir: -1, side: 1, a: null, hold: 0 }, A = { S, off: new V3(), done: false, asked: false, near: 99, chat: false, wait: 0, ready: false }; npcs.scene.add(p.group);
   A.say = (text, q) => bubble(p.group, text, { who: o.who, y: o.y, t: 4, ...q });
   A.show = (on) => { p.group.visible = on; p.pose(null); S.hold = A.wait = 0; A.done = A.asked = A.ready = A.chat = false; A.eyes = null; A.off.set(0, 0, 0); o.reset?.(); };

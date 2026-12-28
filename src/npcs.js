@@ -22,6 +22,7 @@ import { createBrothers } from './brothers.js';
 import { createJason } from './jason.js';
 import { createHarrison, HYPE } from './harrison.js';
 import { createSunny } from './sunny.js';
+import { createMayor } from './mayor.js';
 import { createStars } from './stars.js';
 import { createCrowd } from './crowd.js';
 import { createVisits } from './visits.js';
@@ -40,9 +41,9 @@ const TALK = [['tanto', 'I just picked this guy up on the side of the road!'], [
 export class NPCs {
   constructor(scene, street) {
     this.scene = scene; this.st = street; this.list = []; this.walkers = []; this.traffic = []; this.stops = []; this.hazT = 9; this.hazI = 0; this.enabled = false;
-    this.seen = {}; this.star = null; this.spare = Array.from({ length: 9 }, () => { const p = randomLocal(); p.group.visible = false; scene.add(p.group); return p; });
+    this.seen = {}; this.spare = Array.from({ length: 9 }, () => { const p = randomLocal(); p.group.visible = false; scene.add(p.group); return p; });
     for (let i = 0; i < 13; i++) { const p = randomLocal(); scene.add(p.group); this.walkers.push({ p, s: rr(40, 260), side: i % 2 ? 1 : -1, d: rr(10.7, 12.5), dir: Math.random() < 0.5 ? 1 : -1, sp: rr(1, 1.7) }); }
-    this.crowd = createCrowd(this); this.bend = 0; this.bent = 0;
+    this.crowd = createCrowd(this); this.bent = 0;
     // Mostly German, mostly silver. Once in a while something to turn your head: whatever drives out of sight can come back as another car
     const make = (fun) => ([t, c]) => { const car = makeCar(t, c); car.fun = fun; car.group.visible = false; scene.add(car.group); if (t === 'pagoda') { const p = (car.who = makePerson({ skin: '#e2a878', hair: 'swoop', hairColor: '#d9d5cc', glasses: '#26211f', topColor: '#f4f1ea', bottomColor: '#cbbf9f', scarf: '#27466b', smile: true })); p.pose('drive', 1); p.group.position.set(0.36, 0.46, -0.42); car.inner.add(p.group); } return car; };
     const plain = [['benz', '#c9ced2'], ['x5m', '#2f4a66'], ['audi', '#6d757c'], ['gwagon', '#17181b'], ['range', '#2f4a3c'], ['m4', '#dfe2e4'], ['benz', '#1b1c1f'], ['audi', '#f0efeb'], ['gwagon', '#efece4'], ['x5m', '#efeeea']].map(make(false)), fun = [['pagoda', '#e9dcc0'], ['lambo', '#8fc31f'], ['rolls', '#5b1f2a'], ['corvette', '#2b3542'], ['f8', '#d3202a'], ['targa', '#f3eee2'], ['maserati', '#27466b'], ['lambo', '#e8762c']].map(make(true));
@@ -54,10 +55,10 @@ export class NPCs {
   }
   // Everyone who gets a scripted part is made up front, so nobody has to be built in the middle of a scene
   cast(ages) { this.tanto = { ...makeTantoAndPavo(), s: 0, dir: -1, side: 1, i: 0, wait: 0, a: null }; this.scene.add(this.tanto.group); this.tanto.group.visible = false; this.copper = createCopper(this);
-    const T = this.tanto; T.walk = T; T.show = (on) => { T.group.visible = on; }; T.roll = T.update; this.guests = { brenda: this.copper, tanto: { walk: T, show: T.show, update: (dt, g, pl) => this.rollTanto(dt, g, pl) }, wayne: createSkiers(this), andreas: createAndreas(this), tino: createTino(this), janet: createCouple(this), julie: createJulie(this), vadim: createVadim(this), doodle: createDoodle(this), ryan: createPickle(this), nicolie: createVolley(this), nicholas: createBrothers(this), jason: createJason(this), harrison: createHarrison(this), sunny: createSunny(this), star: createStars(this) }; for (const k in this.guests) this.guests[k].show(false); this.tbone = createTbone(this); this.visits = createVisits(this, ages); }
+    const T = this.tanto; T.walk = T; T.show = (on) => { T.group.visible = on; }; T.roll = T.update; this.guests = { brenda: this.copper, tanto: { walk: T, show: T.show, update: (dt, g, pl) => this.rollTanto(dt, g, pl) }, wayne: createSkiers(this), andreas: createAndreas(this), tino: createTino(this), janet: createCouple(this), julie: createJulie(this), vadim: createVadim(this), doodle: createDoodle(this), ryan: createPickle(this), nicolie: createVolley(this), nicholas: createBrothers(this), jason: createJason(this), harrison: createHarrison(this), sunny: createSunny(this), mayor: createMayor(this), star: createStars(this) }; for (const k in this.guests) this.guests[k].show(false); this.tbone = createTbone(this); this.visits = createVisits(this, ages); }
   // What E (and Q) would do right now, and what speech bubbles must not cover
-  get about() { const l = this.visits.tails.map((T) => T.k); if (this.star) l.unshift(this.star); return l; } // the regulars out right now
-  pets() { return this.about.flatMap((k) => this.guests[k].pets?.() || []); }
+  get about() { return this.visits.out.map((T) => T.k); } // the regulars out right now
+  pets() { const p = this.player?.player.pos, R = this.st.road, l = (k) => { const W = this.guests[k].walk, q = R.at(W.s, W.side * 11.2); return Math.hypot(q.x - p.x, q.z - p.z) - (k === this.first ? 1 : 0); }; let f = null; const a = p ? this.about.map((k) => [l(k), k]).sort((a, b) => a[0] - b[0]).flatMap(([, k]) => { const o = this.guests[k].pets?.() || []; if (o.length) f ??= k; return o; }) : []; this.first = f; return a; } // whoever is nearest first
   keep(g) { return this.about.flatMap((k) => this.guests[k].keep?.(g) || []); }
   rollTanto(dt, g, pl) {
     const T = this.tanto, R = this.st.road;
@@ -125,7 +126,7 @@ export class NPCs {
   }
 
   update(dt, g) {
-    const pl = g.player.pos, pr = this.st.road.project(pl.x, pl.z), ps = pr.s; this.player = g; const ride = g.ride, seat = ride && this.local(ride.g, pl), ra = ride?.g.rotation.y, rx = ride?.g.position.x, rz = ride?.g.position.z; this.visits.update(dt, g, pr); const go = (k, T) => { const W = this.guests[k].walk; T.bend = lerp(T.bend, this.crowd.dodge(W, T.bend), Math.min(1, dt * 1.9)); this.bent = T.bend; this.guests[k].update(dt, g, pl); this.bent = 0; }; if (this.star) go(this.star, this); for (const T of this.visits.tails) go(T.k, T);
+    const pl = g.player.pos, pr = this.st.road.project(pl.x, pl.z), ps = pr.s; this.player = g; const ride = g.ride, seat = ride && this.local(ride.g, pl), ra = ride?.g.rotation.y, rx = ride?.g.position.x, rz = ride?.g.position.z; this.visits.update(dt, g, pr); const go = (k, T) => { const W = this.guests[k].walk; T.bend = lerp(T.bend, this.crowd.dodge(W, T.bend, T.lane || 0), Math.min(1, dt * 1.9)); this.bent = T.bend; this.guests[k].update(dt, g, pl); this.bent = 0; }; for (const T of [...this.visits.out]) go(T.k, T);
     // Everyone else gives the regulars room: step to the curb or the wall to pass, and wait politely out of the shot while someone is being petted
     const busy = !!(g.petting || g.sorry), S = this.st.road.length;
     for (const w of this.walkers) {

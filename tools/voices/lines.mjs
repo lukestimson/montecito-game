@@ -46,5 +46,6 @@ all('T-bone', [...grab('tbone', 'AGAIN'), ...grab('scooter', 'RAGE')]); list('tb
 const { PUMPS: Q, SHIPPING: B } = await import('../../src/config.js'); all('Gus', [Q.hello, Q.again, Q.rules, ...Q.dot, ...Q.fine, ...Q.over, Q.short, ...Q.famous, Q.good, Q.quit]); for (const q of Q.guests) all(q.who, q.asks.map((o) => o[1])); for (const q of STARS) all(q.who, [q.gas[1]]);
 all('Lorraine', [B.welcome, B.hello, B.again, B.rules, ...B.straight, ...B.fine, ...B.crooked, ...B.rich, B.good, B.quit]); for (const q of B.guests) all(q.who, q.items.map((o) => o[2]));
 const { CADARIO: C } = await import('../../src/config.js'); all('Marco', [C.hello, ...C.order, C.serve, C.early, C.right, C.late, C.roll, C.all, C.box, C.bill]);
+all('Mayor Randy', [...grab('mayor', 'HELLO'), ...grab('mayor', 'SHOOK'), ...grab('mayor', 'BYE')]);
 if (miss.length) { console.log('NOT IN THE SOURCE ANY MORE:', miss); process.exitCode = 1; }
 writeFileSync(new URL('./lines.json', import.meta.url), '[\n' + [...out].map(([k, v]) => JSON.stringify([k, ...v])).join(',\n') + '\n]\n'); const n = {}; for (const [, [w]] of out) n[w] = (n[w] || 0) + 1; console.log(out.size, 'lines', JSON.stringify(n));

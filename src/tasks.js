@@ -406,6 +406,6 @@ async function faherty(g) {
 
 async function roam(g) {
   g.npcs.enabled = g.roaming = true; g.control = true; await newTask('Wander Coast Village Road', 'FREE ROAM'); ui.alert('MONTECITO, SURVIVED');
-  const again = () => { const M = g.npcs.seen, n = ['terry', 'rob', 'ellen'].filter((k) => (M[k] || 0) < 2).sort((a, b) => (M[a] || 0) - (M[b] || 0))[0]; if (!n) return; /* everyone famous has been by twice */ if (g.outside && g.control && !g.npcs.star) { const d = g.travelDir(); const s = g.ps() + d * 34; if (s > 8 && s < g.street.road.length - 8) g.npcs.cameo(n, g.street.road, s, g.pd() >= 0 ? 11.3 : -11.3, -d); } g.after(38, again); }; g.after(6, again);
+  const again = () => { const M = g.npcs.seen, n = ['terry', 'rob', 'ellen'].filter((k) => (M[k] || 0) < 2).sort((a, b) => (M[a] || 0) - (M[b] || 0))[0]; if (!n) return; /* everyone famous has been by twice */ if (g.outside && g.control) { const d = g.travelDir(); const s = g.ps() + d * 34; if (!g.npcs.about.some((k) => Math.abs(g.npcs.guests[k].walk.s - s) < 12) && s > 8 && s < g.street.road.length - 8) g.npcs.cameo(n, g.street.road, s, g.pd() >= 0 ? 11.3 : -11.3, -d); } g.after(38, again); }; g.after(6, again);
   await wait(7000); ui.hint(g.input.touch ? 'Menu, top right, to land as someone new' : 'Press Esc to land as someone new', 7000);
 }

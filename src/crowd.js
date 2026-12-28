@@ -78,8 +78,8 @@ export function createCrowd(npcs) {
   }
   // How far a regular should step to one side: out toward the shops for a stroller, and round any table, planter or lamp in the next few steps
   const wide = (s, side) => npcs.list.some((e) => (e.kind === 'stroller' || e.kind === 'dogs' || (e.cameo && e.cameo !== 'gene')) && (e.side ?? side) === side && Math.abs(e.s - s) < 9.5);
-  const dodge = (W, now) => {
-    const want = wide(W.s, W.side) ? 0.95 : 0, A = []; for (let k = -1; k < 8; k++) A.push(row(road, W.side, W.s + W.dir * k * 0.6)); let best = want, low = 1e9;
+  const dodge = (W, now, lane = 0) => {
+    const want = wide(W.s, W.side) ? 0.95 + lane * 0.5 : lane * 1.3, A = []; for (let k = -1; k < 8; k++) A.push(row(road, W.side, W.s + W.dir * k * 0.6)); let best = want, low = 1e9;
     for (let i = 1; i < N - 1; i++) { const o = LO + i * STEP - 11.25; if (o < -2.2 || o > 1.6) continue; let c = Math.abs(o - want) + Math.abs(o - now) * 0.35; for (let k = 0; k < 9; k++) c += (A[k][i] ? 14 - k : 0) + (A[k][i - 1] || A[k][i + 1] ? 3 : 0); if (c < low) { low = c; best = o; } }
     return Math.abs(best) < 0.2 ? 0 : best;
   };

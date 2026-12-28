@@ -52,7 +52,7 @@ export function createSunny(npcs) {
   const { scene, st } = npcs, R = st.road, p = makeSunny(), D = p.dance, S = { s: 0, dir: -1, side: 1, a: null, hold: 0 }; scene.add(p.group); let i = 0, gap = 1.6, line = 0, a;
   return { walk: S, p, show(on) { p.group.visible = on; a = undefined; S.hold = line = 0; D.t = -1; D.k = 0; gap = 1.6; }, keep: () => [{ x: p.pos.x, y: 1.3, z: p.pos.z, r: D.t >= 0 ? 0.6 : 0.36, w: 1.3 }],
     update(dt, g, pl) {
-      const near = S.a === null ? 99 : Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z), on = D.t >= 0, chat = linger(S, dt, near, false, g.control, 4.6, 24), v = on || chat ? 0 : 0.95; S.a = 0;
+      const near = S.a === null ? 99 : Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z), on = D.t >= 0, chat = linger(S, dt, near, !!g.petting, g.control, 4.6, 24), v = on || chat ? 0 : 0.95; S.a = 0;
       if (on) { D.t += dt; if (D.t > LONG) { D.t = -1; gap = chat ? 2.6 : 4.2; } } else if ((gap -= dt) < 0) D.t = 0;
       S.s += S.dir * (v + (!chat && D.hop > 0.01 ? 1.7 : 0)) * dt; const h = npcs.heading(R, S.s, S.side * 11.2, S.dir); a ??= h.a; a += angDiff(a, chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a) * Math.min(1, dt * 4); p.pos.set(h.x, 0, h.z); p.update(dt, v); p.group.rotation.y = a + D.turn;
       if (g.control && pl.y < 1) { const r = 0.55 + D.k * 0.2, ex = pl.x - h.x, ez = pl.z - h.z, d = Math.hypot(ex, ez) || 1; if (d < r) { pl.x += ex / d * (r - d); pl.z += ez / d * (r - d); } }

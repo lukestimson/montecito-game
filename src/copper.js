@@ -114,8 +114,8 @@ export function createCopper(npcs) {
     love() { const h = hearts.find((q) => q.t > 1.5); if (!h) return; h.t = 0; h.x = dog.group.position.x + (Math.random() - 0.5) * 0.45; h.z = dog.group.position.z + (Math.random() - 0.5) * 0.45; h.m.visible = true; },
     thanks() { bubble(mom.group, LIKES[S.n++ % LIKES.length], { who: 'Brenda', y: 1.95, t: 4.2 }); S.wait = 9; S.hold = S.rest = 0; },
     update(dt, g, pl) {
-      const pet = g.petting;
-      const k = dog.group.position, near = Math.min(Math.hypot(k.x - pl.x, k.z - pl.z), Math.hypot(mom.pos.x - pl.x, mom.pos.z - pl.z)), chat = linger(S, dt, near, !!pet, g.control);
+      const pet = g.petting?.run ? null : g.petting; // him, and not somebody else's scene
+      const k = dog.group.position, near = Math.min(Math.hypot(k.x - pl.x, k.z - pl.z), Math.hypot(mom.pos.x - pl.x, mom.pos.z - pl.z)), chat = linger(S, dt, near, !!pet || !!g.petting, g.control);
       if (!chat) S.s += S.dir * 1.1 * dt; const h = npcs.heading(R, S.s, S.side * 10.5, S.dir); if (S.a === null) { S.a = h.a; k.set(h.x, 0, h.z); S.x = h.x; S.z = h.z; } mom.pos.set(h.x, 0, h.z); const at = chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a; S.a += angDiff(S.a, at) * Math.min(1, dt * 4); mom.group.rotation.y = S.a; mom.pose('hold'); mom.update(dt, chat ? 0 : 1.15);
       // Copper trots ahead on the leash, and comes over to say hello
       let tx, tz; if (pet) { tx = k.x; tz = k.z; } else if (chat) { const dx = pl.x - h.x, dz = pl.z - h.z, l = Math.hypot(dx, dz) || 1, r = clamp(l - 0.95, 0.75, 1.55); tx = h.x + dx / l * r; tz = h.z + dz / l * r; } else { S.t = (S.t || 0) + dt; const f = 0.95 + Math.sin(S.t * 0.7) * 0.3, o = Math.sin(S.t * 0.43) * 0.5 + 0.25; tx = h.x + Math.sin(h.a) * f + Math.cos(h.a) * o; tz = h.z + Math.cos(h.a) * f - Math.sin(h.a) * o; }

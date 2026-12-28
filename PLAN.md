@@ -67,6 +67,8 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/people.js` | Character builder and animation |
 | `src/cars.js` | Vehicles |
 | `src/npcs.js` | Walkers, obstacles, cameos, traffic |
+| `src/visits.js` | Which regulars come by and when: everybody within about five minutes of each sitting, two or three on their way at a time |
+| `src/mayor.js` | Mayor Randy, his rosette, the key to the city and the handshake |
 | `src/vault.js` | Baja Vault pop-up shop |
 | `src/caps.js` | The three real caps in detail, from the product photos |
 | `src/img/campaign.jpg` | Campaign photo for the easel, cropped to 608 × 760 |
@@ -111,7 +113,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 8. **See what's blocking the road**: a crew is digging it up for a new freeway while locals complain. Then free roam.
 9. Off-task: pulsing deep-orange edges, glow at the objective, arrow in the same color. Completed tasks get a pen stroke.
 10. Obstacles: dog-walking mom, stroller families, G wagons and Maseratis that drift onto the sidewalk, silver Cybertrucks with a Halloween skeleton in the bed. Each gets a pop-up warning.
-11. Regulars: Tanto and Pavo, Brenda and Copper, Wayne and Sharol in ski gear, Andreas and Roscoe, T-bone, Tino, Janet and Brad, Julie with cookies, Vadim, Ryan and Angela, Nicolie, Nicholas and Blake, Jason and Jennifer (orange hard hat, blonde bob, and a petition to reform the Montecito County permitting laws that you can sign, as often as you like), Harrison (always jumping, always flexing; every few minutes somebody walking by says they've seen him), Sunny Rose (a very serious ballerina: walks, spins, leaps, curtsies, walks on), a dog in a Montecito cap, the celebrity-homes trolley. Also Gene Montesano's roll-up with jeans, Terry Pillow, Rob Lowe + security, Ellen and Portia, seagulls.
+11. Regulars: Tanto and Pavo, Brenda and Copper, Wayne and Sharol in ski gear, Andreas and Roscoe, T-bone, Tino, Janet and Brad, Julie with cookies, Vadim, Ryan and Angela, Nicolie, Nicholas and Blake, Jason and Jennifer (orange hard hat, blonde bob, and a petition to reform the Montecito County permitting laws that you can sign, as often as you like), Harrison (always jumping, always flexing; every few minutes somebody walking by says they've seen him), Sunny Rose (a very serious ballerina: walks, spins, leaps, curtsies, walks on), Mayor Randy (Randy Rowse: enormous, white mustache, key to the city, and a handshake that lifts you off the sidewalk), a dog in a Montecito cap, the celebrity-homes trolley. Also Gene Montesano's roll-up with jeans, Terry Pillow, Rob Lowe + security, Ellen and Portia, seagulls.
 12. Local, exterior only: walk past the host stand and down the stairs to the patio. The dining room is behind glass.
 13. Places to wander into: Homer (1129) and the 1284 entry patio with its tiled fountain.
 14. Occasional thoughts and comments about Montecito versus Nairobi, Seoul or Mumbai, including place-specific ones.

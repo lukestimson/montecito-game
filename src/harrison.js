@@ -41,7 +41,7 @@ export function createHarrison(npcs) {
   const { scene, st } = npcs, R = st.road, p = makeHarrison(), S = { s: 0, dir: -1, side: 1, a: null, hold: 0 }; scene.add(p.group); let i = 0, wait = 0, a;
   return { walk: S, p, show(on) { p.group.visible = on; a = undefined; S.hold = wait = 0; }, keep: () => [{ x: p.pos.x, y: 1.3, z: p.pos.z, r: 0.36, w: 1.2 }],
     update(dt, g, pl) {
-      const near = S.a === null ? 99 : Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z), chat = linger(S, dt, near, false, g.control, 4.4, 15); S.a = 0; if (!chat) S.s += S.dir * (p.air > 0 ? 1.9 : 0) * dt; // he only gets anywhere in the air
+      const near = S.a === null ? 99 : Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z), chat = linger(S, dt, near, !!g.petting, g.control, 4.4, 15); S.a = 0; if (!chat) S.s += S.dir * (p.air > 0 ? 1.9 : 0) * dt; // he only gets anywhere in the air
       const h = npcs.heading(R, S.s, S.side * 11.3, S.dir); a ??= h.a; p.pos.x = h.x; p.pos.z = h.z; a += angDiff(a, chat ? Math.atan2(pl.x - h.x, pl.z - h.z) : h.a) * Math.min(1, dt * 6); p.group.rotation.y = a; p.update(dt, 0);
       if (g.control && pl.y < 1) { const ex = pl.x - h.x, ez = pl.z - h.z, d = Math.hypot(ex, ez) || 1; if (d < 0.62) { pl.x += ex / d * (0.62 - d); pl.z += ez / d * (0.62 - d); } }
       if ((wait -= dt) > 0 || !g.control || near > 7) return; bubble(p.group, LINES[i++ % LINES.length], { who: 'Harrison', y: 1.72, t: 3, wait: near > 5 }); wait = 5.2;
