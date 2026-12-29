@@ -38,10 +38,10 @@ export function createInventory(g, renderer, redraw) {
   const pic = (id) => { if (!thumbs.has(id)) { thumbs.set(id, ''); want.push(id); } return thumbs.get(id); };
 
   function borrow() { // you, off the street for a minute
-    const p = g.player; was = { parent: p.group.parent, pos: p.pos.clone(), q: p.group.quaternion.clone(), vis: p.group.visible, mesh: p.mesh.visible, cap: p.cap?.visible, pose: p.poseName, show: p.board?.show, scale: p.flat.scale.clone(), reach: p.reach, amp: p.amp };
-    S.add(p.group); p.pos.set(0, 0, 0); p.group.rotation.set(0, spin, 0); p.group.visible = true; p.mesh.visible = true; p.flat.scale.set(1, 1, 1); p.reach = null; p.amp = 0; p.pose(null, true);
+    const p = g.player; was = { parent: p.group.parent, pos: p.pos.clone(), q: p.group.rotation.clone(), vis: p.group.visible, mesh: p.mesh.visible, cap: p.cap?.visible, pose: p.poseName, show: p.board?.show, scale: p.flat.scale.clone(), fp: p.flat.position.clone(), fq: p.flat.quaternion.clone(), reach: p.reach, amp: p.amp };
+    S.add(p.group); p.pos.set(0, 0, 0); p.group.rotation.set(0, spin, 0); p.group.visible = true; p.mesh.visible = true; p.flat.scale.set(1, 1, 1); p.flat.position.set(0, 0, 0); p.flat.quaternion.identity(); p.reach = null; p.amp = 0; p.pose(null, true);
   }
-  function giveBack() { const p = g.player, w = was; was = null; w.parent.add(p.group); p.pos.copy(w.pos); p.group.quaternion.copy(w.q); p.group.visible = w.vis; p.mesh.visible = w.mesh; p.flat.scale.copy(w.scale); p.reach = w.reach; p.amp = w.amp; if (p.board) p.board.show = w.show || false; p.pose(w.pose, true); p.pos.copy(w.pos); p.group.quaternion.copy(w.q); }
+  function giveBack() { const p = g.player, w = was; was = null; w.parent.add(p.group); p.pos.copy(w.pos); p.group.rotation.copy(w.q); p.group.visible = w.vis; p.mesh.visible = w.mesh; p.flat.scale.copy(w.scale); p.flat.position.copy(w.fp); p.flat.quaternion.copy(w.fq); p.reach = w.reach; p.amp = w.amp; if (p.board) p.board.show = w.show || false; p.pose(w.pose, true); p.pos.copy(w.pos); p.group.rotation.copy(w.q); }
   function snap() { redraw(); renderer.getDrawingBufferSize(size); if (!tex || tex.image.width !== size.x || tex.image.height !== size.y) { tex?.dispose(); tex = new THREE.FramebufferTexture(size.x, size.y); tex.minFilter = tex.magFilter = THREE.LinearFilter; u.t.value = tex; } u.px.value.set(2.2 / size.x, 2.2 / size.y); renderer.copyFramebufferToTexture(tex); }
 
   // ---------- The boxes ----------

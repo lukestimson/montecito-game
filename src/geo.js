@@ -38,6 +38,8 @@ export function xf(g, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) {
   return g;
 }
 
+// Names a piece of a car, so wheelman.js can find it again once they're all merged
+export const tag = (g, part, o) => { g.userData = { part, ...o }; return g; };
 export const box = (w, h, d, color, vary) => paint(new THREE.BoxGeometry(w, h, d), color, vary);
 export const cyl = (r1, r2, h, n, color, vary) => paint(new THREE.CylinderGeometry(r1, r2, h, n), color, vary);
 export const cone = (r, h, n, color, vary) => paint(new THREE.ConeGeometry(r, h, n), color, vary);

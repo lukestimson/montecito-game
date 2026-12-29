@@ -1,10 +1,12 @@
-// Everything with wheels that belongs to you. It waits outside your place, you drive or ride it anywhere, and if you leave it far behind somebody brings it home.
+// Everything with wheels that belongs to you. You drive or ride it anywhere, and it stays exactly where you leave it, however far you go and for as long as you're gone.
+// If you'd rather have it back, somebody will bring it round to your front door when you ask there.
 // Cars run on drive.js. Bicycles run the way the scooter does: main.js moves you as if you were on foot, only faster, and this puts you on the saddle.
 import * as THREE from 'three';
 import { angDiff, clamp, lerp } from './geo.js';
 import { makeCar } from './cars.js';
 import { BIKES, makeBicycle, sitOn } from './ebike.js';
 import { createDrive, solid, spotFree, turbo } from './drive.js';
+import { openUp } from './wheelman.js';
 import { collide, stall, stallAt } from './street.js';
 import { SPOTS } from './homes.js';
 import { MONEY } from './config.js';
@@ -13,7 +15,7 @@ import { ui } from './ui.js';
 import { input } from './input.js';
 import { sfx } from './audio.js';
 
-const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (dt, r) => 1 - Math.exp(-dt * r), NEAR = 120, FAR = 150, LOST = 230;
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (dt, r) => 1 - Math.exp(-dt * r), NEAR = 330, FAR = 380;
 // name, what it costs here (the real price, and then a little more for the zip code), what they say about it, colors, and how it goes: top speed and pull
 export const CARS = {
   gwagon: { name: 'Mercedes-AMG G 63', short: 'G Wagon', price: 214900, about: 'Has never been off-road. Neither have its owners', colors: ['#17181b', '#e9e6df', '#5d6b4a', '#8e9aa5'], top: 15, quick: 8 },
@@ -51,13 +53,14 @@ export function createWheels(g, old) {
     const sx = Math.cos(yaw), sz = -Math.sin(yaw); for (const o of [0.2, 1.4, 3, 4.6, 6.4, 8.4, 11]) for (const e of [2.2, 3.3, -2.2, -3.3, 4.4, -4.4, 5.5, -5.5, 1, -1]) { if (bike.length > 2) break; const X = x + sx * e + Math.sin(yaw) * o, Z = z + sz * e + Math.cos(yaw) * o, q = { x: X, y: 0, z: Z }; collide(q, 0.45); if (Math.hypot(q.x - X, q.z - Z) < 0.02 && !bike.some((b) => Math.hypot(b[0] - X, b[1] - Z) < 0.95)) bike.push([X, Z, yaw + 0.25]); }
     return (lot = { id, car: car.slice(0, 3), bike: bike.slice(0, 3) });
   };
-  // Who's parked where: the ones you left somewhere are there, the rest take the spaces at home in order, last used first
-  const placeOf = (v) => { if (v.at) return v.at; const L = spots(); if (!L) return null; const l = W.own.filter((o) => !o.at && isBike(o) === isBike(v)), i = l.indexOf(v), P = L[isBike(v) ? 'bike' : 'car'][i]; return P ? [P[0], 0, P[1], P[2]] : null; };
+  // Where it is. One that's never been anywhere takes the first free space at home, and from then on that's where it's parked
+  const taken = ([x, z], b) => W.own.some((o) => o.at && isBike(o) === b && Math.hypot(o.at[0] - x, o.at[2] - z) < (b ? 0.8 : 3)), space = (b) => spots()[b ? 'bike' : 'car'].find((P) => !taken(P, b));
+  const placeOf = (v) => { if (v.at) return v.at; const P = space(isBike(v)); return P ? (v.at = [P[0], g.street.groundY(P[0], P[1], 0.5), P[1], P[2]]) : null; };
 
   // ---------- The real thing ----------
   const away = (v) => { const M = v.m; if (!M) return; M.free?.(); scene.remove(M.o.group); M.o.group.traverse((q) => q.geometry?.dispose()); v.m = null; };
   const show = (v, [x, y, z, a]) => {
-    if (!v.m) { const o = isBike(v) ? makeBicycle(v.type, v.color) : makeCar(v.type, v.color); o.group.userData.wild = true; scene.add(o.group); v.m = { o, free: null, D: null, k: '' }; }
+    if (!v.m) { const o = isBike(v) ? makeBicycle(v.type, v.color) : makeCar(v.type, v.color); if (!isBike(v)) openUp(o); o.group.userData.wild = true; scene.add(o.group); v.m = { o, free: null, D: null, k: '' }; }
     const M = v.m, k = [x, z, a].join(); if (M.k === k) return M; M.k = k; M.free?.(); const G = M.o.group; G.position.set(x, g.street.groundY(x, z, y + 0.5), z); G.rotation.set(0, a, isBike(v) ? -0.09 : 0, 'YXZ'); G.updateMatrixWorld(true);
     if (isBike(v)) { M.o.stand.visible = true; M.o.steer(0.35); M.free = null; } else { M.free = solid(M.o); M.D = null; } return M;
   };
@@ -94,6 +97,14 @@ export function createWheels(g, old) {
 
   // ---------- Yours ----------
   const use = (v) => { W.own.splice(W.own.indexOf(v), 1); W.own.unshift(v); };
+  // Standing at your own front door: have one you left somewhere brought round, last used first
+  const fetch = () => {
+    const id = home(); if (!id) return []; const o = SPOTS[id].out, p = g.player.pos; if (Math.hypot(p.x - o.x, p.z - o.z) > 5) return []; const v = W.own.find((q) => !q.at || Math.hypot(q.at[0] - o.x, q.at[2] - o.z) > 60); if (!v) return [];
+    return [{ label: `Have the ${called(v)} brought home`, icon: isBike(v) ? 'bike' : 'key', run: () => {
+      const b = isBike(v); let P = space(b); if (!P) { P = spots()[b ? 'bike' : 'car'][0]; const q = P && W.own.find((q) => q.at && q !== v && isBike(q) === b && Math.hypot(q.at[0] - P[0], q.at[2] - P[1]) < (b ? 0.8 : 3)); if (!q) return; q.at = null; away(q); } // no room: swap it for the one in the first space
+      g.cut(0.4); sfx.cardoor(p); away(v); v.at = [P[0], g.street.groundY(P[0], P[1], 0.5), P[1], P[2]]; use(v); W.show(v); g.trip.write?.();
+    } }];
+  };
   Object.assign(W, {
     home, park, drive, ride, called, go: (v) => (isBike(v) ? ride(v) : drive(v)), has: (t) => W.own.some((v) => v.type === t),
     // Bought: it's yours from here on. at: where it's standing right now, [x, y, z, a]
@@ -101,11 +112,9 @@ export function createWheels(g, old) {
     save: () => W.own.map((v) => { const q = W.on === v ? [g.player.pos.x, g.player.pos.y, g.player.pos.z, g.driving ? g.driving.a : g.player.group.rotation.y] : v.at; return { kind: v.kind, type: v.type, color: v.color, at: q && q.map((n) => Math.round(n * 100) / 100), ...(W.on === v && { on: true }) }; }),
     offers() {
       if (W.on) { const v = W.on; return isBike(v) ? (g.vel < 5 ? [{ label: 'Hop off', icon: 'bike', run: off }] : []) : Math.abs(g.driving?.v ?? 9) < 2.2 && !g.driving.hold ? [{ label: 'Get out', icon: 'door', run: park }] : []; }
-      if (g.scoot || g.air || g.high || !W.own.length) return []; const p = g.player.pos; let b = null, bd = 1e9; for (const v of W.own) { const M = v.m; if (!M) continue; const G = M.o.group; if (Math.abs(G.position.y - p.y) > 1.2) continue; const s = Math.sin(G.rotation.y), c = Math.cos(G.rotation.y), dx = p.x - G.position.x, dz = p.z - G.position.z, l = Math.max(0, Math.abs(dx * s + dz * c) - (M.o.half || 0.9)), w = Math.max(0, Math.abs(dx * c - dz * s) - (M.o.hw || 0.2)), d = Math.hypot(l, w); if (d < bd) { bd = d; b = v; } }
-      if (!b || bd > 1.35) return []; const l = [{ label: `${isBike(b) ? 'Ride' : 'Drive'} the ${called(b)}`, icon: isBike(b) ? 'bike' : 'key', run: () => W.go(b) }];
-      // More of them than spaces: bring the next one round
-      if (!b.at) { const all = W.own.filter((o) => !o.at && isBike(o) === isBike(b)), n = spots()?.[isBike(b) ? 'bike' : 'car'].length || 0; if (all.length > n) { const next = all[n]; l.push({ label: `Bring the ${called(next)}`, icon: isBike(b) ? 'bike' : 'key', run: () => { const i = W.own.indexOf(b); g.cut(0.4); sfx.cardoor(p); W.own.splice(W.own.indexOf(next), 1); W.own.splice(i, 0, next); W.own.splice(W.own.indexOf(b), 1); W.own.push(b); away(b); g.trip.write?.(); arrange(true); } }); } }
-      return l;
+      if (g.scoot || g.air || g.high || !W.own.length) return []; const back = fetch(); const p = g.player.pos; let b = null, bd = 1e9; for (const v of W.own) { const M = v.m; if (!M) continue; const G = M.o.group; if (Math.abs(G.position.y - p.y) > 1.2) continue; const s = Math.sin(G.rotation.y), c = Math.cos(G.rotation.y), dx = p.x - G.position.x, dz = p.z - G.position.z, l = Math.max(0, Math.abs(dx * s + dz * c) - (M.o.half || 0.9)), w = Math.max(0, Math.abs(dx * c - dz * s) - (M.o.hw || 0.2)), d = Math.hypot(l, w); if (d < bd) { bd = d; b = v; } }
+      if (!b || bd > 1.35) return back; const l = [{ label: `${isBike(b) ? 'Ride' : 'Drive'} the ${called(b)}`, icon: isBike(b) ? 'bike' : 'key', run: () => W.go(b) }];
+      return l.concat(back);
     },
     // Get on it the moment you're free to
     soon(v) { next = v; },
@@ -114,8 +123,9 @@ export function createWheels(g, old) {
       if (S.on && !g.control && !g.map?.on && !g.flat) off(); if (S.on && g.flat) off(); if (g.world || !g.outside) return; if ((tick -= dt) < 0) { tick = 0.4; arrange(); }
     },
   });
-  function arrange(all) {
-    const p = g.player.pos; for (const v of W.own) { if (v === W.on) continue; if (v.at && Math.hypot(v.at[0] - p.x, v.at[2] - p.z) > (home() ? LOST : 700)) { v.at = null; away(v); } const P = placeOf(v), d = P ? Math.hypot(P[0] - p.x, P[2] - p.z) : 1e9; if (d < NEAR) { show(v, P); if (!all && !v.m.fresh) { v.m.fresh = true; return; } } else if (d > FAR && v.m) away(v); } // one new one at a time, so building it never shows
+  // Only built when you're near enough to see them, and one at a time, so building it never shows
+  function arrange() {
+    const p = g.player.pos; for (const v of W.own) { if (v === W.on) continue; const at = placeOf(v); if (!at) continue; const d = Math.hypot(at[0] - p.x, at[2] - p.z); if (d > FAR) { away(v); continue; } if (d > NEAR || v.m) continue; if (W.show(v)) return; }
   }
   return W;
 }

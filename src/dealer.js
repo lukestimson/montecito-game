@@ -52,7 +52,7 @@ export function createDealer(g) {
   async function look(g, ui, c) {
     const turn = c.turn ? 0.1 : c.a, back = await lookOver(g, ui, { S: c.S, x: c.x, y: c.y, z: c.z, a: turn, i: c.i, paint: (i) => { c.i = i; dress(c); }, near: 6.6, up: 0.55, say, sold: SOLD, short: SHORT }); if (!back) return;
     // It's brought round to the front, engine running, and you're in it
-    await ui.fade(true); g.exit(APRON[0] - 2.2, APRON[2], APRON[3]); const v = g.wheels.add('car', c.type, back, [...APRON]); g.after(0.05, () => { g.wheels.drive(v); ui.fade(false); g.after(1.2, () => ui.hint(g.wheels.home() ? 'It’s yours. Leave it anywhere and it’ll be back outside your place' : 'It’s yours. Buy a home and it’ll always be parked out front', 6500)); });
+    await ui.fade(true); g.exit(APRON[0] - 2.2, APRON[2], APRON[3]); const v = g.wheels.add('car', c.type, back, [...APRON]); g.after(0.05, () => { g.wheels.drive(v); ui.fade(false); g.after(1.2, () => ui.hint('It’s yours. It stays wherever you leave it', 6500)); });
   }
   const clearApron = () => { const v = g.wheels.own.find((o) => o.at && Math.hypot(o.at[0] - APRON[0], o.at[2] - APRON[2]) < 6); if (v) v.at = [APRON[0] - 9 - Math.random() * 3, Y, APRON[2] + 1, APRON[3]]; };
 

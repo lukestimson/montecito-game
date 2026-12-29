@@ -65,7 +65,7 @@ let chat = 0; export async function madDogsVisit(g, ui, when) {
   for (;;) {
     const go = await when(g, () => (want ? 'look' : pl.pos.z > Z1 - 0.5 && Math.abs(pl.pos.x) < 1.05 ? 'out' : null)); if (go === 'out') return leave(); const c = want; want = null; hush = 0; const at = pl.pos.clone();
     const got = await lookOver(g, ui, { S: c.S, x: c.x, y: c.y, z: c.z, a: c.a, i: c.i, paint: (i) => { c.i = i; room.dress(c); }, near: 2.7, up: 0.5, from: 0.9, swing: 0.6, keep: (P) => { P.x = clamp(P.x, -X + 0.4, X - 0.5); P.z = clamp(P.z, Z0 + 0.4, Z1 - 0.2); }, say, sold: DONE, short: POOR });
-    if (got) return leave(() => { const v = g.wheels.add('bike', c.type, got, [D.bike[0], 0, D.bike[1], D.bike[2]]); g.wheels.soon(v); g.after(0.3, () => { g.after(1.2, () => ui.hint(g.wheels.home() ? 'It’s yours. Leave it anywhere and it’ll be back outside your place' : 'It’s yours. Buy a home and it’ll always be waiting out front', 6500)); }); });
+    if (got) return leave(() => { const v = g.wheels.add('bike', c.type, got, [D.bike[0], 0, D.bike[1], D.bike[2]]); g.wheels.soon(v); g.after(0.3, () => { g.after(1.2, () => ui.hint('It’s yours. It stays wherever you leave it', 6500)); }); });
     pl.pos.copy(at); g.control = true; g.camYaw = pl.group.rotation.y = Math.atan2(c.x - at.x, c.z - at.z); g.snap = true;
   }
 }

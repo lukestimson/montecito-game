@@ -17,12 +17,12 @@ export function makeCar(type, color, o = {}) {
   const wheels = S.wx.map((x) => merge([1, -1].map((z) => xf(S.wheel ? outer(S.wheel(S.r), z) : wheel(S.r, 0.32, S.rim), 0, 0, z * (S.hw - (S.wheel ? 0.1 : 0.08))))));
   if (o.parked) S.wx.forEach((x, i) => parts.push(xf(wheels[i], x, S.r, 0)));
   else S.wx.forEach((x, i) => { const w = new THREE.Group(); w.add(mesh(R(wheels[i]), MAT)); w.position.set(0, S.r, x); inner.add(w); spin.push(w); });
-  inner.add(mesh(parts.map(R), MAT_SHINY));
+  const tags = []; let n = 0; parts.forEach((q, i) => { const c = q.attributes.position.count, t = i ? q.userData : { part: 'hull' }; if (t.part) tags.push({ ...t, start: n, count: c }); n += c; }); const body = mesh(parts.map(R), MAT_SHINY); inner.add(body); // which triangles are which, for wheelman.js
   const L = []; S.lights.forEach(([x, y, z, r], i) => { for (const s of [1, -1]) L.push(R(xf(i ? box(0.07, r * 1.6, 0.36, '#ff3b2e', 0) : cyl(r, r, 0.12, 7, '#fff2c4', 0), x, y, z * s, 0, 0, i ? 0 : Math.PI / 2))); });
   if (S.bar) L.push(R(xf(box(0.06, 0.05, 1.86, '#ffffff', 0), 2.9, 1.06, 0)), R(xf(box(0.06, 0.05, 1.96, '#ff3b2e', 0), -2.9, 1.38, 0)));
   if (S.glow) L.push(...S.glow().map(R)); inner.add(mesh(L, MAT_GLOW, false, false)); S.dress?.(inner);
   g.scale.setScalar(k);
-  const car = { group: g, inner, spin, r: S.r, type, color, open: S.open, half: (S.half || 2.4) * k, hw: S.hw * k, roll(d) { for (const w of spin) w.rotation.x += d / (S.r * k); } }; g.userData.car = car; return car;
+  const car = { group: g, inner, spin, r: S.r, type, color, open: S.open, body, tags, spec: S, turn: R, tyre: () => R(S.wheel ? S.wheel(S.r) : wheel(S.r, 0.32, S.rim)), half: (S.half || 2.4) * k, hw: S.hw * k, roll(d) { for (const w of spin) w.rotation.x += d / (S.r * k); } }; g.userData.car = car; return car;
 }
 
 // Oversized Halloween lawn skeleton, standing in a truck bed and waving at everybody
