@@ -66,7 +66,7 @@ export function createRoadwork(g, finished) {
   const soil = new THREE.InstancedMesh(merge([xf(box(CV, 0.26, CU, '#54575f'), 0, -0.19, 0), xf(box(CV, 2.05, CU, '#7d5d42', 0.1), 0, -1.34, 0)]), MAT, cells.length); soil.receiveShadow = true; soil.frustumCulled = false; const M = new THREE.Matrix4(); cells.forEach((c) => soil.setMatrixAt(c.n, M.makeTranslation(c.d, 0, c.u))); site.add(soil);
   const slabs = cells.map((c) => { const l = [xf(box(CV * 0.95, 0.22, CU * 0.95, '#5d5f69'), 0, 0, 0), xf(loft([{ y: -0.42, x: CV * 0.36, z: CU * 0.34 }, { y: -0.1, x: CV * 0.45, z: CU * 0.45 }], '#7d5d42', OCT, 0.14), 0, 0, 0)]; if (c.j === 1) l.push(xf(box(0.18, 0.03, CU * 0.9, '#e9bf4a', 0), 0, 0.12, 0)); const m = mesh(l); m.visible = false; site.add(m); return m; });
   const dug = (x, z) => { const q = local(x, z), i = Math.floor((q.u + HU) / CU), j = Math.floor((q.d + HV) / CV); return i >= 0 && i < NU && j >= 0 && j < NV && DIG.uniforms.uDug.value[i * NV + j] > 0.5; };
-  const g0 = street.groundY; street.groundY = (x, z) => (dug(x, z) ? -DEEP : g0(x, z));
+  const g0 = street.groundY; street.groundY = (x, z, y) => (dug(x, z) ? -DEEP : g0(x, z, y));
 
   // ----- Heavy machinery -----
   const ex = makeExcavator(), EX = { d: -1.5, u: HU + 3.7 }, dump = makeDump(), DU = { d: 5.4, u: HU + 5.4 }, tip = { yaw: 0.9, r: 9, y: 8 }; site.add(ex.group, dump); dump.position.x = DU.d; ex.group.position.x = EX.d;
@@ -193,7 +193,7 @@ export function createRoadwork(g, finished) {
     if (S.busy || !g.control) return;
     S.drillT -= dt; if (S.pack === null && S.drillT < 0 && S.dist < 34) { S.drillT = rr(4, 8); sfx.drill(W(P.jack.home.d, P.jack.home.u)); } S.honkT -= dt; if (S.pack === null && S.honkT < 0 && S.dist < 50) { S.honkT = rr(9, 17); sfx.honk(W(rr(-3, 3), EAST + 9)); }
     S.talkT -= dt; if (S.talkT < 0 && Math.hypot(l.u - EAST, l.d) < 24) { const quip = S.cue.shift() || (S.fill ? null : LINES[S.line++ % LINES.length]); if (!quip) S.talkT = 9; else { const [k, t] = quip; S.talkT = Math.max(3.7, spokenTime(t, NAMES[k]) + 0.5); say(k, t); } }
-    if (p.y < -1.4 && !S.fell) { S.fell = true; ui.alert('YOU FELL IN THE FREEWAY'); say('ray', 'Hey! You’re standing in the fast lane!'); S.talkT = 4; } else if (p.y > -0.1) S.fell = false;
+    if (p.y < -1.4 && !S.fell && Math.hypot(l.u, l.d) < 24) { S.fell = true; ui.alert('YOU FELL IN THE FREEWAY'); say('ray', 'Hey! You’re standing in the fast lane!'); S.talkT = 4; } else if (p.y > -0.1) S.fell = false;
   }
   return { update, state: S, W, spot: (d, u) => { const v = W(d, u); return { x: v.x, z: v.z }; }, east: EAST };
 }

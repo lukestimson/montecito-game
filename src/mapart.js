@@ -3,10 +3,10 @@
 import data from './data/street.json';
 import { clamp, lerp } from './geo.js';
 
-const INK = '#4a2a17', FAINT = 'rgba(74, 42, 23, .5)', RED = '#b8322c', NAVY = '#27466b', CREAM = '#fbf1da';
+export const INK = '#4a2a17', FAINT = 'rgba(74, 42, 23, .5)', RED = '#b8322c', NAVY = '#27466b', CREAM = '#fbf1da';
 export const SIGN = "'Coast Village Sign', 'Barlow Condensed', sans-serif", HAND = "italic 600 %px 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif", BOLD = "800 %px 'Barlow Condensed', 'Arial Narrow', sans-serif";
-const font = (f, n) => f.replace('%', n), TAU = Math.PI * 2;
-let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * rnd(); // its own dice, so the map comes out the same every time and the street does too
+export const font = (f, n) => f.replace('%', n), TAU = Math.PI * 2;
+let seed = 11; export const reseed = (n) => { seed = n; }, rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * rnd(); // its own dice, so the map comes out the same every time and the street does too
 
 // ---------- Where things go ----------
 // The busy blocks by Lucky's and the Honor Bar get more paper than the quiet stretch before Local: [metres along the road, share of the sheet]
@@ -21,8 +21,8 @@ export function chart(R, tall) {
 }
 
 // ---------- Pen and ink ----------
-const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-function pen(x) {
+export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+export function pen(x) {
   const wob = (pts, j) => pts.map(([a, b]) => [a + rr(-j, j), b + rr(-j, j)]);
   const trace = (pts, closed) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); if (closed) x.closePath(); };
   // A line gone over twice, never quite in the same place
@@ -34,8 +34,18 @@ function pen(x) {
 
 // ---------- The logos ----------
 // Each is drawn in a box 100 across, centred on nothing: x is the canvas, p the pen
-const box = (a, b, w, h) => [[a, b], [a + w, b], [a + w, b + h], [a, b + h]];
+export const box = (a, b, w, h) => [[a, b], [a + w, b], [a + w, b + h], [a, b + h]];
 const LOGO = {
+  motors(x, p) { // something red with the top down
+    p.line([[-44, 10], [-42, -2], [-24, -6], [-10, -22], [8, -22], [16, -7], [40, -3], [45, 10]], { closed: true, fill: '#c8303a' }); p.line([[-8, -19], [-19, -6], [12, -6], [6, -19]], { closed: true, fill: '#a9cbd0', w: 2 }); for (const a of [-25, 26]) { p.spot(a, 11, 10, '#33302e'); p.spot(a, 11, 4, CREAM, 2); } p.line([[-2, -44], [-2, -30], [22, -30], [22, -44]], { closed: true, fill: CREAM, w: 2 }); p.text('$$$', 10, -37, `800 12px 'Barlow Condensed', sans-serif`, { c: RED }); },
+  maddogs(x, p) { // a bicycle, flying the flag
+    for (const a of [-23, 23]) { p.spot(a, 14, 18, 'rgba(251, 241, 218, .8)'); p.spot(a, 14, 3, INK, 0); } p.line([[-23, 14], [-10, -10], [14, -10], [2, 14], [-23, 14]], { c: '#2e7a78', w: 4 }); p.line([[2, 14], [-13, -17]], { c: '#2e7a78', w: 4 }); p.line([[23, 14], [12, -20], [22, -24]], { w: 4 }); p.line([[-20, -18], [-6, -18]], { w: 5 }); p.line([[-23, 10], [-30, -40]], { w: 2 }); p.line(box(-30, -42, 26, 16), { closed: true, fill: NAVY, w: 2 }); p.line([[-30, -34], [-4, -34]], { c: RED, w: 4, j: 0.3 }); p.line([[-17, -42], [-17, -26]], { c: RED, w: 4, j: 0.3 }); },
+  bird(x, p) { // an egret, unimpressed
+    p.line([[-6, 40], [-6, 14]], { w: 2.5 }); p.line([[4, 40], [4, 14]], { w: 2.5 }); p.line([[-30, 10], [-14, -6], [8, -4], [14, 6], [4, 16], [-16, 16]], { closed: true, fill: '#fffdf4' }); p.line([[10, 2], [18, -14], [8, -26], [14, -38]], { w: 6, c: '#fffdf4' }); p.line([[13, 3], [21, -14], [11, -26], [17, -38]], { w: 2 }); p.line([[14, -40], [36, -34], [15, -33]], { closed: true, fill: '#e8a93c', w: 2 }); x.beginPath(); for (const a of [-40, -12, 16]) { x.moveTo(a, 42); x.quadraticCurveTo(a + 7, 34, a + 14, 42); } x.lineWidth = 2; x.strokeStyle = '#3d6474'; x.stroke(); },
+  volley(x, p) { p.line([[-38, 34], [-38, -20]], { w: 4 }); p.line([[38, 34], [38, -20]], { w: 4 }); p.line(box(-38, -20, 76, 20), { closed: true, fill: 'rgba(251, 241, 218, .8)', w: 2 }); for (let i = 1; i < 7; i++) p.line([[-38 + i * 11, -20], [-38 + i * 11, 0]], { w: 1.3 }); p.line([[-38, -10], [38, -10]], { w: 1.3 }); p.spot(12, -34, 10, '#f2c33d'); p.line([[4, -38], [20, -30]], { w: 1.6 }); },
+  parasol(x, p) { p.line([[0, 40], [6, -14]], { w: 4 }); p.line([[-36, -6], [-22, -30], [8, -40], [34, -26], [42, 2]], { closed: true, fill: '#f2bf4a' }); p.line([[-36, -6], [-22, -30], [8, -40], [2, -3]], { closed: true, fill: CREAM, w: 2 }); p.line([[-42, 40], [40, 40]], { w: 3, c: '#a9803f' }); },
+  wharf(x, p) { p.line([[-44, 4], [44, 4]], { w: 6 }); for (let i = 0; i < 6; i++) p.line([[-38 + i * 15, 6], [-38 + i * 15, 32]], { w: 3 }); p.line([[-6, 2], [-6, -18], [28, -18], [28, 2]], { closed: true, fill: '#f6ead0', w: 2.5 }); p.line([[-12, -16], [11, -34], [34, -16]], { closed: true, fill: '#c2603a', w: 2.5 }); p.line([[-40, 38], [40, 38]], { w: 2, c: '#3d6474' }); },
+  villa(x, p) { p.line([[-40, 28], [-40, -6], [40, -6], [40, 28]], { closed: true, fill: '#fffaf0' }); p.line([[-46, -4], [0, -26], [46, -4]], { closed: true, fill: '#4d6f8c' }); for (const a of [-30, -8, 14]) p.line(box(a, 4, 14, 14), { closed: true, fill: '#a9cbd0', w: 2 }); p.line([[-46, 34], [46, 34]], { w: 3, c: '#a9803f' }); },
   point(x, p) { // a pump, and the number going up
     p.line(box(-26, -44, 42, 84), { closed: true, fill: '#c8322c' }); p.line(box(-19, -36, 28, 20), { closed: true, fill: CREAM, w: 2 }); p.text('$99', -5, -25.5, font(BOLD, 15), {}); p.line(box(-32, 38, 54, 8), { closed: true, fill: '#5a4a3c', w: 2.5 }); x.beginPath(); x.moveTo(16, -6); x.bezierCurveTo(40, -2, 22, 34, 34, 34); x.bezierCurveTo(46, 34, 40, -8, 38, -22); x.lineWidth = 4.5; x.strokeStyle = INK; x.stroke(); p.line([[28, -36], [40, -34], [40, -20], [32, -20]], { closed: true, fill: '#2b52a0', w: 2.5 });
     p.line(box(-50, 6, 90, 21), { closed: true, fill: '#1f55a5' }); p.text('POINT MARKET', -5, 17.5, font(BOLD, 15), { c: CREAM });
@@ -122,14 +132,15 @@ export function sights(g) {
     { k: 'faherty', at: P.fahertyDoor, w: [-34, 78, 122], t: [0, 122, 130] },
     { k: 'trelune', at: v(S.treLune), w: [14, 190, 124], t: [34, 268, 130] },
     { k: 'deli', name: 'Montesano Deli', at: v(S.deli), w: [-10, -92, 112], t: [-20, -124, 118] },
+    { k: 'maddogs', name: 'Mad Dogs & Englishmen', at: g.street.maddogs.door, w: [-14, -84, 92], t: [-66, -140, 92] },
+    { k: 'motors', name: 'Coast Village Motors', at: g.dealer.at, w: [-34, -168, 92], t: [14, -110, 92] },
     { k: 'homer', at: v(S.homer), w: [40, 78, 122], t: [44, 122, 130] },
     ...(H ? [['flat', [0, -78, 92], [20, -108, 98]], ['townhouse', [66, 116, 92], [84, 224, 98]], ['studio', [72, 66, 84], [78, 112, 86]]].map(([id, w, t]) => ({ k: 'home', id, at: H[id], w, t })) : []),
   ];
 }
 
-// ---------- The sheet ----------
-export function drawSheet(g, C, folds) {
-  seed = 11; const { W, H, tall, k, at, of } = C, c = canvas(W, H), x = c.getContext('2d'), p = pen(x), U = tall ? 1.3 : 1, R = g.street.road, D = g.street.circle;
+// ---------- Old paper ----------
+export function base(x, p, W, H, tall, U, folds) {
   // Old paper: blotchy, darker at the edges, soft where it's been folded a hundred times
   x.save(); const edge = [], rag = (a0, b0, a1, b1) => { const n = Math.round(Math.hypot(a1 - a0, b1 - b0) / 16); for (let i = 0; i < n; i++) { const t = i / n, q = 3 + Math.abs(Math.sin(i * 0.37 + a0)) * 5 + rnd() * 5; edge.push([lerp(a0, a1, t) + (a0 === a1 ? (a0 ? -q : q) : 0), lerp(b0, b1, t) + (b0 === b1 ? (b0 ? -q : q) : 0)]); } }; rag(0, 0, W, 0); rag(W, 0, W, H); rag(W, H, 0, H); rag(0, H, 0, 0); p.trace(edge, true); x.clip();
   x.fillStyle = '#ecd6a4'; x.fillRect(0, 0, W, H); for (let i = 0; i < 90; i++) { const a = rnd() * W, b = rnd() * H, r = rr(60, 300), q = x.createRadialGradient(a, b, 0, a, b, r), dark = rnd() < 0.55; q.addColorStop(0, dark ? `rgba(176, 124, 62, ${rr(0.05, 0.13)})` : `rgba(255, 244, 212, ${rr(0.1, 0.26)})`); q.addColorStop(1, 'rgba(236, 214, 164, 0)'); x.fillStyle = q; x.fillRect(a - r, b - r, r * 2, r * 2); }
@@ -137,6 +148,16 @@ export function drawSheet(g, C, folds) {
   const burn = (gx, gy, gw, gh, a0, b0, a1, b1) => { const q = x.createLinearGradient(a0, b0, a1, b1); q.addColorStop(0, 'rgba(112, 62, 22, .55)'); q.addColorStop(0.35, 'rgba(140, 84, 34, .2)'); q.addColorStop(1, 'rgba(140, 84, 34, 0)'); x.fillStyle = q; x.fillRect(gx, gy, gw, gh); }, B = 90 * U; burn(0, 0, W, B, 0, 0, 0, B); burn(0, H - B, W, B, 0, H, 0, H - B); burn(0, 0, B, H, 0, 0, B, 0); burn(W - B, 0, B, H, W, 0, W - B, 0);
   { const [a, b] = tall ? [880, 1790] : [640, 900]; x.strokeStyle = 'rgba(134, 74, 28, .2)'; for (const [r, w] of [[64, 7], [60, 2.500]]) { x.lineWidth = w; x.beginPath(); x.arc(a, b, r * U, 0.3, 5.6); x.stroke(); } } // somebody put a margarita down on it
   for (let i = 1; i < folds[0]; i++) { const a = W * i / folds[0]; x.fillStyle = 'rgba(96, 54, 22, .16)'; x.fillRect(a - 1.5, 0, 3, H); x.fillStyle = 'rgba(255, 246, 220, .4)'; x.fillRect(a + 1.5, 0, 3, H); } for (let i = 1; i < folds[1]; i++) { const b = H * i / folds[1]; x.fillStyle = 'rgba(96, 54, 22, .16)'; x.fillRect(0, b - 1.5, W, 3); x.fillStyle = 'rgba(255, 246, 220, .4)'; x.fillRect(0, b + 1.5, W, 3); }
+  return edge;
+}
+export function compass(p, tall, U, a, b) {
+  const r = 58 * U, N = tall ? 0 : -Math.PI / 2; p.spot(a, b, r * 0.72, null, 2); p.spot(a, b, r * 0.62, null, 1.2); for (let i = 0; i < 8; i++) { const t = N + i * TAU / 8, l = i % 2 ? 0.62 : 1, q = i % 2 ? 0.1 : 0.17, e = [a + Math.cos(t) * r * l, b + Math.sin(t) * r * l]; p.line([[a, b], [a + Math.cos(t + 0.6) * r * q, b + Math.sin(t + 0.6) * r * q], e], { closed: true, fill: INK, w: 1.5, j: 0.4 }); p.line([[a, b], [a + Math.cos(t - 0.6) * r * q, b + Math.sin(t - 0.6) * r * q], e], { closed: true, fill: CREAM, w: 1.5, j: 0.4 }); } p.text('N', a + Math.cos(N) * r * 1.28, b + Math.sin(N) * r * 1.28, `400 ${30 * U}px ${SIGN}`, { c: RED });
+}
+
+// ---------- The sheet ----------
+export function drawSheet(g, C, folds) {
+  seed = 11; const { W, H, tall, k, at, of } = C, c = canvas(W, H), x = c.getContext('2d'), p = pen(x), U = tall ? 1.3 : 1, R = g.street.road, D = g.street.circle;
+  const edge = base(x, p, W, H, tall, U, folds);
 
   // Mountains to the north, the sea to the south
   x.save(); if (tall) { x.translate(W, 0); x.rotate(Math.PI / 2); } const LN = tall ? H : W, DP = tall ? W : H; // draws as if north were up either way
@@ -162,7 +183,7 @@ export function drawSheet(g, C, folds) {
 
   // Title, compass, and the edge of the known world
   const T = tall ? [W / 2, 150] : [W - 330, 905]; { const w = 250 * (tall ? 1.42 : 1), h = 56 * U; p.line([[T[0] - w, T[1] - h * 0.55], [T[0] - w - 46, T[1] - h * 0.2], [T[0] - w - 26, T[1] + h * 0.3], [T[0] - w - 46, T[1] + h * 0.85], [T[0] - w, T[1] + h * 0.6]], { closed: true, fill: '#d9b878' }); p.line([[T[0] + w, T[1] - h * 0.55], [T[0] + w + 46, T[1] - h * 0.2], [T[0] + w + 26, T[1] + h * 0.3], [T[0] + w + 46, T[1] + h * 0.85], [T[0] + w, T[1] + h * 0.6]], { closed: true, fill: '#d9b878' }); p.line(box(T[0] - w, T[1] - h, w * 2, h * 2), { closed: true, fill: '#f6e7c0', w: 4 }); p.line(box(T[0] - w + 9, T[1] - h + 9, w * 2 - 18, h * 2 - 18), { closed: true, w: 1.5 }); p.text('COAST VILLAGE', ...[T[0], T[1] - 15 * U], `400 ${46 * U}px ${SIGN}`, { sp: 3 }); p.text('and everyone on it, as we speak', T[0], T[1] + 27 * U, font(HAND, 24 * U), {}); }
-  { const [a, b] = tall ? [140, 1810] : [185, 880], r = 58 * U, N = tall ? 0 : -Math.PI / 2; p.spot(a, b, r * 0.72, null, 2); p.spot(a, b, r * 0.62, null, 1.2); for (let i = 0; i < 8; i++) { const t = N + i * TAU / 8, l = i % 2 ? 0.62 : 1, q = i % 2 ? 0.1 : 0.17, e = [a + Math.cos(t) * r * l, b + Math.sin(t) * r * l]; p.line([[a, b], [a + Math.cos(t + 0.6) * r * q, b + Math.sin(t + 0.6) * r * q], e], { closed: true, fill: INK, w: 1.5, j: 0.4 }); p.line([[a, b], [a + Math.cos(t - 0.6) * r * q, b + Math.sin(t - 0.6) * r * q], e], { closed: true, fill: CREAM, w: 1.5, j: 0.4 }); } p.text('N', a + Math.cos(N) * r * 1.28, b + Math.sin(N) * r * 1.28, `400 ${30 * U}px ${SIGN}`, { c: RED }); }
+  compass(p, tall, U, ...(tall ? [140, 1810] : [185, 880]));
   { const e = at(1066, 0), w = at(30, 0), F = font(HAND, 22 * U), two = (a, b, m, n) => { p.text(a, m, n - 13 * U, F, { c: FAINT }); p.text(b, m, n + 13 * U, F, { c: FAINT }); }; if (tall) { p.text('here be realtors', e[0], e[1] - 30, F, { c: FAINT }); p.text('to the roundabout', w[0], w[1] + 34, F, { c: FAINT }); } else { two('here be', 'realtors', e[0] - 62, e[1]); two('to the', 'roundabout', w[0] + 72, w[1]); } }
   x.restore(); x.lineWidth = 3; x.strokeStyle = 'rgba(92, 50, 20, .6)'; p.trace(edge, true); x.stroke(); return c;
 }
@@ -180,6 +201,8 @@ export function createStamps(size = 1024) {
   S.paw = () => S.get('paw', 16, 14, () => { x.fillStyle = INK; x.beginPath(); x.ellipse(-2, 0, 3.200, 3.600, 0, 0, TAU); x.fill(); for (const [a, b] of [[2, -4], [4.500, -1.500], [4.500, 1.500], [2, 4]]) { x.beginPath(); x.arc(a, b, 1.500, 0, TAU); x.fill(); } });
   // A ribbon with somebody's name on it
   S.name = (t, me, U = 1) => { const n = 25 * U; x.font = font(HAND, n); const w = Math.ceil(x.measureText(t).width + 44 * U), h = Math.ceil(40 * U); return S.get(`name ${t} ${me} ${U}`, w + 6, h + 6, () => { const a = w / 2, b = h * 0.36; p.line([[-a, -b], [a, -b], [a - 9 * U, 0], [a, b], [-a, b], [-a + 9 * U, 0]], { closed: true, fill: me ? '#c8481c' : '#f8ebc8', w: 2.4, j: 0.4 }); p.text(t, 0, 1, font(HAND, n), { c: me ? '#fff6df' : INK }); }); };
+  S.bike = (color) => S.get(`bike ${color}`, 40, 18, () => { p.line([[-15, 0], [15, 0]], { w: 5, c: color, j: 0.3 }); for (const a of [-13, 13]) p.line([[a - 5, 0], [a + 5, 0]], { w: 5, j: 0.2 }); p.line([[8, -6], [8, 6]], { w: 2.5, j: 0.3 }); });
+  S.wagon = (front) => S.get('wagon' + front, 44, 26, () => { p.line(front ? [[-17, -8], [8, -8], [18, 0], [8, 8], [-17, 8]] : box(-18, -8, 36, 16), { closed: true, fill: front ? '#2f5f8a' : '#d8dde0', w: 2.6, j: 0.3 }); p.line([[-14, 0], [front ? 8 : 14, 0]], { w: 3, c: front ? '#d8dde0' : '#2f5f8a', j: 0.2 }); });
   S.foil = () => S.get('foil', 48, 28, () => { p.line([[-20, 0], [-12, -6], [12, -6], [21, 0], [12, 6], [-12, 6]], { closed: true, fill: '#f8ebc8', w: 2.6, j: 0.3 }); p.line([[-8, 0], [10, 0]], { w: 2, c: RED, j: 0.2 }); for (const s of [-1, 1]) p.line([[-14, s * 10], [4, s * 11]], { w: 1.8, c: '#3d6474', j: 0.4 }); });
   S.me = () => S.get('me', 52, 46, () => p.line([[21, 0], [-17, -17], [-9, 0], [-17, 17]], { closed: true, fill: '#ff6a1a', w: 4, j: 0.3 }));
   S.cross = () => S.get('cross', 50, 50, () => { for (const [c0, w] of [[CREAM, 15], [RED, 9]]) { x.strokeStyle = c0; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(-15, -14); x.lineTo(15, 15); x.moveTo(15, -15); x.lineTo(-14, 14); x.stroke(); } });

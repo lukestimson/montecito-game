@@ -27,6 +27,7 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | Celebrities | Nine of them take turns walking the street, and you can stop them for a selfie. They also turn up at the valet stand with their own cars. Every voice is made up; nobody is imitated | You |
 | T-bone's scooter | When he stops to say hi you can kick him off and ride it. Leave it far enough behind and he finds it | You |
 | Charlie's motorcycle | He tears up and down cutting through traffic, and every so often stops to say hello and offers you a test drive. You've got a minute to bring it back, then he comes after you on foot. Scratches cost you. Leave it lying around and he fetches it | You |
+| Your own cars and bikes | Buy any detailed car at Coast Village Motors or an electric bike at Mad Dogs & Englishmen. They wait outside your newest home, or outside the shop if you have no home yet. Leave one far behind and it finds its own way back. Dents cost you $450 | You |
 | Regulars | One at a time. Nicholas and Blake are outside Lucky’s to meet every new arrival. Tino, Julie, Nicolie, and Tanto and Pavo about every four to five minutes of play; the others take the turns in between, longest unseen first | You |
 | People | Nobody walks through anybody. Walk into someone and they stop, look at you and step around | You |
 | Dinner | A coin toss each trip between the Honor Bar and Los Arroyos. The other one stays open to walk in and order | You |
@@ -111,6 +112,16 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/home.js`, `src/gate.js`, `src/shots.js`, `src/cabin.js`, `src/earth.js` | Its scenes: home city, ticket handover, jet bridge and passport desk, window seat, Earth from space |
 | `src/airliner.js`, `src/hand.js`, `src/data/world.js` | The plane and its close-up wing, five-finger hands, hand-drawn coastlines and mountains |
 | `tools/contact.js` | Contact sheet of the intro at any beats, for checking by eye |
+| `src/coast.js`, `src/data/coast.json`, `tools/coast.py` | The coast: hills, shoreline, streets, the 101, railway, houses and plants, drawn in patches around you |
+| `src/routes.js` | Finding a way along the real streets, and moving smoothly along it |
+| `src/cruise.js` | Cars and cyclists out on the coast, and all the traffic on the 101 |
+| `src/beach.js`, `src/far.js` | Volleyball, umbrellas, lifeguard towers and lagoon birds; mountains, islands and the harbor in the distance |
+| `src/train.js` | The Surfliner, the crossings, their bells and gates, and what happens if you're in the way |
+| `src/wheels.js` | Every car for sale with its price, and everything you own: driving, parking, and where it waits outside your home |
+| `src/dealer.js`, `src/lookover.js` | Coast Village Motors and Sterling; the close look before you buy |
+| `src/maddogs.js`, `src/bikeshop.js`, `src/ebike.js` | Mad Dogs & Englishmen at 1080: the storefront from a 2021 photo, the shop inside with Nigel and Winston the bulldog, and the five electric bikes |
+| `src/mapcoast.js` | The second sheet of the paper map, for when you leave town |
+| `tools/coast-check.js`, `tools/ebike-check.js`, `tools/wheels-check.js` | Quick helpers for testing the coast, the bikes and buying things in the browser |
 | `src/tasks.js` | Task sequence |
 | `src/ui.js`, `src/input.js` | HUD, controls |
 | `src/save.js` | Saved trip: picks up where you left off |
@@ -166,7 +177,7 @@ The goal: a game you keep coming back to. You land with a few hundred dollars, m
 | 3A. Money and homes | Wallet, cash on the ground, shops that charge you, hearts and hospital bills, the real estate office, three homes to buy and go home to | Done, 25 December 2026 |
 | 3B. Jobs | Car valet at Lucky's, the pumps at the Point Market and the counter at The UPS Store (done), bartender at the Honor Bar, retail at Faherty (both to come) | In progress |
 | 3C. Upgrade your fit | A closet at home. More clothes to buy, change outfits, people react to what you wear | After 3B |
-| 3D. Buy a car | A dealer, five or six cars to own and drive, parking at home | After 3C |
+| 3D. Buy a car | Fifteen cars to buy and drive, parked outside your home. See 4E | Done |
 | 3E. Living here | Bills, rent from a second home, furniture, things only homeowners can do | Later |
 
 ### 3A. Money and homes
@@ -203,7 +214,24 @@ Valet came first, because driving a car is also what 3D needs. **It's built:** t
 ### 3C and 3D
 
 - **Fit:** jackets, hats, shoes, sunglasses at the shops already on the street. A closet in every home to change. A "fit score" that gets you better tips and better comments.
-- **Cars:** buy the ones that drive past: Porsche Targa, G wagon, Ferrari F8, Cybertruck. Drive the real road, park at home, get valeted at Lucky's.
+- **Cars:** done, see Phase 4. Still to come: getting yours valeted at Lucky's.
+
+## Phase 4: the coast
+
+The map grows west and south from Coast Village Road: under the 101, past the Bird Refuge, along Cabrillo Boulevard and East Beach to Stearns Wharf, and back along Butterfly Beach and Miramar Beach. Low fidelity first, but real: streets, shoreline, railway, buildings and hills all come from map and height data, in real metres.
+
+| Step | What it adds | Status |
+|---|---|---|
+| 4A. The land | Real hills, bluffs, beaches, the lagoon and the ocean. Every street, the 101 with its ramps and bridges, the railway | Done |
+| 4B. Getting around | Walk, ride and drive all of it, up hills, over and under bridges. The paper map and saved trips cover it too | Done |
+| 4C. Life | Palms, cyclists both ways on the beach path, freeway traffic, birds on the lagoon | Done |
+| 4D. The train | A train on the coast line. Bells ring, lights flash and the gates come down at Olive Mill, Eucalyptus Lane, Posilipo and Milpas | Done |
+| 4E. Your own wheels | A dealership selling every detailed car at real prices plus a Montecito markup, Mad Dogs & Englishmen for electric bikes, and everything you own parked outside your home | Done |
+| 4F. High fidelity | Picked one at a time, from Street View: the Coral Casino, the Miramar Beach house, and so on | Later, you choose |
+
+Channel Drive is a bike path between the cemetery and Butterfly Beach, as it is in real life, so cars reach that beach by Olive Mill Road.
+
+How it's made: `tools/coast.py` turns OpenStreetMap and USGS heights into `src/data/coast.json`. The town itself stays exactly where it was, flat at zero; the land around it eases to its true height over 200 metres.
 
 ## Changing what someone says
 

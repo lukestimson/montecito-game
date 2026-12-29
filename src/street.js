@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import data from './data/street.json';
 import { buildCarpark, mouth, MOUTHS, onCarpark } from './carpark.js';
 import { buildVillage, redrawn, inTheWay, VILLAGE_SHOPS } from './village.js';
+import { buildMadDogs, MAD_CORNER } from './maddogs.js';
 import { buildPoint, driveway, PUMP, onLot, POINT_CORNERS, POINT_SHOPS } from './pointmarket.js';
 import { CONFIG } from './config.js';
 import { buildLuckys, buildHonor, buildArroyos } from './landmarks.js';
@@ -14,6 +15,7 @@ import { buildStorefronts, STORES, replaced } from './storefronts.js';
 import { solid, top, footing } from './climb.js';
 import { aprons, curbstones, lower, lowerAll, mapCurbs, offCurb, ZONE } from './curb.js';
 import { dice, srand, rnd, rr, pick, box, cyl, cone, blob, loft, paint, xf, mesh, merge, textPlane, clamp, MAT, MAT_GLOW, OCT, RECT, ico } from './geo.js';
+import * as coast from './coast.js';
 
 const V = (x, z) => ({ x, z });
 
@@ -99,16 +101,17 @@ export const removeCircle = (c) => { const i = circles.indexOf(c); if (i >= 0) c
 // geo: it's part of the street's own shapes, so once you're off the ground climb.js knows it better. edge: the end of the map, however high you jump. who: a person
 const HEAD = 1.7, passed = (c, y) => !c.edge && (c.geo || y >= (c.top || (c.r < 0.5 ? HEAD : 99)) - 0.3);
 // What you're standing on at height y: a car roof if you jumped onto one, else the ground.
-export function carTop(x, z, y) { let t = 0; for (const c of circles) if (c.top && !c.geo && !c.who && c.top > t && y >= c.top - 0.3 && Math.hypot(x - c.x, z - c.z) < c.r + 0.25) t = c.top; return t; }
+export function carTop(x, z, y) { let t = -99; for (const c of circles) if (c.top && !c.geo && !c.who && c.top > t && y >= c.top - 0.3 && Math.hypot(x - c.x, z - c.z) < c.r + 0.25) t = c.top; return t > -99 ? t : 0; }
 // free: outlines to leave out. up: your feet are off the ground, so only what climb.js can't see still counts
 export function collide(pos, r = 0.35, free = null, up = false) {
+  coast.collide(pos, r, free); const under = pos.y < -2; // down on the 101, beneath the bridges
   for (const c of circles) {
     if (up ? passed(c, pos.y) : (c.top && pos.y >= c.top - 0.3) || free?.has(c)) continue;
     const dx = pos.x - c.x, dz = pos.z - c.z, m = c.r + r, d2 = dx * dx + dz * dz;
     if (d2 < m * m && d2 > 1e-6) { const d = Math.sqrt(d2); pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; }
   }
   for (const b of polys) {
-    if (pos.x < b.x0 - r || pos.x > b.x1 + r || pos.z < b.z0 - r || pos.z > b.z1 + r || (up ? passed(b, pos.y) : (b.top && pos.y >= b.top - 0.3) || free?.has(b))) continue;
+    if (pos.x < b.x0 - r || pos.x > b.x1 + r || (under && b.over) || pos.z < b.z0 - r || pos.z > b.z1 + r || (up ? passed(b, pos.y) : (b.top && pos.y >= b.top - 0.3) || free?.has(b))) continue;
     let inside = false, bd = 1e9, bx = 0, bz = 0;
     const P = b.pts, n = P.length;
     for (let i = 0, j = n - 1; i < n; j = i++) {
@@ -153,7 +156,10 @@ const C = {
 };
 
 // ---------- Props ----------
-export function palm(x, z, h = 11, wrap = false) {
+const lane = (x, z, r) => !!coast.streetAt(x, z, r); // a side street comes through here, so nothing gets planted on it
+const clearOf = (f, r) => (x, z, ...o) => { const m = mute; mute ||= lane(x, z, r); f(x, z, ...o); mute = m; };
+export const palm = clearOf(palm0, 0.8), tree = clearOf(tree0, 0.9), bush = clearOf(bush0, 0.6);
+function palm0(x, z, h = 11, wrap = false) {
   const lean = rr(-0.5, 0.5), lz = rr(-0.4, 0.4);
   put(xf(loft([{ y: 0, x: 0.32, z: 0.32 }, { y: h * 0.5, x: 0.2, z: 0.2, ox: lean * 0.4, oz: lz * 0.4 }, { y: h, x: 0.15, z: 0.15, ox: lean, oz: lz }], wrap ? '#9a8c7c' : '#a08465', OCT, 0.1), x, 0, z), x);
   if (wrap) for (let y = 0.35; y < h * 0.42; y += 0.42) { const k = y / (h * 0.5), r = 0.35 - k * 0.12, a = y * 7; put(xf(cyl(r, r, 0.035, 8, '#2f5d50'), x + lean * 0.4 * k, y, z + lz * 0.4 * k, 0, 0.12), x); put(xf(ico(0.045, 0, '#ffe7ad'), x + lean * 0.4 * k + Math.cos(a) * r, y, z + lz * 0.4 * k + Math.sin(a) * r), x, true); }
@@ -172,14 +178,15 @@ export function palm(x, z, h = 11, wrap = false) {
   }
   addCircle(x, z, 0.4);
 }
-export function tree(x, z, s = 1, color) {
+function tree0(x, z, s = 1, color) {
   put(xf(loft([{ y: 0, x: 0.3, z: 0.3 }, { y: 2.4, x: 0.18, z: 0.18, ox: 0.15 }], C.trunk, OCT, 0.1), x, 0, z, rr(0, 6), 0, 0, s), x);
   const c = color || pick(C.green);
   for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + rnd(), r = i ? 0.95 : 0; put(xf(blob(rr(1.1, 1.6), c, 0.16), x + Math.cos(a) * r * s, (3.3 + rr(-0.3, 0.7)) * s, z + Math.sin(a) * r * s, rnd() * 6, 0, 0, s), x); }
   addCircle(x, z, 0.4 * s);
 }
-export function bush(x, z, s = 1, color) { put(xf(blob(0.7, color || pick(C.green), 0.2), x, 0.4 * s, z, rnd() * 6, 0, 0, [s, s * 0.8, s]), x); }
+function bush0(x, z, s = 1, color) { put(xf(blob(0.7, color || pick(C.green), 0.2), x, 0.4 * s, z, rnd() * 6, 0, 0, [s, s * 0.8, s]), x); }
 function lamp(x, z, ang) {
+  if (lane(x, z, 0.4)) return;
   put(xf(cyl(0.07, 0.13, 4.4, 6, '#29494a'), x, 2.2, z), x);
   put(xf(cyl(0.22, 0.26, 0.5, 6, '#29494a'), x, 0.25, z), x);
   put(xf(box(0.9, 0.07, 0.07, '#29494a'), x + Math.cos(ang) * 0.4, 4.4, z - Math.sin(ang) * 0.4, ang), x);
@@ -252,7 +259,7 @@ function building(pts, o) {
   return es;
 }
 
-export const hitsBuilding = (x, z) => polys.some((b) => !b.low && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && inside(b.pts, x, z));
+export const hitsBuilding = (x, z) => !coast.inTown(x, z) ? coast.blocked(x, z) : polys.some((b) => !b.low && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && inside(b.pts, x, z));
 const inside = (pts, x, z) => { let r = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [ax, az] = pts[j], [cx, cz] = pts[i]; if ((az > z) !== (cz > z) && x < (cx - ax) * (z - az) / (cz - az) + ax) r = !r; } return r; };
 
 export function createStreet(scene) {
@@ -264,9 +271,8 @@ export function createStreet(scene) {
   MEDIAN.s = near(MEDIAN.x);
 
   // Ground
-  const gnd = new THREE.PlaneGeometry(1900, 900, 60, 30).toNonIndexed(); gnd.rotateX(-Math.PI / 2);
-  { const p = gnd.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, -0.03); }
-  const ground = mesh(xf(paint(gnd, '#b7b183', 0.05), -480, 0, 0), WALK_MAT, false, true); scene.add(ground);
+  const gnd = new THREE.BufferGeometry(); gnd.setAttribute('position', new THREE.Float32BufferAttribute(coast.townGround(), 3)); gnd.computeVertexNormals();
+  const ground = mesh(paint(gnd, '#b7b183', 0.05), WALK_MAT, false, true); scene.add(ground);
 
   // Where the curbs run, and the driveways that cut through them
   const ds = (x) => road.project(x, 8).s, cs = (z) => circle.project(-58.5, z).s, drive = (l) => l.map(([a, b]) => ({ P: road, e: 1, s0: ds(b), s1: ds(a) })), gs = [cs(GARAGE.z0), cs(GARAGE.z1)].sort((a, b) => a - b); mapCurbs(road, circle, [8.8, 5.2], [...drive([PUMP.in, PUMP.out, ...MOUTHS]), { P: circle, e: Math.sign(circle.project(-66, 67).d), s0: gs[0], s1: gs[1] }]);
@@ -296,7 +302,7 @@ export function createStreet(scene) {
     if (b.p.some((p) => Math.abs(road.project(p[0], p[1]).d) < 11.5 && road.project(p[0], p[1]).s > 2 && road.project(p[0], p[1]).s < S - 2)) { if (b.r < 11.5) continue; }
     const inn = b.a === '1295';
     const h = inn ? 10.2 : b.l ? 3 * +b.l + 1 : b.area > 900 ? pick([4.4, 7]) : b.area > 220 ? pick([4, 4.4, 6.8]) : rr(3.4, 4.2);
-    mute = inn || b.a === '1298' || isLocal(b) || redrawn(b) || POINT_CORNERS.some(([x, z]) => b.p[0][0] === x && b.p[0][1] === z); // rebuilt by hand in roundabout.js, local.js and village.js
+    mute = inn || b.a === '1298' || isLocal(b) || redrawn(b) || [...POINT_CORNERS, MAD_CORNER].some(([x, z]) => b.p[0][0] === x && b.p[0][1] === z); // rebuilt by hand in roundabout.js, local.js and village.js
     const es = building(b.p, { h, path: road, wall: inn ? '#fdfaf3' : undefined, hip: b.p.length <= 6 && b.area < 700 && rnd() < 0.65 ? rr(1.2, 2) : 0 });
     if (mute) { mute = false; continue; }
     es.forEach((e) => allEdges.push(e));
@@ -357,18 +363,18 @@ export function createStreet(scene) {
   const east = buildRoundabout({ ...kit, Path, laneD });
 
   // ----- The storefronts from Lucky's to Portico Gallery, and Faherty -----
-  const village = buildVillage({ ...kit, lamp }), point = buildPoint({ ...kit, lamp }), carpark = buildCarpark({ ...kit, lamp });
+  const village = buildVillage({ ...kit, lamp }), point = buildPoint({ ...kit, lamp }), maddogs = buildMadDogs({ ...kit, lamp }), carpark = buildCarpark({ ...kit, lamp });
 
   for (const [k, l] of tiles) { l.forEach(lower); const m = mesh(l, k.endsWith('g') ? MAT_GLOW : MAT, !k.endsWith('g'), !k.endsWith('g')); solid(l, m.geometry); scene.add(m); }
   tiles.clear(); settle();
 
   // ----- Santa Ynez Mountains to the north, sun low in the west -----
   const ridge = (z, h, c, n, amp) => {
-    const v = [], X0 = -1700, X1 = 900, st = (X1 - X0) / n; const hs2 = Array.from({ length: n + 1 }, (_, i) => h + Math.sin(i * 0.9) * amp * 0.5 + rr(-amp, amp)); const m = hs2.map((q) => q * rr(0.35, 0.55));
-    for (let i = 0; i < n; i++) { const a = X0 + i * st, b = a + st; const P = [a, hs2[i], z], Q = [b, hs2[i + 1], z], M = [a + st * 0.5, m[i], z + 90], A = [a, -5, z + 170], B = [b, -5, z + 170]; v.push(...P, ...M, ...Q, ...P, ...A, ...M, ...M, ...B, ...Q, ...A, ...B, ...M); }
+    const v = [], X0 = -7600, X1 = 5200, st = (X1 - X0) / n; const hs2 = Array.from({ length: n + 1 }, (_, i) => h + Math.sin(i * 0.9) * amp * 0.5 + rr(-amp, amp)); const m = hs2.map((q) => q * rr(0.35, 0.55));
+    for (let i = 0; i < n; i++) { const a = X0 + i * st, b = a + st; const P = [a, hs2[i], z], Q = [b, hs2[i + 1], z], M = [a + st * 0.5, m[i], z + 230], A = [a, -5, z + 420], B = [b, -5, z + 420]; v.push(...P, ...M, ...Q, ...P, ...A, ...M, ...M, ...B, ...Q, ...A, ...B, ...M); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const mm = mesh(paint(g, c, 0.09), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, side: THREE.DoubleSide }), false, false); scene.add(mm);
   };
-  ridge(-820, 230, '#a98bab', 26, 50); ridge(-560, 125, '#8d7f8b', 32, 30); ridge(-400, 48, '#8b9068', 40, 14);
+  ridge(-2500, 700, '#a98bab', 44, 150); ridge(-1900, 420, '#8d7f8b', 56, 100); ridge(-1500, 180, '#8b9068', 72, 52);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1600, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {},
     vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -376,18 +382,18 @@ export function createStreet(scene) {
       vec3 c=mix(vec3(1.,.72,.47),vec3(.98,.62,.55),smoothstep(0.,.13,h)); c=mix(c,vec3(.55,.60,.80),smoothstep(.1,.42,h)); c=mix(c,vec3(.25,.42,.70),smoothstep(.4,1.,h));
       c+=vec3(1.,.55,.2)*pow(g,14.)*.45; c=mix(c,vec3(1.,.95,.78),smoothstep(.9972,.9980,g)); gl_FragColor=vec4(c,1.); #include <colorspace_fragment>
     }`.replace('#include', '\n#include').replace('<colorspace_fragment>', '<colorspace_fragment>\n') }));
-  scene.add(sky);
+  sky.renderOrder = -10; scene.add(sky);
   const clouds = []; for (let i = 0; i < 22; i++) { const a = rr(0, 6.28), r = rr(500, 900), x = Math.cos(a) * r - 480, z = Math.sin(a) * r, y = rr(120, 260); for (let k = 0; k < 3; k++) clouds.push(xf(blob(rr(20, 36), '#ffd9c4', 0.15), x + k * 34, y + rr(-6, 6), z, 0, 0, 0, [1.3, 0.35, 0.8])); }
-  scene.add(mesh(clouds, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: '#5a3a44' }), false, false));
+  const cloud = mesh(clouds, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: '#5a3a44' }), false, false); scene.add(cloud);
 
   for (const o of scene.children) o.userData.still = true; // none of this ever moves, so curb.js can leave it be
   return {
-    road, circle, near, signs, sky, arroyos, local, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, village, point, carpark, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
+    road, circle, near, signs, sky, cloud, arroyos, local, gate: plaza.gate, vaultDoor: plaza.vaultDoor, neon, plaza, stores, village, point, maddogs, carpark, ceil: (x, z) => plaza.ceil(x, z) || stores.ceil(x, z),
     places: {
       luckysDoor: V(-8.2, 21), luckysOut: V(-8.2, 13), playerStart: V(5.2, 10.6),
 honorDoor, honorSteps: honor.honorSteps, honorOut: honor.honorOut, ...arroyos.places,
       ...plaza.places, ...village.places,
     },
-    honor, east, groundY: (x, z) => honor.groundY(x, z) + plaza.groundY(x, z) + local.groundY(x, z),
+    honor, east, groundY: (x, z, y) => coast.groundY(x, z, y) + (coast.inTown(x, z) ? honor.groundY(x, z) + plaza.groundY(x, z) + local.groundY(x, z) : 0),
   };
 }

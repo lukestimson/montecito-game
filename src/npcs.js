@@ -29,7 +29,7 @@ import { createVisits } from './visits.js';
 import { makeStroller } from './stroller.js';
 
 const face = (dx, dz) => Math.atan2(dx, dz);
-export const HIT_LINES = { works: ['ROAD WORK ENDS ON YOU', 'PAVED', 'YOU ARE NOW ROAD SURFACE'], volley: ['ACE!', '23 IS NOT TO BE MESSED WITH', 'RECEIVED WITH YOUR FACE'], trolley: ['YOU ARE NOW PART OF THE TOUR', 'NEXT STOP: YOU', 'TROLLEY’D'], car: ['FLATTER THAN A CREPE AT JEANNINE’S', 'G WAGON: 1  YOU: 0', 'VALET PARKED ON YOU'], stroller: ['STROLLER’D', 'RIGHT OF WAY: HERS', 'YOU HAVE BEEN PARENTED'], charlie: ['ZERO TO SIXTY, OVER YOU', 'HE SAID EXCUSE ME', 'TIRE TRACKS LOOK GOOD ON YOU'], tbone: ['T-BONED', 'FLATTENED IN FORMALWEAR', 'TUXEDO: 1  YOU: 0'] };
+export const HIT_LINES = { train: ['THE SURFLINER DOES NOT STOP FOR LINEN', 'YOU MISSED YOUR TRAIN. IT DIDN’T MISS YOU', 'NEXT STOP: CARPINTERIA'], works: ['ROAD WORK ENDS ON YOU', 'PAVED', 'YOU ARE NOW ROAD SURFACE'], volley: ['ACE!', '23 IS NOT TO BE MESSED WITH', 'RECEIVED WITH YOUR FACE'], trolley: ['YOU ARE NOW PART OF THE TOUR', 'NEXT STOP: YOU', 'TROLLEY’D'], car: ['FLATTER THAN A CREPE AT JEANNINE’S', 'G WAGON: 1  YOU: 0', 'VALET PARKED ON YOU'], stroller: ['STROLLER’D', 'RIGHT OF WAY: HERS', 'YOU HAVE BEEN PARENTED'], charlie: ['ZERO TO SIXTY, OVER YOU', 'HE SAID EXCUSE ME', 'TIRE TRACKS LOOK GOOD ON YOU'], tbone: ['T-BONED', 'FLATTENED IN FORMALWEAR', 'TUXEDO: 1  YOU: 0'] };
 // Lower bodies you can jump clean over
 // Height of a car's body at a grid of points, measured once, so you can stand on the hood, the roof or in the bed
 const GX = 5, GZ = 15, ray = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);

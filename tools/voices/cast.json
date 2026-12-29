@@ -526,5 +526,17 @@
   "Okay, you have to see this. I picked her up this morning, I haven't stopped smiling, and I've already been up and down this street eleven times.",
   80,
   175
+ ],
+ "Sterling": [
+  "A made-up voice: an American car salesman in his fifties with a smooth, warm, medium-low baritone voice. Bright, chummy and delighted with himself, natural and quick, with a grin you can hear.",
+  "Come on in, take a look around, sit in anything you like. I drove that one in this morning and three people waved at me. Nobody waves at me in my own car.",
+  85,
+  170
+ ],
+ "Nigel": [
+  "A made-up voice: an English man in his forties with a light, friendly tenor-baritone voice and a gentle southern English accent. Cheerful, dry and slightly scatterbrained, natural and quick, like a kind shopkeeper who has just put the kettle on.",
+  "Hello there, do come in. I've just made a pot of tea and the dog has only knocked over one bicycle so far, which is rather good for a Tuesday.",
+  90,
+  190
  ]
 }

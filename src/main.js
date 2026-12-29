@@ -10,7 +10,13 @@ import { driveway } from './pointmarket.js';
 import { mouth } from './carpark.js';
 import { createStreet, collide, addCircle, hitsBuilding, shades, carTop, landedIn, stall, stallAt, DIG } from './street.js';
 import { slide, footing, lid, top, fits, inside, BODY } from './climb.js';
-import { LIMIT } from './roundabout.js';
+import { createCoast, inTown, away, out, roof } from './coast.js';
+import { createCruise } from './cruise.js';
+import { createBeach } from './beach.js';
+import { createTrain } from './train.js';
+import { createFar } from './far.js';
+import { createWheels } from './wheels.js';
+import { createDealer } from './dealer.js';
 import { dip, settle, lift } from './curb.js';
 import { createRoadwork } from './roadwork.js';
 import { createHomesick } from './homesick.js';
@@ -63,7 +69,7 @@ const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#f0b59a', 70, 420);
 scene.add(new THREE.HemisphereLight('#ffeedd', '#b3968a', 2.15));
 const sun = new THREE.DirectionalLight('#ffc588', 2.9); sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
 const SUN = new THREE.Vector3(-0.6, 0.5, -0.42).normalize();
-const camera = new THREE.PerspectiveCamera(58, 1, 0.15, 2400); scene.add(camera); const dissolve = createDissolve(renderer), ease = (dt, rate) => 1 - Math.exp(-dt * rate); // how far to close a gap this frame, the same at any frame rate
+const camera = new THREE.PerspectiveCamera(58, 1, 0.15, 5200); scene.add(camera); const dissolve = createDissolve(renderer), ease = (dt, rate) => 1 - Math.exp(-dt * rate); // how far to close a gap this frame, the same at any frame rate
 
 const g = {
   T, name, first: T.country === 'KOREA' ? name.split(' ')[0] : name.split(' ')[0], fem, look, scene, camera, renderer, ui, input, textPlane, control: false, outside: true, world: null, renderOverride: null, everyFrame: new Set(), timers: [], temp: [],
@@ -96,7 +102,7 @@ const g = {
     const p = this.player.pos, v = this.view ||= { p: new THREE.Vector3(), off: new THREE.Vector3(), aim: new THREE.Vector3(), at: -9 }, cut = this.snap || !this.lookAtV, fresh = cut || v.at < ticks - 1, e = (r) => (fresh ? 1 : ease(dt, r));
     v.p.lerp(p, e(11)); if (fresh) { v.yaw = this.camYaw; v.pitch = this.camPitch; } v.yaw += angDiff(v.yaw, this.camYaw) * e(24); v.pitch = lerp(v.pitch, this.camPitch, e(24));
     const room = this.camTarget(p, v.yaw, v.pitch).room; v.d = lerp(v.d ?? room, room, e(room < v.d ? 13 : 4)); const T = this.camTarget(v.p, v.yaw, v.pitch, v.d);
-    const y0 = T.pos.y, roof = this.outside && !this.high && this.street.ceil(p.x, p.z); let y = y0; if (roof) y = Math.min(y, roof - 0.62); if (this.outside && !this.high) for (const s of shades) if (Math.hypot(T.pos.x - s.x, T.pos.z - s.z) < s.r + 0.35 && y > s.y - 0.4 && y < s.y + 1.1) y = s.y - 0.4; v.dip = lerp(v.dip || 0, y - y0, e(9)); T.pos.y += v.dip; if (this.outside && p.y < -0.25) this.street.local.keep(T.pos);
+    const y0 = T.pos.y, roof = this.outside && !this.high && this.street.ceil(p.x, p.z); let y = y0; if (roof) y = Math.min(y, roof - 0.62); if (this.outside && !this.high) for (const s of shades) if (Math.hypot(T.pos.x - s.x, T.pos.z - s.z) < s.r + 0.35 && y > s.y - 0.4 && y < s.y + 1.1) y = s.y - 0.4; const earth = this.outside && !this.world && this.away > 0 ? this.street.groundY(T.pos.x, T.pos.z, p.y + 0.6) : -99; y = Math.max(y, earth + 0.45); v.dip = lerp(v.dip || 0, y - y0, e(9)); T.pos.y = Math.max(T.pos.y + v.dip, earth + 0.2); if (this.outside && p.y < -0.25 && inTown(p.x, p.z)) this.street.local.keep(T.pos);
     if (cut) { v.off.set(0, 0, 0); v.aim.set(0, 0, 0); } else if (fresh) { v.off.copy(camera.position).sub(T.pos); v.aim.copy(this.lookAtV).sub(T.look); } const g0 = 1 - ease(dt, 5.5); if (!fresh) { v.off.multiplyScalar(g0); v.aim.multiplyScalar(g0); } this.snap = false; v.at = ticks;
     camera.position.copy(T.pos).add(v.off); this.lookAtV = T.look.add(v.aim); camera.fov = lerp(camera.fov, this.fov + (this.kick || 0), cut ? 1 : ease(dt, 8)); camera.lookAt(this.lookAtV);
   },
@@ -113,9 +119,9 @@ const muteBtn = document.querySelector('#mute'); const toggleMute = (m) => { set
 // Speech bubbles stay off the player, and off the dogs most of all
 ui.keep = () => { const p = g.player.group.getWorldPosition(new THREE.Vector3()), L = g.fp && (g.control || g.seat) ? [] : [{ x: p.x, y: p.y + (g.petting ? 0.95 : 1.2), z: p.z, r: 0.42, w: g.control ? 1.2 : 2.5 }]; if (g.outside && !g.world) L.push(...g.npcs.keep(g)); return g.keep ? L.concat(g.keep) : L; };
 // Up to two things to do with whoever is standing there: E for the first, Q for the second
-let pets = []; const petBtns = [...document.querySelectorAll('#pets button')], doPet = (i) => { if ((g.control || g.taps) && !document.body.classList.contains('paused')) pets[i]?.run(g); }; petBtns.forEach((b, i) => { b.onclick = () => { b.blur(); doPet(i); }; }); addEventListener('keydown', (e) => { const i = ['KeyE', 'KeyQ'].indexOf(e.code); if (i >= 0 && !e.repeat) doPet(i); });
-const outdoors = () => { const l = [...(g.pumps?.offers() || []), ...g.npcs.charlie.offers(), ...g.scooter.offers(), ...g.npcs.pets(), ...(g.offers?.() || []), ...(g.bino?.offers() || [])]; l.splice(1, 0, ...(g.tour?.offers() || [])); return l.slice(0, 2); }; // the bus won't wait, so it's never pushed off the list
-const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.taps ? g.taps : g.outside && !g.world && g.control ? outdoors() : g.world?.offers && g.control ? g.world.offers(g).slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
+let pets = []; const petBtns = [...document.querySelectorAll('#pets button')], doPet = (i) => { if ((g.control || g.taps || g.wheels?.on) && !document.body.classList.contains('paused')) pets[i]?.run(g); }; petBtns.forEach((b, i) => { b.onclick = () => { b.blur(); doPet(i); }; }); addEventListener('keydown', (e) => { const i = ['KeyE', 'KeyQ'].indexOf(e.code); if (i >= 0 && !e.repeat) doPet(i); });
+const outdoors = () => { const l = [...(g.wheels?.offers() || []), ...(g.dealer?.offers() || []), ...(g.pumps?.offers() || []), ...g.npcs.charlie.offers(), ...g.scooter.offers(), ...g.npcs.pets(), ...(g.offers?.() || []), ...(g.bino?.offers() || [])]; l.splice(1, 0, ...(g.tour?.offers() || [])); return l.slice(0, 2); }; // the bus won't wait, so it's never pushed off the list
+const showPets = () => { document.body.classList.toggle('scene', !!g.petting); pets = g.taps ? g.taps : g.outside && !g.world && g.wheels?.on && g.driving ? g.wheels.offers() : g.outside && !g.world && g.control ? outdoors() : g.world?.offers && g.control ? g.world.offers(g).slice(0, 2) : []; petBtns.forEach((b, i) => { const o = pets[i]; b.classList.toggle('on', !!o); if (o && b.dataset.l !== o.label) { b.dataset.l = o.label; b.dataset.icon = o.icon || 'paw'; b.querySelector('span').textContent = o.label; } }); };
 muteBtn.onclick = () => { toggleMute(!isMuted()); muteBtn.blur(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleMute(!isMuted()); }); toggleMute(isMuted());
 
 
@@ -126,7 +132,7 @@ const arrow = new THREE.Group(); { const sh = new THREE.Shape([[0, 0.42], [0.3, 
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; g.fov = w < h ? 68 : 58; camera.updateProjectionMatrix(); g.menu?.stale(); } addEventListener('resize', resize);
 
 // Down in the road crew's hole, the dirt walls stop you until you jump out
-function wallStop(q, x0, z0) { if (q.y > -0.6) return; const up = (x, z) => g.street.groundY(x, z) > q.y + 0.9; if (!up(q.x, q.z)) return; if (!up(q.x, z0)) q.z = z0; else if (!up(x0, q.z)) q.x = x0; else { q.x = x0; q.z = z0; } }
+function wallStop(q, x0, z0) { if (q.y > -0.6) return; const up = (x, z) => g.street.groundY(x, z, q.y) > q.y + 0.9; if (!up(q.x, q.z)) return; if (!up(q.x, z0)) q.z = z0; else if (!up(x0, q.z)) q.x = x0; else { q.x = x0; q.z = z0; } }
 const WALK = [5.6, 3.1], RUN = [9.6, 4.8]; // metres a second, outside and in
 function playerMove(dt) {
   const p = g.player, W = g.world, inX = input.x, inY = input.y, mag = Math.min(1, Math.hypot(inX, inY));
@@ -134,15 +140,15 @@ function playerMove(dt) {
   const n0 = g.outside ? 0 : 1, sprint = input.run && mag > 0.4, SC = g.scoot, max = SC ? SC.top(dt, mag) : (sprint ? RUN : WALK)[n0]; g.vel = lerp(g.vel || 0, mag * max, ease(dt, SC ? (mag * max > g.vel ? SC.pull || 1.7 : 2.6) : g.vel > WALK[n0] ? 5 : 9)); g.kick = lerp(g.kick || 0, SC ? clamp(g.vel / 9.5, 0, 1) * 6 + SC.k * 9 : clamp((g.vel - WALK[n0]) / (RUN[n0] - WALK[n0]), 0, 1) * 8, ease(dt, 6)); const px = p.pos.x, pz = p.pos.z; let moving = g.vel > 0.15;
   if (mag > 0.05) { const a = g.camYaw + Math.atan2(-inX, inY); if (SC) { const tr = dt * (SC.turn?.(g.vel) ?? 3.6); g.head = (g.head ?? a) + clamp(angDiff(g.head ?? a, a) * (1 - Math.exp(-dt * 6)), -tr, tr); p.group.rotation.y = g.head; } else { g.head = a; p.group.rotation.y += angDiff(p.group.rotation.y, a) * (1 - Math.exp(-dt * 12)); } if (!input.dragging && inY > -0.35) g.camYaw += angDiff(g.camYaw, a) * (1 - Math.exp(-dt * (SC ? 2 : 1.25))) * Math.min(1, Math.abs(inX) * 1.2 + 0.1); }
   // On the ground the street's simple outlines guide you. In the air or up on something, the real shapes do: over, onto or under whatever there's room for
-  const low = () => p.pos.y < g.street.groundY(p.pos.x, p.pos.z) + 0.35, up = !W && (g.air || !low()); let wall = false;
+  const low = () => p.pos.y < g.street.groundY(p.pos.x, p.pos.z, p.pos.y) + 0.35, up = !W && (g.air || !low()); let wall = false;
   const bump = (x0, z0) => { if (W) return W.collide(p.pos, 0.32); collide(p.pos, 0.32, g.within, up); if (up || g.within) wall = slide(p.pos, x0, z0) || wall; wallStop(p.pos, x0, z0); };
   if (g.kip) swing(dt, bump); else if (moving) { const a = g.head ?? p.group.rotation.y, n = Math.max(1, Math.ceil(g.vel * dt / 0.2)); for (let i = 0; i < n; i++) { const x0 = p.pos.x, z0 = p.pos.z; p.pos.x += Math.sin(a) * g.vel * dt / n; p.pos.z += Math.cos(a) * g.vel * dt / n; bump(x0, z0); } if (SC && Math.hypot(p.pos.x - px, p.pos.z - pz) < g.vel * dt * 0.6) { SC.crash?.(g.vel); g.vel *= 1 - Math.min(1, dt * 9); } }
-  if (g.outside) { const q = g.street.road.project(p.pos.x, p.pos.z); if (g._s !== undefined && Math.abs(q.s - g._s) > 1.2) { g._dir = Math.sign(q.s - g._s); g._s = q.s; } g._s ??= q.s; p.pos.x = clamp(p.pos.x, -1060, LIMIT.x); p.pos.z = p.pos.x > 60 ? clamp(p.pos.z, LIMIT.z0, LIMIT.z1) : clamp(p.pos.z, -150, 190); }
+  if (g.outside) { const q = g.street.road.project(p.pos.x, p.pos.z); if (g._s !== undefined && Math.abs(q.s - g._s) > 1.2) { g._dir = Math.sign(q.s - g._s); g._s = q.s; } g._s ??= q.s; const no = !W && out(p.pos.x, p.pos.z, p.pos.y); if (no) { if (!out(p.pos.x, pz, p.pos.y)) p.pos.z = pz; else if (!out(px, p.pos.z, p.pos.y)) p.pos.x = px; else { p.pos.x = px; p.pos.z = pz; } if (g.away > 0) tooFar(no); } }
   // Moving cars and strollers: land on one and it carries you. Jump off and you keep its speed until you land.
   if (g.air && g.drift) { const x0 = p.pos.x, z0 = p.pos.z; p.pos.x += g.drift[0] * dt; p.pos.z += g.drift[1] * dt; bump(x0, z0); }
   const deck = g.outside && !W ? g.npcs.under(p.pos, g.ride) : null;
   // Jump: high enough to clear a G wagon, and you can land on parked cars
-  const earth = g.outside ? g.street.groundY(p.pos.x, p.pos.z) : 0, perch = up ? footing(p.pos.x, p.pos.z, p.pos.y + 0.32) : -99, gy = g.outside ? Math.max(earth, perch > earth + 0.35 ? perch : -9, carTop(p.pos.x, p.pos.z, p.pos.y) || -9, deck ? deck.y : -9) : 0;
+  const earth = g.outside ? Math.max(g.street.groundY(p.pos.x, p.pos.z, p.pos.y), g.away > 0 ? roof(p.pos.x, p.pos.z, p.pos.y) : -99) : 0, perch = up ? footing(p.pos.x, p.pos.z, p.pos.y + 0.32) : -99, gy = g.outside ? Math.max(earth, perch > earth + 0.35 ? perch : -99, carTop(p.pos.x, p.pos.z, p.pos.y) || -99, deck ? deck.y : -99) : 0;
   // A ledge just out of reach: hands on it and up you go
   if (up && g.air && !g.kip && wall && mag > 0.4 && g.vy < 3.5) { const a = g.head ?? p.group.rotation.y, x = p.pos.x + Math.sin(a) * 0.5, z = p.pos.z + Math.cos(a) * 0.5, h = top(x, z, p.pos.y + 1.15), v = Math.sqrt(44 * Math.max(0, h - p.pos.y + 0.12)); if (h > p.pos.y + 0.3 && v > g.vy && fits(x, z, h) && lid(p.pos.x, p.pos.z, p.pos.y + BODY, h + BODY) > 90) { g.vy = v; sfx.jump(); } }
   if (input.jump && !g.air) { g.air = true; g.vy = g.outside ? 11.2 : 6; sfx.jump(); if (!SC) p.pose('jump'); } input.jump = false;
@@ -163,7 +169,11 @@ function eave(x, y, z, a) {
 function swing(dt, bump) { const k = g.kip, q = g.player.pos, x0 = q.x, z0 = q.z; if (!g.air || (k.t += dt) > 1.6) { g.kip = null; return; } if (q.y < k.h + 0.02) { if (g.vy < 0) { g.kip = null; return; } const e = 1 - Math.exp(-dt * 16); q.x += (k.x - q.x) * e; q.z += (k.z - q.z) * e; } else { q.x += k.s * 3.4 * dt; q.z += k.c * 3.4 * dt; } bump(x0, z0); }
 function land() { g.kip = null; g.air = false; g.vy = 0; if (g.player.poseName === 'jump') g.player.pose(null); }
 const RIDE_LINES = { car: ['VALET SURFING', 'UBER POOL, ROOF SEAT', 'CARPOOL LANE UNLOCKED'], stroller: ['FREE RIDE. FIVE KIDS. NO BRAKES.', 'STROLLER SURFING'] };
-function ground() { const p = g.player, y = !g.world && g.street.groundY(p.pos.x, p.pos.z), h = g.high ? footing(p.pos.x, p.pos.z, p.pos.y + 0.32) : -99; land(); g.ride = g.drift = null; p.flat.scale.set(1, 1, 1); if (!g.world) p.pos.y = Math.max(y, h); }
+// The water's edge, and the end of the road
+const FAR_LINES = { water: ['THE PACIFIC IS 58 DEGREES', 'NOT IN THESE SHOES', 'SALT WATER RUINS LINEN'], edge: ['THAT’S ANOTHER ZIP CODE', 'BEYOND HERE, THEY RENT', 'TURN BACK. NO VALET OUT THERE'] };
+function tooFar(k) { if ((g.nFar || 0) > g.now) return; g.nFar = g.now + 14; const l = FAR_LINES[k]; ui.alert(l[(g.iFar = (g.iFar ?? -1) + 1) % l.length]); }
+g.tooFar = tooFar;
+function ground() { const p = g.player, y = !g.world && Math.max(g.street.groundY(p.pos.x, p.pos.z, p.pos.y), g.away > 0 ? roof(p.pos.x, p.pos.z, p.pos.y) : -99), h = g.high ? footing(p.pos.x, p.pos.z, p.pos.y + 0.32) : -99; land(); g.ride = g.drift = null; p.flat.scale.set(1, 1, 1); if (!g.world) p.pos.y = Math.max(y, h); }
 
 // Stepped on a dog: drop to one knee and apologize until it pops back into shape
 const SORRY = ['Oh no. Sorry! I’m so sorry, buddy.', 'Sorry, sorry, sorry. Who’s a good pancake?', 'I am SO sorry. You’re still very handsome.', 'Sorry, little guy! Didn’t see you down there.'];
@@ -207,7 +217,7 @@ const pace = createPace(renderer, resize); g.pace = pace;
 function frame(t) { requestAnimationFrame(frame); const dt = pace.step(t, !!(g.ready || g.renderOverride)); if (dt) g.menu?.on ? g.menu.tick(dt) : g.inv?.on ? g.inv.tick(dt) : tickGame(dt); }
 // Shadows are drawn on a grid. Moving that grid in whole squares keeps their edges from crawling as you walk
 const SX = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(), SY = SUN.clone().cross(SX), SQ = 60 / sun.shadow.mapSize.x;
-function aimSun(x, z) { const p = sun.target.position.set(x, 0, z), a = Math.round(p.dot(SX) / SQ) * SQ, b = Math.round(p.dot(SY) / SQ) * SQ, c = p.dot(SUN); p.set(0, 0, 0).addScaledVector(SX, a).addScaledVector(SY, b).addScaledVector(SUN, c); sun.position.copy(p).addScaledVector(SUN, 60); }
+function aimSun(x, z, y = 0) { const p = sun.target.position.set(x, y > -0.3 ? 0 : y, z), a = Math.round(p.dot(SX) / SQ) * SQ, b = Math.round(p.dot(SY) / SQ) * SQ, c = p.dot(SUN); p.set(0, 0, 0).addScaledVector(SX, a).addScaledVector(SY, b).addScaledVector(SUN, c); sun.position.copy(p).addScaledVector(SUN, 60); }
 function draw() { scenery(); g.map?.draw(); }
 function scenery() { const host = g.world?.scene || scene; if (g.renderOverride) renderer.render(g.renderOverride.scene, g.renderOverride.cam); else if (g.ready) { if (host === scene) settle(scene); renderer.render(host, camera); lift(); } }
 const busyUI = () => el.choices.childElementCount > 0 || [el.ask, el.begin, el.shop].some((q) => q.classList.contains('on'));
@@ -218,9 +228,9 @@ function tickGame(dt) {
     for (const t of [...g.timers]) { t.t -= dt; if (t.t < 0) { g.timers.splice(g.timers.indexOf(t), 1); t.fn(); } } for (const f of [...g.everyFrame]) f(dt);
     g.grace = Math.max(0, (g.grace || 0) - dt);
     if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.seat) { g.vel = 0; g.seat(dt); } else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && !g.high && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
-    if (g.outside && !g.world) { g.npcs.update(dt, g); g.smush.tick(dt); } if (g.world) g.world.update(dt);
+    if (g.outside && !g.world) { if (!(g.away > 330)) g.npcs.update(dt, g); g.cruise?.update(dt); g.beach?.update(dt); g.train?.update(dt); g.dealer?.update(dt); g.smush.tick(dt); } g.wheels?.update(dt); if (g.world) g.world.update(dt);
     const eyes = g.fp && (g.control || !!g.seat); g.player.mesh.visible = !eyes; if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && eyes) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving || !!g.seat; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); document.body.classList.toggle('scooting', !!g.scoot); lookMode(busyUI() || g.map?.on || g.roadwork.state.busy ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
-    const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z); g.street.sky.position.set(camera.position.x, 0, camera.position.z);
+    const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z, g.world ? 0 : p.y); const eye = camera.position; g.street.sky.position.set(eye.x, Math.min(0, eye.y), eye.z); if (!g.world) { g.street.cloud.position.x = eye.x + 480; g.away = away(eye.x, eye.z); g.coast.update(dt, eye, eye); g.farTown?.update(); }
   }
   g.map?.tick(dt); const host = g.world?.scene || scene; if (camera.parent !== host) host.add(camera); camera.updateProjectionMatrix();
   g.sound?.update(dt); draw(); if (g.onDrawn) { const f = g.onDrawn; g.onDrawn = null; f(canvas); } dissolve.draw(dt); if (g.ready && !g.renderOverride) updateBubbles(camera, dt);
@@ -245,12 +255,12 @@ function parkedCars() {
 
 async function boot() {
   resize(); await Promise.race([Promise.all(['Yellowtail', 'Permanent Marker', 'Barlow Condensed', 'Elsie Swash Caps', 'Coast Village Sign'].map((f) => document.fonts.load(`700 40px "${f}"`, 'Lucky’s'))), wait(1800)]).catch(() => {});
-  g.street = createStreet(scene); parkedCars(); g.player = makePerson(look); scene.add(g.player.group);
+  g.street = createStreet(scene); g.coast = createCoast(scene, mobile, g.street); g.away = 0; { const q = params.has('at') ? params.get('at').split(',').map(Number) : (again && old.p) || [0, 5]; g.coast.ready(q[0], q[1], 4000); } parkedCars(); g.player = makePerson(look); scene.add(g.player.group);
   // New clothes: whatever you've put on since you landed, over what you flew in. A shirt gets tucked in if there's a belt to show off
   g.outfit = {}; g.player.wear = (o) => { Object.assign(g.outfit, o); const p = makePerson({ ...look, ...g.outfit, tuck: !!g.leather?.belt }); g.player.mesh.geometry.dispose(); g.player.mesh.geometry = p.mesh.geometry; g.player.dress?.(g.outfit); if (g.leather?.belt) wearBelt(g); };
   g.player.recolorPants = (c) => g.player.wear({ bottom: 'pants', kurta: false, bottomColor: c });
   g.bill = new THREE.Group(); g.bill.position.set(0, 0.148, -0.02); g.bill.rotation.set(0.1, Math.PI, 0); g.bill.scale.setScalar(1.12); g.bill.visible = false; camera.add(g.bill);
-  g.npcs = new NPCs(scene, g.street); g.npcs.solo = idOf(T) === 'BLAKE'; g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g, again && old.works); g.everyFrame.add((dt) => g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.homesick.update(dt)); g.scooter = createScooter(g); g.everyFrame.add((dt) => g.scooter.update(dt)); g.npcs.charlie = createCharlie(g); g.everyFrame.add((dt) => g.npcs.charlie.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); createCheat(g); g.smush = createSmush(g); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); countPlays(mobile ? 'phone' : 'computer', () => g.trip.step); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, idOf(T)); warmVoices(); g.player.pos.set(4, 0, 5);
+  g.npcs = new NPCs(scene, g.street); g.npcs.solo = idOf(T) === 'BLAKE'; g.npcs.cast(old.ages); g.npcs.seen = { ...(again && old.met) }; g.roadwork = createRoadwork(g, again && old.works); g.everyFrame.add((dt) => g.away > 60 || g.npcs.visits.tick(dt, g)); g.everyFrame.add((dt) => g.roadwork.update(dt)); g.everyFrame.add((dt) => g.street.east.update(dt, camera.position)); g.homesick = createHomesick(g); g.everyFrame.add((dt) => g.away > 60 || g.homesick.update(dt)); g.scooter = createScooter(g); g.everyFrame.add((dt) => g.scooter.update(dt)); g.npcs.charlie = createCharlie(g); g.everyFrame.add((dt) => g.npcs.charlie.update(dt)); g.everyFrame.add((dt) => { g.street.plaza.update(dt, g); g.street.stores.update(dt, g); g.street.local.update(dt, g); }); g.money = createMoney(g, again ? old.money : null); g.everyFrame.add((dt) => g.money.update(dt)); createCheat(g); g.smush = createSmush(g); g.cruise = createCruise(g, mobile); g.beach = createBeach(g, mobile); g.train = createTrain(g); g.farTown = createFar(g); g.wheels = createWheels(g, again && old.wheels); g.dealer = createDealer(g); g.signs = createSigns(g); g.trip = createTrip(g, again ? old : {}); countPlays(mobile ? 'phone' : 'computer', () => g.trip.step); g.everyFrame.add((dt) => g.trip.update(dt)); setPlayerVoice([g.first, g.name], g.fem, idOf(T)); warmVoices(); g.player.pos.set(4, 0, 5);
   // The market's doors stand open: picture the room behind them once, and keep it for the first time you walk in
   { const D = g.street.plaza.doorway, m = makeDoorway(renderer, g.shop = makeMarket(), { eye: [0.2, 1.55, 4.6], min: [-5.6, 0, -8], max: [5, 4.1, 7.15], door: [0.2, D.y, 7] }, D.w, D.h), l = spill(2.6, 2.4); m.position.set(D.x, D.y, D.z); m.rotation.y = l.rotation.y = D.ry; l.position.set(D.x, 0.075, D.z).add(new THREE.Vector3(0, 0, 1.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), D.ry)); scene.add(m, l); }
   // Upload the whole street behind the black screen so the cut from montage to cab doesn't hitch
@@ -262,12 +272,12 @@ async function boot() {
   g.trip.start(); if (!params.has('skip')) await playIntro(g);
   if (!params.has('task') && !params.has('at')) g.npcs.visits.greet('nicholas', -1.6, 10.6);
   g.ready = true; if (params.get('skip') !== '2') await dropOff(g); else { g.player.pos.set(4.2, 0, 5.2); g.camYaw = -0.9; g.snap = true; ui.fade(false); g.player.group.visible = true; }
-  if (params.has('at')) { const [x, z] = params.get('at').split(',').map(Number); g.player.pos.set(x, 0, z); g.control = true; g.camYaw = +(params.get('yaw') || -1.57); g.snap = true; ui.fade(false); if (params.has('haz')) g.npcs.enabled = true; return; }
+  if (params.has('at')) { const [x, z] = params.get('at').split(',').map(Number); g.player.pos.set(x, g.street.groundY(x, z), z); g.control = true; g.camYaw = +(params.get('yaw') || -1.57); g.snap = true; ui.fade(false); if (params.has('haz')) g.npcs.enabled = true; return; }
   runTasks(g, +(params.get('task') || 0));
 }
 // You left mid-trip: same person, same spot, same bag. The street waits behind the welcome until you tap, which also lets sound start
 async function comeBack() {
-  const p = g.player, [x, z, yaw] = old.p; p.pos.set(x, 0, z); collide(p.pos, 0.32); p.pos.y = g.street.groundY(p.pos.x, p.pos.z); p.group.rotation.y = g.camYaw = yaw; dress(g, old); g.homesick.recall(old.said); g.trip.start();
+  const p = g.player, [x, z, yaw, y] = old.p; p.pos.set(x, g.street.groundY(x, z, y), z); collide(p.pos, 0.32); p.pos.y = g.street.groundY(p.pos.x, p.pos.z, y); p.group.rotation.y = g.camYaw = yaw; dress(g, old); g.homesick.recall(old.said); g.trip.start();
   g.ready = g.snap = true; camera.fov = g.fov; g.follow(0.016); ui.fade(0.6, 500); await ui.begin(name, 'Welcome back to Montecito', 'Keep going', () => g.trip.startOver()); g.snap = true; ui.fade(old.step === 'drink', 350); runTasks(g, 0, old);
 }
 window.__g = g; window.__tick = tickGame; boot();

@@ -19,6 +19,7 @@ import { homerVisit, own as wear } from './homer.js';
 import { input } from './input.js';
 import { fahertyVisit, ownFaherty } from './faherty.js';
 import { jamesVisit } from './james.js';
+import { madDogsVisit } from './bikeshop.js';
 import { homeVisit, SPOTS } from './homes.js';
 import { officeVisit } from './office.js';
 import { cash } from './money.js';
@@ -46,7 +47,7 @@ async function finish(g) { setCan(false); g.trip.mark(STEPS[STEPS.findIndex((s) 
 // Red X on the card, tidy up whatever was going on, then on to the next one
 async function skip(g) {
   if (g.shift) { g.shift.quit(); return; } // on a shift the same button knocks off early
-  if (!can || busy || !step || g.money.dying) return; busy = true; setCan(false); run++; const s = step, x = base.taskSkip(); sfx.pen(); sfx.nope();
+  if (!can || busy || !step || g.money.dying) return; busy = true; g.wheels?.park(); setCan(false); run++; const s = step, x = base.taskSkip(); sfx.pen(); sfx.nope();
   while (g.roadwork.state.busy) await pause(120);
   const inside = !!g.world || (!g.control && !g.flat && !g.sorry && !g.petting); if (inside) await base.fade(true, 260);
   g.shotFn = g.reachR = null; g.timers = []; base.cancelChoice(); base.say('', '', 1); base.bars(false); g.setObjective(null); hush(); clearBubbles(); for (const f of g.temp.splice(0)) f();
@@ -370,8 +371,9 @@ export async function runTasks(g, from = 0, back) {
   // Every door you can go through stays open, any time you feel like it. A task that's on its way to one gets there first
   const HS = g.street.stores.homer, SP = g.street.stores.spots, homer = { out: { x: SP.homerOut[0], z: SP.homerOut[1], yaw: SP.homerRy }, run: () => homerVisit(own(g), ui) };
   const valet = (g.valet = createValet(g)), pumps = (g.pumps = createPumps(g)), CD = g.street.local.cadario;
+  g.visit = (run, ...a) => { const p = g.player; g.doors.go({ out: { x: p.pos.x, z: p.pos.z, yaw: p.group.rotation.y }, run: () => run(own(g), ui, ...a) }); };
   g.offers = () => (HS.inside(g.player.pos) && !g.doors.visit && !g.air && !g.ride && (g.objective || g.roaming) ? [{ label: 'Shop Homer', icon: 'bag', run: () => g.doors.go(homer) }] : valet.near() && !g.doors.visit && !g.air && !g.ride && (g.roaming || (g.objective && !['enter', 'drink'].includes(step?.id))) ? [{ label: 'Work a valet shift', icon: 'key', run: () => g.doors.go({ out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => valet.shift(board) }) }] : pumps.near() && !g.doors.visit && !g.air && !g.ride && (g.roaming || (g.objective && !['enter', 'drink'].includes(step?.id))) ? [{ label: 'Work the pumps', icon: 'pump', run: () => g.doors.go({ out: { x: pumps.boss.pos.x - 1.5, z: pumps.boss.pos.z + 1.2, yaw: 2.2 }, run: () => pumps.shift(board) }) }] : CD.near(g.player.pos) && !g.doors.visit && !g.air && !g.ride && (g.objective || g.roaming) ? [{ label: 'Order the spaghetti', icon: 'fork', run: () => g.doors.go({ out: CD.out, run: () => cadarioVisit(own(g), ui) }) }] : []);
-  g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }, { at: O.luckysDoor, r: 1.5, out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => luckysVisit(own(g)) }, { at: O.vaultDoor, r: 1.15, out: { ...O.vaultGate, yaw: Math.PI / 2 }, busy: () => step?.id === 'vault', run: () => vaultVisit(own(g)) }, { at: O.fahertyDoor, r: 1.15, out: O.fahertyOut, run: () => fahertyVisit(own(g), ui, when, true) }, { at: O.jamesDoor, r: 1.1, out: O.jamesOut, run: () => jamesVisit(own(g), ui, when) },
+  g.doors = createDoors(g, [{ at: O.marketDoor, r: 1, out: O.marketOut, run: () => marketVisit(own(g), true) }, { at: O.honorDoor, r: 1, out: { ...O.honorOut, yaw: 1.85 }, run: () => honorVisit(own(g)) }, { at: O.arroyosDoor, r: 1.1, out: O.arroyosOut, run: () => arroyosVisit(own(g)) }, { at: O.luckysDoor, r: 1.5, out: { ...O.luckysOut, z: 13, yaw: -Math.PI / 2 }, run: () => luckysVisit(own(g)) }, { at: O.vaultDoor, r: 1.15, out: { ...O.vaultGate, yaw: Math.PI / 2 }, busy: () => step?.id === 'vault', run: () => vaultVisit(own(g)) }, { at: O.fahertyDoor, r: 1.15, out: O.fahertyOut, run: () => fahertyVisit(own(g), ui, when, true) }, { at: O.jamesDoor, r: 1.1, out: O.jamesOut, run: () => jamesVisit(own(g), ui, when) }, { at: g.street.maddogs.door, r: 1.1, out: g.street.maddogs.out, run: () => madDogsVisit(own(g), ui, when) },
     { at: O.officeDoor, r: 1, out: O.officeOut, run: () => officeVisit(own(g), ui, when, true) }, { at: g.street.local.ups.door, r: 0.9, out: g.street.local.ups.out, run: () => upsVisit(own(g), ui, when, board) }, ...HOMES.map((h) => ({ at: SPOTS[h.id].door, r: 0.95, out: SPOTS[h.id].out, shut: () => !g.money.own(h.id) && `Not your door yet. ${h.short}: ${cash(h.down)} down at Sotheby’s`, run: () => homeVisit(own(g), ui, when, h.id) }))]); g.everyFrame.add(() => g.doors.update());
   for (const s of list) { if (g.skipped.has(s.id) || (s.need && !s.need(g))) continue; g.trip.mark(s.id); await play(g, s); if (s.id === 'faherty') g.fahertyDone = true; } g.trip.mark('roam'); roam(g);
 }

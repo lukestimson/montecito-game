@@ -1,0 +1,10 @@
+// Trying the dealership and your own cars and bikes. Open ?skip=2&task=9 then: const W = await import('/tools/wheels-check.js')
+await import('/tools/play-check.js'); const g = window.g;
+export const btns = () => [...document.querySelectorAll('button')].filter((b) => b.offsetParent && !['view', 'mute', 'menu', 'mini', 'deck', 'inv'].includes(b.id)).map((b) => b.textContent.trim().slice(0, 50));
+export const press = (t) => { const b = [...document.querySelectorAll('button')].filter((q) => q.offsetParent && q.textContent.includes(t))[0]; b?.click(); return !!b; };
+export const run = async (ms) => { const t = performance.now(); while (performance.now() - t < ms) { await window.H.tk(3); await window.nap(10); } };
+export const front = async (type) => { const c = g.dealer.stock.find((s) => s.type === type); g.exit(c.x, c.z + (c.turn ? 3.5 : 3.4), Math.PI); await run(400); return c; };
+export const buy = async (type, colors = 0) => { await front(type); const o = [btns()]; g.dealer.offers()[0]?.run(); await run(1600); o.push(btns()); for (let i = 0; i < colors; i++) { press('Another color'); await run(400); } press('I’ll take it'); await run(6500); o.push({ cash: g.money.cash, own: g.wheels.save(), driving: !!g.driving, on: g.wheels.on?.type }); return o; };
+export const key = (on, code = 'KeyW') => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code.slice(3).toLowerCase() }));
+export const buyBike = async (x, z, colors = 0) => { const D = g.street.maddogs; g.exit(D.out.x, D.out.z + 2.5, Math.PI); await run(700); key(true); await window.until(() => g.world, 8000); key(false); await run(1500); g.player.pos.set(x, 0, z); await run(400); g.world.offers(g)[0]?.run(); await run(1600); for (let i = 0; i < colors; i++) { press('Another color'); await run(400); } press('I’ll take it'); await window.until(() => !g.world, 14000); await run(2500); return { on: g.wheels.on?.type, cash: g.money.cash }; };
+export const bg = (fn) => { const o = (window.__o = {}); fn(o).then(() => { o.ready = 1; }).catch((e) => { o.fail = e.stack; }); return window.until(() => o.ready || o.fail, 32000).then(() => o); };

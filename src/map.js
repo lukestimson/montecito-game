@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { clamp, lerp, mesh, smooth, xf, MAT } from './geo.js';
 import { armGeo, handGeo, PINCH } from './hand.js';
 import { chart, createStamps, drawSheet } from './mapart.js';
+import * as coastArt from './mapcoast.js';
 import { SPOTS } from './homes.js';
 import { input } from './input.js';
 import { sfx } from './audio.js';
@@ -57,7 +58,7 @@ export function createMap(g, renderer) { solo = !g.T.names.f;
   }
 
   // ---------- Who's where ----------
-  const trails = new Map(), names = new Map(), at = (o) => { const q = R.project(o.x, o.z); return C.at(q.s, q.d); }, dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const trails = new Map(), names = new Map(), at = (o) => C.of(o.x, o.z), dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
   // Footprints: one foot after the other, each fading a few seconds after it lands
   function walk(key, p, out, { a = 1, paw = false, idle = null } = {}) {
     const U = C.tall ? 1.25 : 1; let T = trails.get(key); if (!T || Math.hypot(T.x - p[0], T.y - p[1]) > 70) trails.set(key, (T = { x: p[0], y: p[1], l: [], n: 0, r: idle ?? 0 })); T.seen = tick; const dx = p[0] - T.x, dy = p[1] - T.y, d = Math.hypot(dx, dy), step = 11 * U;
@@ -75,6 +76,13 @@ export function createMap(g, renderer) { solo = !g.T.names.f;
   function live() {
     const out = [], tags = [], npcs = g.npcs, U = C.tall ? 1.25 : 1, here = g.outside && !g.world; tick++; if (here || !last) last = { x: g.player.pos.x, z: g.player.pos.z, a: g.driving ? g.driving.a : g.player.group.rotation.y };
     const o = g.objective; for (const q of C.sights) if (q.id && g.money.homes.includes(q.id)) out.push({ st: stamps.yours(), x: q.xy[0] + q.size * 0.36, y: q.xy[1] - q.size * 0.32, k: 0.8 * U });
+    // Whatever you own, wherever you left it
+    const mine = () => { for (const v of g.wheels?.own || []) { if (v === g.wheels.on || !v.m) continue; const G = v.m.o.group, p = at(G.position), n = at({ x: G.position.x + Math.sin(G.rotation.y) * 3, z: G.position.z + Math.cos(G.rotation.y) * 3 }); out.push(v.kind === 'bike' ? { st: stamps.bike(v.color), x: p[0], y: p[1], r: dir(p, n), k: 0.9 * U } : { st: stamps.car(v.type, v.color), x: p[0], y: p[1], r: dir(p, n), k: 0.92 * U }); } };
+    if (C.coast) {
+      mine(); const T = g.train; if (T?.on) for (let i = 0; i < 4; i++) { const a = T.at(i * 22), b = T.at(i * 22 + 10); if (!a || !b) continue; const p = at(b), n = at(a); out.push({ st: stamps.wagon(!i), x: p[0], y: p[1], r: dir(p, n), k: U }); if (!i) tag('train', 'The Surfliner', p, tags); }
+      if (o && here) { const p = at(o); out.push({ st: stamps.cross(), x: p[0], y: p[1], k: 0.95 * U * (1 + Math.sin(g.now * 3.2) * 0.07) }); M.goal = p; } else M.goal = null;
+      const p = at(last), n = at({ x: last.x + Math.sin(last.a) * 9, z: last.z + Math.cos(last.a) * 9 }), D = g.driving; out.push(D ? { st: stamps.car(D.car.type, D.car.color || '#c9ced2'), x: p[0], y: p[1], r: dir(p, n), k: U, me: true } : { st: stamps.me(), x: p[0], y: p[1], r: dir(p, n), k: 0.92 * U, me: true }); M.me = p; tag('me', g.first || 'You', p, tags, true); settle(tags, out); return out;
+    } mine();
     npcs.walkers.forEach((w, i) => { if (w.p.group.visible) walk('w' + i, at(w.p.group.position), out, { a: 0.42 }); });
     // Cars keep to their own side of the road, a little further over than they really are so two can pass
     const car = (c, me) => { const G = c.group.position, a = c.group.rotation.y, q = R.project(G.x, G.z), e = R.project(G.x + Math.sin(a) * 3, G.z + Math.cos(a) * 3), w = (d) => (Math.abs(d) < 4 ? d * 1.75 : d + Math.sign(d) * 3), p = C.at(q.s, w(q.d)), n = C.at(e.s, w(e.d)); if (q.s < 31) return null; out.push({ st: stamps.car(c.type, c.color || '#c9ced2'), x: p[0], y: p[1], r: dir(p, n), k: (me ? 1 : 0.86) * U, a: clamp((q.s - 31) / 8, 0, 1) }); return p; };
@@ -100,8 +108,12 @@ export function createMap(g, renderer) { solo = !g.T.names.f;
   }
 
   // ---------- Opening and shutting ----------
-  function draft() { // one sheet at a time, wide or tall to suit the screen
-    const tall = innerWidth < innerHeight; const clear = g.roadwork.state.done; if (C && C.tall === tall && C.clear === clear) return; C = chart(R, tall); C.clear = clear; sheet = drawSheet(g, C, [4, 4]); trails.clear(); names.clear(); const T = new THREE.CanvasTexture(sheet), u = paper.material.uniforms; T.flipY = false; T.colorSpace = THREE.NoColorSpace; T.anisotropy = 8; T.minFilter = THREE.LinearMipmapLinearFilter; u.t.value?.dispose(); u.t.value = T; u.ar.value = C.W / C.H; renderer.initTexture(T); size.w = tall ? 0.56 : 1; size.h = size.w * C.H / C.W;
+  // One sheet at a time, wide or tall to suit the screen: the town, or the coast once you've left it. The last few are kept, so turning back costs nothing
+  const drawn = new Map(); let out = false;
+  function draft(ahead) {
+    const tall = innerWidth < innerHeight, clear = g.roadwork.state.done; if (!M.on && !ahead) out = out ? g.away > 30 : g.away > 70; const far = ahead ? true : out, key = [tall, far || clear, far].join(); if (!ahead && C && C.key === key) return; let q = drawn.get(key);
+    if (!q) { for (const [k, o] of drawn) if (!k.startsWith(tall + ',') || (!far && !k.endsWith('true'))) { o.T.dispose(); drawn.delete(k); } const art = far ? coastArt : { chart, drawSheet }, c = art.chart(R, tall); c.key = key; c.clear = clear; const s = art.drawSheet(g, c, [4, 4]), T = new THREE.CanvasTexture(s); T.flipY = false; T.colorSpace = THREE.NoColorSpace; T.anisotropy = 8; T.minFilter = THREE.LinearMipmapLinearFilter; renderer.initTexture(T); drawn.set(key, (q = { C: c, sheet: s, T })); }
+    if (ahead) return; ({ C, sheet } = q); trails.clear(); names.clear(); const u = paper.material.uniforms; u.t.value = q.T; u.ar.value = C.W / C.H; size.w = tall ? 0.56 : 1; size.h = size.w * C.H / C.W;
   }
   const down = { p: V3(), q: new THREE.Quaternion(), f: 58 }, base = { p: V3(), q: new THREE.Quaternion(), f: 58 }, mat = new THREE.Matrix4(), keep = (o) => { const c = g.camera; o.p.copy(c.position); o.q.copy(c.quaternion); o.f = c.fov; };
   const can = () => !M.on && g.ready && g.outside && !g.world && !g.air && !g.ride && !g.flat && !g.sorry && !g.petting && !g.shotFn && !g.money.dying && (g.control || (g.driving && !g.driving.hold));
@@ -123,7 +135,7 @@ export function createMap(g, renderer) { solo = !g.T.names.f;
     state.a = Math.PI * (1 - part(t, 0.3, 0.62)) + 0.05; state.b = Math.PI * (1 - part(t, 0.52, 0.8)) + 0.05; bend(); grip(); paper.material.uniforms.ink.value = part(t, 0.7, 1) * (way > 0 ? 1 : 1); press(live(), part(t, 0.86, 1)); fold.classList.toggle('on', way > 0 && t > 0.8);
   };
   M.hands = hands; M.paper = paper; M.draw = () => { if (!M.on) return; const auto = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, cam); renderer.autoClear = auto; };
-  M.warm = () => { draft(); dress(); };
+  M.warm = () => { draft(); dress(); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => draft(true)), 9000); }; // the coast's sheet gets drawn while nothing's going on
   mini.onclick = () => { mini.blur(); M.open(); }; fold.onclick = () => { fold.blur(); M.close(); }; addEventListener('keydown', (e) => { if (e.repeat) return; if (e.code === 'KeyT') M.on ? M.close() : M.open(); else if (M.on && e.code === 'Escape') M.close(); }); $('#c').addEventListener('pointerdown', (e) => { if (M.on && t > 0.9 && outside(e)) M.close(); }); // or tap anywhere off the paper
   const outside = (e) => { const a = V3(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { pos(u, v, a); hold.localToWorld(a).project(cam); x0 = Math.min(x0, a.x); x1 = Math.max(x1, a.x); y0 = Math.min(y0, a.y); y1 = Math.max(y1, a.y); } const x = e.clientX / innerWidth * 2 - 1, y = 1 - e.clientY / innerHeight * 2; return x < x0 || x > x1 || y < y0 || y > y1; };
   Object.defineProperty(M, 't', { get: () => t }); return M;

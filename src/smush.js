@@ -13,9 +13,10 @@ export function createSmush(g) {
   const down = [], near = [], up = new Map(), N = g.npcs; let look = 0, n = 0;
   const root = (o) => { while (o.parent && o.parent !== g.scene) { if (o.userData.car) return null; o = o.parent; } return o.parent && !o.userData.car ? o : null; }; // whoever's inside a car is out of reach
   // Everybody and every dog within a street's width, looked up a few times a second
-  const scan = (D) => { near.length = 0; g.scene.traverseVisible((o) => { const p = o.userData.person || o.userData.dog; if (!p || o === g.player.group || !root(o)) return; o.getWorldPosition(w); if (Math.hypot(w.x - D.x, w.z - D.z) < 17) { const P = o.userData.person || null, r = root(o), s = N.list.find((e) => e.kind === 'stroller' && e.root === r); near.push({ o, person: P, hop: s ? r : P && (P.o.h || 1) < 0.88 ? P.flat : null }); } }); };
+  const scan = (D) => { near.length = 0; g.scene.traverseVisible((o) => { const p = o.userData.person || o.userData.dog; if (!p || o === g.player.group || !root(o)) return; o.getWorldPosition(w); if (Math.hypot(w.x - D.x, w.z - D.z) < 17) { const P = o.userData.person || null, r = root(o), s = N.list.find((e) => e.kind === 'stroller' && e.root === r); near.push({ o, person: P, hop: r.userData.hop || (s ? r : P && (P.o.h || 1) < 0.88 ? P.flat : null) }); } }); };
   // Whose walk is on hold while they're down
   const owner = (d) => {
+    if (d.root.userData.own) return d.root.userData.own;
     const P = d.person, wk = P && N.walkers.find((q) => q.p === P); if (wk) return { set: (v) => { wk.down = v; if (!v) { wk.fume = 2.6; wk.calm = 6; } } }; const T = N.tbone; if (T?.group && (T.group === d.root || d.root === T.p?.group)) return { set: (v) => { T.down = v; } }; const C = N.charlie; if (C && (d.root === C.group || d.root === C.man.group)) return { set: (v) => { C.down = v; } };
     let best = null, bd = 6; for (const V of N.visits.out) { const W = N.guests[V.k].walk, q = N.st.road.at(W.s, W.side * 11.2), l = Math.hypot(q.x - w.x, q.z - w.z); if (l < bd) { bd = l; best = V; } } if (best) return { set: (v) => { best.down = v; } }; const e = N.list.find((q) => q.objs.includes(d.root)); return e ? { set: (v) => { e.down = v; } } : null;
   };
