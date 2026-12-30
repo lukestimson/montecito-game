@@ -22,6 +22,8 @@ Your trip is saved in the browser, so you can leave and come back. Start over in
 
 The live site counts plays: when a visit started, how long it lasted, phone or computer, and the furthest task reached. It also keeps the internet address a visit came from and roughly where that is, on a page only the owner can open. The code is in `src/count.js` and `server/`.
 
+Players see each other. While you play, your character, outfit, vehicle and position are passed on to the others in your room, and nothing about it is stored. There's no typed chat.
+
 ## Run it locally
 
 ```bash

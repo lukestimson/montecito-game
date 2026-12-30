@@ -128,7 +128,9 @@ A minimal, cartoonish low-poly walk down Coast Village Road, Montecito. Saturday
 | `src/ui.js`, `src/input.js` | HUD, controls |
 | `src/save.js` | Saved trip: picks up where you left off |
 | `src/count.js` | Tells the counter somebody's playing, on the live site only |
-| `server/` | The counter (`count`), its public address (`front`), the private player page (`players`) and the database layout, all on Cloudflare |
+| `src/others.js` | Everybody else who's playing: drawing them, name tags, saying hi, running each other over and the money bags |
+| `server/` | The counter (`count`), the room where players meet (`room`), the public address of both (`front`), the private player page (`players`) and the database layout, all on Cloudflare |
+| `tools/play-crowd.js` | A crowd of pretend players for trying out the room |
 
 ## Iteration 1 (this build)
 
@@ -234,6 +236,17 @@ The map grows west and south from Coast Village Road: under the 101, past the Bi
 Channel Drive is a bike path between the cemetery and Butterfly Beach, as it is in real life, so cars reach that beach by Olive Mill Road.
 
 How it's made: `tools/coast.py` turns OpenStreetMap and USGS heights into `src/data/coast.json`. The town itself stays exactly where it was, flat at zero; the land around it eases to its true height over 200 metres.
+
+## Playing together
+
+Everybody on the link is on the same street. You see each other walk, jump, drive and ride, with a name overhead and a spot on the map.
+
+- **Saying hi:** the hand button (G on a keyboard) waves, cheers, dances or points. There's no typed chat.
+- **Running each other over:** hit somebody on foot with anything on wheels and they go flat. Between 2% and 10% of the money they're carrying lands on the street in a bag with their face, name and the amount over it. After two seconds anybody can pick it up, them included. It stays for three minutes. No heart lost, no medical bill.
+- **What's yours alone:** money, home, jobs, tasks, the townspeople and the traffic. Players can't block each other.
+- **Rooms:** 30 to a room, three rooms. Nothing is stored. It runs on Cloudflare's free allowance, and if that runs out for the day, or the room can't be reached, everybody has the street to themselves until it's back.
+
+To try it locally, start the room (the command is in `server/room/wrangler.jsonc`), run `node tools/play-crowd.js`, and open the game with `?skip=2&play`.
 
 ## Changing what someone says
 

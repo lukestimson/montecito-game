@@ -11,6 +11,7 @@ const LOOK = {
   birnam: { crown: '#f47a1f', bill: '#f47a1f', button: '#f47a1f', thread: '#ffb06a', strap: '#f47a1f', crest: '#fffaf2' }, // Ryan's
   shelton: { crown: '#1d3f56', bill: '#1d3f56', button: '#1d3f56', thread: '#35637f', strap: '#1d3f56', patch: true, script: '#f4efe6', shelton: '#f4efe6' },
 };
+export const isCap = (k) => Object.hasOwn(LOOK, k);
 export const KINDS = Object.keys(LOOK).filter((k) => k !== 'navy' && k !== 'birnam'); // on the shelf in the Vault
 
 // ---------- Shape. a: 0 is the front, +90° the wearer's left. v: 0 at the rim, 1 at the button ----------

@@ -1,0 +1,17 @@
+{
+  // The rooms people play together in. No address of its own: server/front passes the game's connections to it.
+  // Deploy from the repo root: npx wrangler deploy -c server/room/wrangler.jsonc
+  // Try it at home: npx wrangler dev -c server/room/wrangler.jsonc --port 8791 --var "ORIGIN:http://localhost:5187 http://127.0.0.1:5187", then open the game with ?skip=2&play
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "montecito-game-room",
+  "main": "index.js",
+  "compatibility_date": "2026-12-25",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "ORIGIN": "https://lukestimson.github.io" },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "ratelimits": [{ "name": "JOIN", "namespace_id": "5189", "simple": { "limit": 30, "period": 60 } }], // people joining from one address
+  // Cloudflare's own invocation logs hold the whole request, address included, so they're off. Only what index.js writes is kept
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } }
+}

@@ -9,6 +9,7 @@ import { SPOTS } from './homes.js';
 import { input } from './input.js';
 import { sfx } from './audio.js';
 import { fit } from './fit.js';
+import { inTown } from './coast.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), part = (t, a, b) => smooth((t - a) / (b - a)), $ = (q) => document.querySelector(q);
 const OPEN = 1.35, SHUT = 0.75, UP = V3(0, 1, 0); // seconds to unfold it and to put it away
@@ -78,6 +79,8 @@ export function createMap(g, renderer) { solo = !g.T.names.f;
     const o = g.objective; for (const q of C.sights) if (q.id && g.money.homes.includes(q.id)) out.push({ st: stamps.yours(), x: q.xy[0] + q.size * 0.36, y: q.xy[1] - q.size * 0.32, k: 0.8 * U });
     // Whatever you own, wherever you left it
     const mine = () => { for (const v of g.wheels?.own || []) { if (v === g.wheels.on || !v.m) continue; const G = v.m.o.group, p = at(G.position), n = at({ x: G.position.x + Math.sin(G.rotation.y) * 3, z: G.position.z + Math.cos(G.rotation.y) * 3 }); out.push(v.kind === 'bike' ? { st: stamps.bike(v.color), x: p[0], y: p[1], r: dir(p, n), k: 0.9 * U } : { st: stamps.car(v.type, v.color), x: p[0], y: p[1], r: dir(p, n), k: 0.92 * U }); } };
+    // Everybody else who's playing, and any money they've dropped
+    for (const q of g.others?.dots() || []) { if (!C.coast && !inTown(q.x, q.z)) continue; const p = at(q); if (q.sack) { out.push({ st: stamps.sack(), x: p[0], y: p[1], k: 0.9 * U }); continue; } const n = at({ x: q.x + Math.sin(q.a) * 5, z: q.z + Math.cos(q.a) * 5 }), v = q.v; out.push({ st: !v ? stamps.pal() : v[0] === 'car' ? stamps.car(v[1], v[2]) : stamps.bike(v[2]), x: p[0], y: p[1], r: dir(p, n), k: (v ? 0.95 : 0.78) * U }); tag('!' + q.id, q.name, p, tags); }
     if (C.coast) {
       mine(); const T = g.train; if (T?.on) for (let i = 0; i < 4; i++) { const a = T.at(i * 22), b = T.at(i * 22 + 10); if (!a || !b) continue; const p = at(b), n = at(a); out.push({ st: stamps.wagon(!i), x: p[0], y: p[1], r: dir(p, n), k: U }); if (!i) tag('train', 'The Surfliner', p, tags); }
       if (o && here) { const p = at(o); out.push({ st: stamps.cross(), x: p[0], y: p[1], k: 0.95 * U * (1 + Math.sin(g.now * 3.2) * 0.07) }); M.goal = p; } else M.goal = null;

@@ -50,6 +50,7 @@ import { createTour } from './tour.js';
 import { createPlane } from './plane.js';
 import { createMoney } from './money.js';
 import { createSmush } from './smush.js';
+import { createOthers } from './others.js';
 import { createCheat } from './cheat.js';
 import { createSigns } from './homes.js';
 
@@ -109,8 +110,9 @@ const g = {
   // A soft cut: whatever is on screen now melts into the next shot
   cut(seconds = 0.35) { draw(); dissolve.hold(seconds); },
   squashDog(pos) { if (this.sorry || this.flat) return; const p = this.player.pos, a = Math.atan2(pos.x - p.x, pos.z - p.z); this.control = false; ground(); const s = Math.sin(this.camYaw - a) > 0 ? -1 : 1; this.sorry = { t: 0, pos, yaw: a + s * 1.35 }; sfx.splat(); sfx.squeak(); ui.alert(['PANCAKE POODLE', 'YOU FLATTENED A DOODLE', 'THAT DOG HAS AN AGENT'][(this.nDog = (this.nDog ?? -1) + 1) % 3]); this.after(0.7, () => this.money.fee(MONEY.vet, 'Vet bill')); },
-  flatten(kind) {
-    if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); this.money.hurt(); const l = HIT_LINES[kind]; setTimeout(() => { ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
+  // by: another player did it (others.js), and that costs you what falls out of your pocket instead of a heart and a bill
+  flatten(kind, by) {
+    if (this.flat) return; ground(); const p = this.player; this.control = false; this.flat = { t: 0, up: false }; p.pose('star'); sfx.splat(); ui.flash(); if (!by) this.money.hurt(); const l = by || HIT_LINES[kind]; setTimeout(() => { ui.alert(l[Math.floor(Math.random() * l.length)]); }, 1250); navigator.vibrate?.(120);
   },
 };
 input.onView = () => { if (g.control || g.driving || g.seat) g.setView(!g.fp); }; let ticks = 0;
@@ -228,7 +230,7 @@ function tickGame(dt) {
     for (const t of [...g.timers]) { t.t -= dt; if (t.t < 0) { g.timers.splice(g.timers.indexOf(t), 1); t.fn(); } } for (const f of [...g.everyFrame]) f(dt);
     g.grace = Math.max(0, (g.grace || 0) - dt);
     if (!g.control && (g.air || g.ride)) ground(); if (g.flat) updateFlat(dt); else if (g.sorry) updateSorry(dt); else if (g.petting) updatePet(g, dt); else if (g.driving) g.driving.tick(dt); else if (g.seat) { g.vel = 0; g.seat(dt); } else if (g.control) { playerMove(dt); const tn = !g.fp && g.outside && !g.high && g.street.plaza.tunnel(g.player.pos.x, g.player.pos.z); if (tn) g.camYaw += angDiff(g.camYaw, Math.sin(g.camYaw) > 0 ? Math.PI / 2 : -Math.PI / 2) * (1 - Math.exp(-dt * 5 * tn.k)); if (tn && g.vel > 0.5) g.player.pos.z += clamp((tn.lane - g.player.pos.z) * 3, -1, 1) * dt * 1.5 * tn.k; g.fp ? firstPerson(dt) : g.follow(dt); } else { if (!sf || g.player.poseName) g.player.update(dt, 0); g.vel = 0; }
-    if (g.outside && !g.world) { if (!(g.away > 330)) g.npcs.update(dt, g); g.cruise?.update(dt); g.beach?.update(dt); g.train?.update(dt); g.dealer?.update(dt); g.smush.tick(dt); } g.wheels?.update(dt); if (g.world) g.world.update(dt);
+    if (g.outside && !g.world) { if (!(g.away > 330)) g.npcs.update(dt, g); g.cruise?.update(dt); g.beach?.update(dt); g.train?.update(dt); g.dealer?.update(dt); g.smush.tick(dt); } g.wheels?.update(dt); g.others?.tick(dt); if (g.world) g.world.update(dt);
     const eyes = g.fp && (g.control || !!g.seat); g.player.mesh.visible = !eyes; if (g.player.cap) g.player.cap.visible = g.player.mesh.visible; g.bill.visible = (g.hasHat && eyes) || (g.bill.visible && !!g.world && g.hasHat && !g.control && !g.player.group.visible); updateObjective(dt, now); const playing = g.control || !!g.flat || !!g.sorry || !!g.petting || !!g.driving || !!g.seat; document.body.classList.toggle('play', playing); document.body.classList.toggle('driving', !!g.driving); document.body.classList.toggle('scooting', !!g.scoot); lookMode(busyUI() || g.map?.on || g.roadwork.state.busy ? 'free' : playing ? 'play' : 'hold'); if (!playing) input.lookX = input.lookY = 0; showPets();
     const p = g.sunAt || (g.shotFn && !g.world ? camera.position : g.player.pos); aimSun(p.x, p.z, g.world ? 0 : p.y); const eye = camera.position; g.street.sky.position.set(eye.x, Math.min(0, eye.y), eye.z); if (!g.world) { g.street.cloud.position.x = eye.x + 480; g.away = away(eye.x, eye.z); g.coast.update(dt, eye, eye); g.farTown?.update(); }
   }
@@ -267,7 +269,7 @@ async function boot() {
   if (!(again && old.step !== 'intro' && old.p) && params.get('skip') !== '2') { g.cab = makeCab(look); scene.add(g.cab.group); g.cab.room.visible = true; g.cab.group.add(g.cab.arm); }
   camera.position.set(12, 2, 6); camera.lookAt(-60, 1, 0); renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } }); renderer.render(scene, camera); scene.traverse((o) => { if (o.isMesh) o.frustumCulled = o.userData.fc; }); dissolve.warm(); if (g.cab) g.cab.group.visible = false;
   g.gulls = createGulls(g); g.everyFrame.add((dt) => g.gulls.update(dt)); g.map = createMap(g, renderer); g.map.warm();
-  g.sound = createSoundscape(g); setHome(T.country); g.menu = createMenu(g, renderer, { mute: () => toggleMute(!isMuted()), going: () => { const s = g.trip.step || (again && old.step); return !!s && s !== 'intro'; }, redraw: draw }); g.bino = createBino(g); g.tour = createTour(g); g.plane = createPlane(g); g.inv = createInventory(g, renderer, draw); requestAnimationFrame(frame);
+  g.sound = createSoundscape(g); setHome(T.country); g.menu = createMenu(g, renderer, { mute: () => toggleMute(!isMuted()), going: () => { const s = g.trip.step || (again && old.step); return !!s && s !== 'intro'; }, redraw: draw }); g.bino = createBino(g); g.tour = createTour(g); g.plane = createPlane(g); g.others = createOthers(g, mobile); g.inv = createInventory(g, renderer, draw); requestAnimationFrame(frame);
   if (again && old.step !== 'intro' && old.p) return comeBack();
   g.trip.start(); if (!params.has('skip')) await playIntro(g);
   if (!params.has('task') && !params.has('at')) g.npcs.visits.greet('nicholas', -1.6, 10.6);

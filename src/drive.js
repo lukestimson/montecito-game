@@ -42,7 +42,7 @@ export function solid(car) {
 }
 
 // Cars come with each pair of wheels in one piece, without the side nobody sees. The front pair steers, so each gets a hub and a whole wheel of its own
-function steering(car) {
+export function steering(car) {
   const i = car.spin.findIndex((w) => w.position.z > 0), axle = car.spin[i]; if (!axle) return []; const m = axle.children[0], out = [], x = car.spec.hw - (car.spec.wheel ? 0.1 : 0.08); car.spin.splice(i, 1); axle.removeFromParent();
   for (const s of [1, -1]) {
     const hub = new THREE.Group(), w = new THREE.Group(), q = new THREE.Mesh(car.tyre(), m.material); q.castShadow = true; w.add(q); hub.add(w); hub.position.set(s * x, axle.position.y, axle.position.z); car.inner.add(hub); car.spin.push(w); out.push(hub);
